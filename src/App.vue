@@ -344,15 +344,19 @@ body {
 }
 .tabs {
   display: flex;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.4rem;
   margin-left: auto;
 }
 .tabs button {
+  white-space: nowrap;
   border: 1px solid var(--water-deep);
   background: var(--paper);
   color: var(--ink);
   border-radius: 999px;
-  padding: 0.35rem 0.9rem;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.92rem;
   font: inherit;
   cursor: pointer;
 }

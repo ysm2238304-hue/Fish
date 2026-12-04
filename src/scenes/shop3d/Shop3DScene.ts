@@ -27,6 +27,7 @@ import { disposeWorld, instantiate, loadWorld, waterVolumes } from './hallLoader
 import { moveToward, type Point2, type Rect } from './layout'
 import { Bubbles, FishSwarm, ZONE_WATER, buildTankWater } from './tankWater'
 import { readyCoinsByZone } from '../../game/hints'
+import { outfitKey, outfitsFor } from '../../data/outfits'
 import {
   EMOTES, ENTRANCE, RUSH_EXTRA, SHOP_SPOT_INDEX, TIP_SPOT_INDEXES, VISITOR_FILES, VISIT_SPOTS,
   createVisitor, rushActive, saleAmount, saleDue, stepVisitor, tipDue, type Visitor, type VisitorControl,
@@ -243,8 +244,8 @@ export class Shop3DScene implements Scene {
     rt.billboards.push(rt.keeper)
 
     // the open strip in front of the shop (the lobby tiles stop at x=9); the hall floats on a soft sky
-    const annex = new T.Mesh(new T.BoxGeometry(6, 0.2, 8), new T.MeshStandardMaterial({ color: 0xefe6d2, roughness: 1 }))
-    annex.position.set(12, -0.103, -1)
+    const annex = new T.Mesh(new T.BoxGeometry(6, 0.2, 2), new T.MeshStandardMaterial({ color: 0xefe6d2, roughness: 1 }))
+    annex.position.set(12, -0.103, 2)
     annex.receiveShadow = true
     scene.add(annex)
 
@@ -466,10 +467,14 @@ export class Shop3DScene implements Scene {
   private syncKeeperAvatar(): void {
     const rt = this.rt
     if (!rt) return
-    const wanted = this.game.save.player.avatar ?? DEFAULT_KEEPER
+    const { avatar, outfit } = this.game.save.player
+    const base = avatar ?? DEFAULT_KEEPER
+    const wanted = outfit && outfitsFor(base).some((o) => o.id === outfit) ? outfitKey(base, outfit) : base
     if (wanted === this.avatarShown) return
     this.avatarShown = wanted
-    rt.keeperSprite.setKey(wanted, wanted === DEFAULT_KEEPER ? [] : [DEFAULT_KEEPER])
+    // an outfit picture that fails to load falls back to the plain keeper
+    const fallbacks = [base, DEFAULT_KEEPER].filter((k, i, all) => k !== wanted && all.indexOf(k) === i)
+    rt.keeperSprite.setKey(wanted, fallbacks)
   }
 
   /** Put the fish on display into the room of their tank; the swarms rebuild only when the set of fish changes. */

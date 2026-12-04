@@ -12,6 +12,12 @@ export const VISITOR_FILES: string[] = [
   'visitor_grandma.webp',
   'visitor_schoolgirl.webp',
   'visitor_tourist.webp',
+  'visitor_kid.webp',
+  'visitor_worker.webp',
+  'visitor_grandpa.webp',
+  'visitor_artist.webp',
+  'visitor_guide.webp',
+  'visitor_diver_fan.webp',
 ]
 
 /** Places visitors like to stop: in front of each room, by the benches, near the shop. All must be in the open. */
@@ -25,6 +31,10 @@ export const VISIT_SPOTS: readonly Point2[] = [
   { x: -3, z: 1.8 },
   { x: 10.4, z: -3.2 },
   { x: 10.4, z: -6.4 },
+  { x: 7.9, z: 2.1 }, // snack cart
+  { x: 13.4, z: -0.4 }, // photo board
+  { x: 1.6, z: 2.45 }, // whale fountain
+  { x: 11.2, z: 0.3 }, // café table
   { x: 10.0, z: -6.7 }, // in front of the shop counter: where a visitor pays
 ]
 

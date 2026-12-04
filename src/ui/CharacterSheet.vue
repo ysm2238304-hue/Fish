@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { assetUrl } from '../data/assets'
 import { KEEPERS, MAX_NAME_LENGTH } from '../data/keepers'
-import { createCharacter, describeCharacterError } from '../game/character'
+import { createCharacter, describeCharacterError, setOutfit } from '../game/character'
+import { outfitKey, outfitsFor } from '../data/outfits'
+import { starsFor } from '../game/orders'
 import type { Game } from '../game/game'
 
 const props = defineProps<{ game: Game; required: boolean }>()
@@ -10,11 +12,17 @@ const emit = defineEmits<{ done: []; close: [] }>()
 
 const name = ref(props.game.save.player.name)
 const avatar = ref<string | null>(props.game.save.player.avatar)
+const outfit = ref<string | null>(props.game.save.player.outfit ?? null)
+const stars = starsFor(props.game.save.reputation)
+const outfits = computed(() => outfitsFor(avatar.value))
 const error = ref('')
+watch(avatar, (a) => {
+  if (a !== props.game.save.player.avatar) outfit.value = null // an outfit belongs to its keeper
+})
 
 function submit(): void {
   try {
-    props.game.apply((s) => createCharacter(s, name.value, avatar.value ?? ''))
+    props.game.apply((s) => setOutfit(createCharacter(s, name.value, avatar.value ?? ''), outfit.value))
   } catch (e) {
     error.value = describeCharacterError(e)
     return
@@ -44,6 +52,25 @@ function submit(): void {
             @click="avatar = k.id"
           >
             <img :src="assetUrl(k.file)" alt="" />
+          </button>
+        </div>
+      </fieldset>
+      <fieldset v-if="outfits.length">
+        <legend>服裝（口碑星等越高，解鎖越多）</legend>
+        <div class="outfits">
+          <button type="button" :class="{ on: outfit === null }" :aria-pressed="outfit === null" @click="outfit = null">原本的樣子</button>
+          <button
+            v-for="o in outfits"
+            :key="o.id"
+            type="button"
+            :class="{ on: outfit === o.id, locked: stars < o.minStars }"
+            :aria-pressed="outfit === o.id"
+            :disabled="stars < o.minStars"
+            @click="outfit = o.id"
+          >
+            <img :src="assetUrl(`characters/${outfitKey(avatar ?? '', o.id)}.webp`)" alt="" />
+            <span>{{ o.zh }}</span>
+            <small v-if="stars < o.minStars">🔒 {{ o.minStars }}★</small>
           </button>
         </div>
       </fieldset>
@@ -146,5 +173,37 @@ legend {
   background: var(--accent);
   border-color: var(--accent);
   color: #fff;
+}
+.outfits {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+}
+.outfits button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.3rem;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--ink);
+  cursor: pointer;
+}
+.outfits button.on {
+  border-color: var(--accent);
+}
+.outfits button.locked {
+  opacity: 0.5;
+  cursor: default;
+}
+.outfits img {
+  width: 100%;
+  max-width: 4.5rem;
+  aspect-ratio: 1;
+  object-fit: contain;
 }
 </style>

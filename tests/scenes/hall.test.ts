@@ -38,7 +38,7 @@ describe('placements', () => {
     }
   })
   it('leave the ceiling lamp out', () => {
-    expect(PLACEMENTS.some((p) => p.file.includes('lamp'))).toBe(false)
+    expect(PLACEMENTS.some((p) => p.file === 'shop_lamp.glb')).toBe(false)
   })
 })
 

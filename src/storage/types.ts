@@ -26,7 +26,7 @@ export interface SaveData {
   savedAt: number
   openedAt: number
   /** avatar is a keeper id, or null until the player has created a character. */
-  player: { name: string; coins: number; hearts: number; avatar: string | null }
+  player: { name: string; coins: number; hearts: number; avatar: string | null; outfit?: string | null }
   fish: FishState[]
   /** Items owned but not placed (foods and decorations): item id to count. */
   inventory: Record<string, number>
