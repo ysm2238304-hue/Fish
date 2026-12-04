@@ -42,6 +42,27 @@ describe('placements', () => {
   })
 })
 
+describe('lobby front wall', () => {
+  const low = PLACEMENTS.filter((p) => p.file === 'kit_wall_low_6m.glb')
+  it('closes the lobby front with low walls from the west wall to the east edge', () => {
+    expect(low.map((p) => p.x).sort((a, b) => a - b)).toEqual([-6, 0, 6])
+    for (const p of low) expect(p.z).toBe(3)
+    expect(PLACEMENTS.some((p) => p.file === 'kit_wall_low_corner.glb' && p.x === 9 && p.z === 3)).toBe(true)
+  })
+  it('puts the porthole wall in the west wall', () => {
+    const p = PLACEMENTS.find((x) => x.file === 'kit_wall_porthole.glb')
+    expect(p?.x).toBe(-9)
+  })
+  it('stops the keeper at the low wall, and still lets the keeper reach the front of the lobby', () => {
+    const rects = obstacleRects()
+    expect(isFree({ x: 0, z: 2.95 }, rects, HALL_BOUNDS)).toBe(false)
+    expect(isFree({ x: 0, z: 2.4 }, rects, HALL_BOUNDS)).toBe(true)
+    const path = findPath({ x: 0, z: 0 }, { x: 0, z: 3.5 }, rects, HALL_BOUNDS)
+    expect(path.length).toBeGreaterThan(0)
+    expect(path[path.length - 1].z).toBeLessThan(2.7)
+  })
+})
+
 describe('obstacles', () => {
   it('stay inside the hall', () => {
     for (const r of obstacleRects()) {

@@ -46,9 +46,12 @@ export const PLACEMENTS: readonly Placement[] = [
   ...TILE_ROWS.flatMap((z) => TILE_COLS.map((x) => ({ id: `lobby_${x}_${z}`, file: 'kit_floor_lobby.glb', x, z }))),
   // the building's west wall
   { id: 'wall_w1', file: 'kit_wall_straight.glb', x: -9, z: -6, rotY: Math.PI / 2 },
-  { id: 'wall_w2', file: 'kit_wall_straight.glb', x: -9, z: 0, rotY: Math.PI / 2 },
+  { id: 'wall_w2', file: 'kit_wall_porthole.glb', x: -9, z: 0, rotY: Math.PI / 2 },
   { id: 'corner_nw', file: 'kit_wall_corner.glb', x: -9, z: -9 },
   { id: 'corner_sw', file: 'kit_wall_corner.glb', x: -9, z: 3 },
+  // the low wall along the lobby front (the east side stays open towards the shop)
+  ...[-6, 0, 6].map((x) => ({ id: `low_wall_${x}`, file: 'kit_wall_low_6m.glb', x, z: 3, footprint: { w: 6, d: 0.38 } })),
+  { id: 'low_corner_se', file: 'kit_wall_low_corner.glb', x: 9, z: 3, footprint: { w: 0.38, d: 0.38 } },
   // the shop
   { id: 'shop_room', file: 'shop_room_diorama.glb', ...SHOP },
   { id: 'shop_counter', file: 'shop_counter.glb', ...inShop(-1.4, -1.5), footprint: { w: 1.48, d: 0.7 } },
