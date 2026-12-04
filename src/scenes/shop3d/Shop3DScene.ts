@@ -27,7 +27,7 @@ import { disposeWorld, instantiate, loadWorld, waterVolumes } from './hallLoader
 import { moveToward, type Point2, type Rect } from './layout'
 import { Bubbles, FishSwarm, buildTankWater } from './tankWater'
 import { readyCoinsByZone } from '../../game/hints'
-import { VISITOR_FILES, VISIT_SPOTS, createVisitor, stepVisitor, type Visitor, type VisitorControl } from './visitors'
+import { EMOTES, TIP_SPOT_INDEXES, VISITOR_FILES, VISIT_SPOTS, createVisitor, stepVisitor, tipDue, type Visitor, type VisitorControl } from './visitors'
 import { facingAfter, findPath, walkBob } from './walk'
 
 type THREE = typeof THREE_NS
@@ -68,7 +68,7 @@ interface Runtime {
   swarms: { zone: Zone; swarm: FishSwarm }[]
   bubbles: Bubbles[]
   labels: Map<string, { set(text: string): void; text: string }>
-  visitors: { state: Visitor; bb: Billboard; sprite: CharacterSprite }[]
+  visitors: { state: Visitor; bb: Billboard; sprite: CharacterSprite; emote: THREE_NS.Sprite; emoteUntil: number }[]
   visitorControl: VisitorControl
   textures: Map<string, THREE_NS.Texture>
   world: Map<string, THREE_NS.Object3D>
@@ -86,6 +86,7 @@ export class Shop3DScene implements Scene {
   private lastTime = 0
   private clock = 0
   private lastSync = 0
+  private lastTipAt = 0
   private pos: Point2 = { ...START }
   private route: Point2[] = []
   private pending: HotspotAction | null = null
@@ -107,7 +108,7 @@ export class Shop3DScene implements Scene {
 
   mount(container: HTMLElement): void {
     const host = document.createElement('div')
-    host.style.cssText = 'position:relative;width:100%;height:100%;overflow:hidden'
+    host.style.cssText = 'position:relative;width:100%;height:100%;overflow:hidden;background:linear-gradient(180deg,#bfe3f2 0%,#dff1f2 55%,#f3ecd9 100%)'
     container.appendChild(host)
     this.host = host
     void this.init().catch((e) => this.fail(e))
@@ -234,11 +235,7 @@ export class Shop3DScene implements Scene {
     }
     rt.billboards.push(rt.keeper)
 
-    // ground: a wide plate under everything, and the floor of the open strip in front of the shop
-    const plate = new T.Mesh(new T.BoxGeometry(200, 0.1, 160), new T.MeshStandardMaterial({ color: 0xe6ddcc, roughness: 1 }))
-    plate.position.set(mid.x, -0.3, mid.z)
-    plate.receiveShadow = true
-    scene.add(plate)
+    // the open strip in front of the shop (the lobby tiles stop at x=9); the hall floats on a soft sky
     const annex = new T.Mesh(new T.BoxGeometry(6, 0.2, 8), new T.MeshStandardMaterial({ color: 0xefe6d2, roughness: 1 }))
     annex.position.set(12, -0.103, -1)
     annex.receiveShadow = true
@@ -290,7 +287,12 @@ export class Shop3DScene implements Scene {
       scene.add(bb.root)
       const sprite = new CharacterSprite(bb, VISITOR_HEIGHT, load)
       sprite.setKey(file.replace(/\.webp$/, ''))
-      rt.visitors.push({ state: createVisitor(`v${i}`, file, start, Math.random() * 3000), bb, sprite })
+      const emote = new T.Sprite(new T.SpriteMaterial({ transparent: true, depthTest: false }))
+      emote.visible = false
+      emote.scale.set(0.34, 0.34, 1)
+      emote.renderOrder = 11
+      scene.add(emote)
+      rt.visitors.push({ state: createVisitor(`v${i}`, file, start, Math.random() * 3000), bb, sprite, emote, emoteUntil: 0 })
     })
     rt.penguinSprite.setKey('helper_penguin')
 
@@ -344,6 +346,42 @@ export class Shop3DScene implements Scene {
     s.position.set(at.x, at.y, at.z)
     s.renderOrder = 10
     return s
+  }
+
+  /** A visitor stopped somewhere: show how they feel, and in front of a tank they sometimes leave a tip. */
+  private visitorArrived(rt: Runtime, v: Runtime['visitors'][number]): void {
+    const emoji = EMOTES[Math.floor(Math.random() * EMOTES.length)]
+    v.emoteUntil = this.clock + 2.5
+    v.emote.material.map = this.emoteTexture(rt, emoji)
+    v.emote.material.needsUpdate = true
+    const here = VISIT_SPOTS.findIndex((p) => Math.hypot(p.x - v.state.pos.x, p.z - v.state.pos.z) < 0.4)
+    if (here < 0 || !TIP_SPOT_INDEXES.includes(here) || this.game.save.fish.length === 0) return
+    const now = Date.now()
+    if (!tipDue(now, this.lastTipAt)) return
+    this.lastTipAt = now
+    this.game.apply((save) => ({ ...save, player: { ...save.player, coins: save.player.coins + 2 } }))
+    this.hooks.say('有訪客看魚看得很開心，留下 2 枚金幣 🪙')
+  }
+
+  private emoteTexture(rt: Runtime, emoji: string): THREE_NS.Texture {
+    const key = `emote:${emoji}`
+    const known = rt.textures.get(key)
+    if (known) return known
+    const c = document.createElement('canvas')
+    c.width = c.height = 96
+    const ctx = c.getContext('2d')!
+    ctx.fillStyle = 'rgba(255,255,255,0.92)'
+    ctx.beginPath()
+    ctx.arc(48, 48, 44, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.font = '52px sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(emoji, 48, 52)
+    const tex = new rt.T.CanvasTexture(c)
+    tex.colorSpace = rt.T.SRGBColorSpace
+    rt.textures.set(key, tex)
+    return tex
   }
 
   /** Show how many coins are waiting in each tank on its name tag. */
@@ -555,7 +593,12 @@ export class Shop3DScene implements Scene {
     rt.penguinSprite.update(false, 0)
 
     for (const v of rt.visitors) {
+      const wasMoving = v.state.moving
       v.state = stepVisitor(v.state, dt, VISITOR_SPEED, rt.visitorControl)
+      if (wasMoving && !v.state.moving && v.state.route.length === 0) this.visitorArrived(rt, v)
+      const showing = this.clock < v.emoteUntil
+      v.emote.visible = showing && v.emote.material.map !== null
+      if (showing) v.emote.position.set(v.state.pos.x, 1.7 + (1 - (v.emoteUntil - this.clock) / 2.5) * 0.25, v.state.pos.z)
       const bob = v.state.moving ? walkBob(v.state.walked) : { lift: 0, squash: 1 }
       v.bb.root.position.set(v.state.pos.x, 0, v.state.pos.z)
       v.bb.setPose({ lift: bob.lift, squash: bob.squash, facing: v.state.facing })

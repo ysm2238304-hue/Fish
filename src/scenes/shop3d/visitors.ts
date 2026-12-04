@@ -27,6 +27,19 @@ export const VISIT_SPOTS: readonly Point2[] = [
   { x: 10.4, z: -6.4 },
 ]
 
+/** Indexes (into VISIT_SPOTS) of the spots in front of a tank: a visitor looking at the fish there may leave a tip. */
+export const TIP_SPOT_INDEXES: readonly number[] = [0, 1, 2]
+/** One tip at most this often (two coins each, so about 40 coins an hour at most). */
+export const TIP_COOLDOWN_MS = 180_000
+
+/** Is a tip allowed now, given when the last one was left? */
+export function tipDue(nowMs: number, lastTipMs: number): boolean {
+  return nowMs - lastTipMs >= TIP_COOLDOWN_MS
+}
+
+/** What a visitor may show above their head when they stop to look. */
+export const EMOTES: readonly string[] = ['❤', '🐟', '✨', '😊', '🫧']
+
 export interface Visitor {
   id: string
   file: string

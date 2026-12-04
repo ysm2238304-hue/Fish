@@ -53,3 +53,23 @@ describe('visit spots', () => {
     expect(new Set(VISITOR_FILES).size).toBe(VISITOR_FILES.length)
   })
 })
+
+import { TIP_COOLDOWN_MS, TIP_SPOT_INDEXES, tipDue, EMOTES } from '../../src/scenes/shop3d/visitors'
+
+describe('tips', () => {
+  it('are only due after the cooldown has passed', () => {
+    expect(tipDue(10_000, 10_000 - TIP_COOLDOWN_MS + 1)).toBe(false)
+    expect(tipDue(10_000, 10_000 - TIP_COOLDOWN_MS)).toBe(true)
+    expect(tipDue(5, 0)).toBe(false)
+  })
+  it('are given only at spots in front of a tank', () => {
+    expect(TIP_SPOT_INDEXES.length).toBeGreaterThan(0)
+    for (const i of TIP_SPOT_INDEXES) expect(i).toBeLessThan(VISIT_SPOTS.length)
+  })
+  it('keeps the tips small: at most about 60 coins an hour', () => {
+    expect((3_600_000 / TIP_COOLDOWN_MS) * 2).toBeLessThanOrEqual(60)
+  })
+  it('has a few different expressions', () => {
+    expect(new Set(EMOTES).size).toBeGreaterThanOrEqual(3)
+  })
+})

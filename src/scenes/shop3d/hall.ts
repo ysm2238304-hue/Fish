@@ -62,6 +62,15 @@ export const PLACEMENTS: readonly Placement[] = [
   { id: 'sign_forest', file: 'prop_info_sign.glb', x: 0, z: -3.5, footprint: { w: 0.5, d: 0.34 } },
   { id: 'fern_w1', file: 'prop_fern_tall.glb', x: -8.2, z: 2.2, footprint: { w: 0.6, d: 0.6 } },
   { id: 'fern_w2', file: 'prop_fern_tall.glb', x: -8.2, z: -2.4, footprint: { w: 0.6, d: 0.6 } },
+  // the open strip in front of the shop and a few more plants in the lobby
+  { id: 'annex_fern_a', file: 'prop_fern_tall.glb', x: 13.3, z: -4.3, footprint: { w: 0.6, d: 0.6 } },
+  { id: 'annex_fern_b', file: 'prop_fern_tall.glb', x: 13.4, z: 2.0, footprint: { w: 0.6, d: 0.6 } },
+  { id: 'annex_fern_c', file: 'prop_fern_tall.glb', x: 9.7, z: 2.1, footprint: { w: 0.6, d: 0.6 } },
+  { id: 'annex_bench', file: 'prop_bench.glb', x: 11.6, z: 2.2, rotY: Math.PI, footprint: { w: 1.4, d: 0.48 } },
+  { id: 'annex_sign', file: 'prop_info_sign.glb', x: 10.3, z: -4.2, footprint: { w: 0.5, d: 0.34 } },
+  { id: 'annex_crates', file: 'shop_crates.glb', x: 12.5, z: -4.3, footprint: { w: 0.89, d: 0.44 } },
+  { id: 'fern_n1', file: 'prop_fern_tall.glb', x: -3, z: -3.5, footprint: { w: 0.6, d: 0.6 } },
+  { id: 'fern_n2', file: 'prop_fern_tall.glb', x: 3.2, z: -3.5, footprint: { w: 0.6, d: 0.6 } },
   // the shop
   { id: 'shop_room', file: 'shop_room_diorama.glb', ...SHOP },
   { id: 'shop_counter', file: 'shop_counter.glb', ...inShop(-1.4, -1.5), footprint: { w: 1.48, d: 0.7 } },
@@ -161,8 +170,8 @@ export const START: Point2 = { x: 9.4, z: -2.0 }
 /** The camera looks from this direction (towards the target), always. Only its target and distance change. */
 export const CAM_DIR = { x: 0.55, y: 0.8, z: 1 }
 export const CAM_FOV = 35
-export const CAM_LIMITS = { minDist: 7, maxDist: 32, initialDist: 15 }
-export const INITIAL_TARGET: Point2 = { x: 8, z: -4 }
+export const CAM_LIMITS = { minDist: 7, maxDist: 32, initialDist: 11.5 }
+export const INITIAL_TARGET: Point2 = { x: 7.5, z: -4.2 }
 
 const TARGET_AREA: Rect = {
   minX: HALL_BOUNDS.minX - 1,
