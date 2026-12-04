@@ -414,20 +414,46 @@ export function followStep(current: Point2, goal: Point2, dtMs: number): Point2 
   return { x: current.x + (goal.x - current.x) * k, z: current.z + (goal.z - current.z) * k }
 }
 
-/**
- * How far the camera target moves while keys are held for `dtMs`: `dir.y = -1` is screen-up (W, up arrow: along the
- * way the camera looks), `dir.x = 1` is screen-right. 0.9 of the camera distance per second, never faster on a diagonal.
- */
-export function keyPanDelta(dir: { x: -1 | 0 | 1; y: -1 | 0 | 1 }, dist: number, dtMs: number): Point2 {
+type KeyDir = { x: -1 | 0 | 1; y: -1 | 0 | 1 }
+
+/** A unit step on the ground for keys held: `dir.y = -1` is screen-up (along the way the camera looks), `dir.x = 1` screen-right. */
+function groundDir(dir: KeyDir): Point2 {
   const norm = Math.hypot(dir.x, dir.y)
   if (norm === 0) return { x: 0, z: 0 }
   const n = Math.hypot(CAM_DIR.x, CAM_DIR.z)
   const look = { x: -CAM_DIR.x / n, z: -CAM_DIR.z / n }
   const right = { x: -look.z, z: look.x }
-  const step = (0.9 * dist * dtMs) / 1000 / norm
-  const fwd = -dir.y * step
-  const side = dir.x * step
+  const fwd = -dir.y / norm
+  const side = dir.x / norm
   return { x: look.x * fwd + right.x * side, z: look.z * fwd + right.z * side }
+}
+
+/** How far the camera target moves while keys are held for `dtMs`: 0.9 of the camera distance per second, never faster on a diagonal. */
+export function keyPanDelta(dir: KeyDir, dist: number, dtMs: number): Point2 {
+  const d = groundDir(dir)
+  const step = (0.9 * dist * dtMs) / 1000
+  return { x: d.x * step, z: d.z * step }
+}
+
+/** How far the keeper walks while keys are held for `dtMs` at `speed` metres per second (the same directions as the camera keys). */
+export function keyWalkDelta(dir: KeyDir, speed: number, dtMs: number): Point2 {
+  const d = groundDir(dir)
+  const step = (speed * dtMs) / 1000
+  return { x: d.x * step, z: d.z * step }
+}
+
+/** The thing to interact with from here: the nearest hotspot whose standing spot is within `maxDist` metres, or null. */
+export function nearestHotspot(pos: Point2, maxDist: number): Hotspot | null {
+  let best: Hotspot | null = null
+  let bestD = maxDist
+  for (const h of HOTSPOTS) {
+    const d = Math.hypot(h.stand.x - pos.x, h.stand.z - pos.z)
+    if (d <= bestD) {
+      best = h
+      bestD = d
+    }
+  }
+  return best
 }
 
 /** Name tags grow a little as the camera pulls back (up to 1.6x), so they stay readable. */

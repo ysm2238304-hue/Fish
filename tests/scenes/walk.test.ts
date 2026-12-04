@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { Rect } from '../../src/scenes/shop3d/layout'
-import { KEEPER_RADIUS, facingAfter, findPath, isFree, nearestFree, settle, unreachable, walkBob, walkPose } from '../../src/scenes/shop3d/walk'
+import { KEEPER_RADIUS, facingAfter, findPath, isFree, nearestFree, settle, slideMove, unreachable, walkBob, walkPose } from '../../src/scenes/shop3d/walk'
 
 const BOUNDS: Rect = { minX: -2.45, maxX: 2.45, minZ: -1.9, maxZ: 1.95 }
 const BOX: Rect = { minX: -0.3, maxX: 0.3, minZ: -0.3, maxZ: 0.3 }
@@ -190,5 +190,29 @@ describe('settle', () => {
   it('does nothing without time passing', () => {
     expect(settle(0.4, true, 0)).toBe(0.4)
     expect(settle(0.4, false, 0)).toBe(0.4)
+  })
+})
+
+describe('slideMove', () => {
+  it('walks straight when the way is clear', () => {
+    expect(slideMove({ x: -2, z: 1 }, { x: 0.1, z: 0.05 }, [BOX], BOUNDS)).toEqual({ x: -1.9, z: 1.05 })
+  })
+  it('slides along a piece of furniture instead of stopping dead', () => {
+    const from = { x: -0.2, z: -0.6 } // just in front of the box (z grown by the keeper radius)
+    const out = slideMove(from, { x: 0.2, z: 0.2 }, [BOX], BOUNDS)
+    expect(out.x).toBeCloseTo(0, 9) // the x part still happens
+    expect(out.z).toBe(from.z) // the z part would walk into the box
+  })
+  it('does not leave the hall or enter furniture, whatever the step', () => {
+    let p = { x: 0, z: -1.2 }
+    for (let i = 0; i < 400; i++) {
+      p = slideMove(p, { x: Math.sin(i * 0.37) * 0.08, z: Math.cos(i * 0.21) * 0.08 }, [BOX], BOUNDS)
+      expect(isFree(p, [BOX], BOUNDS)).toBe(true)
+    }
+  })
+  it('stays put when boxed in on both axes', () => {
+    const a: Rect = { minX: -0.3, maxX: 0.3, minZ: 0.2, maxZ: 0.6 }
+    const out = slideMove({ x: 0.5, z: 0 }, { x: -0.1, z: 0.1 }, [a], BOUNDS)
+    expect(isFree(out, [a], BOUNDS)).toBe(true)
   })
 })

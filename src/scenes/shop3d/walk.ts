@@ -11,6 +11,20 @@ export function isFree(p: Point2, rects: readonly Rect[], bounds: Rect, margin: 
   return !rects.some((r) => p.x > r.minX - margin && p.x < r.maxX + margin && p.z > r.minZ - margin && p.z < r.maxZ + margin)
 }
 
+/**
+ * Walk by `delta` (metres): straight when clear; against furniture or the hall's edge only the part along each axis
+ * that is free still happens, so the keeper slides along it. Never ends on a spot that is not free (unless it started on one).
+ */
+export function slideMove(pos: Point2, delta: Point2, rects: readonly Rect[], bounds: Rect): Point2 {
+  const full = { x: pos.x + delta.x, z: pos.z + delta.z }
+  if (isFree(full, rects, bounds)) return full
+  const alongX = { x: pos.x + delta.x, z: pos.z }
+  if (delta.x !== 0 && isFree(alongX, rects, bounds)) return alongX
+  const alongZ = { x: pos.x, z: pos.z + delta.z }
+  if (delta.z !== 0 && isFree(alongZ, rects, bounds)) return alongZ
+  return pos
+}
+
 /** The free spot closest to `p` (p itself when it is free). Never throws: with nothing free it falls back to the nearest point in bounds. */
 export function nearestFree(p: Point2, rects: readonly Rect[], bounds: Rect): Point2 {
   if (isFree(p, rects, bounds)) return p

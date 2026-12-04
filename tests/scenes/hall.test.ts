@@ -14,6 +14,7 @@ import {
   WORLD_FILES,
   clampDist,
   clampTarget,
+  nearestHotspot,
   hotspotById,
   obstacleRects,
   panDelta,
@@ -418,5 +419,20 @@ describe('the shop room', () => {
     const path = findPath(START, stand, obstacleRects(false), HALL_BOUNDS)
     expect(path.length).toBeGreaterThan(0)
     expect(isFree(stand, obstacleRects(false), HALL_BOUNDS)).toBe(true)
+  })
+})
+
+describe('nearestHotspot', () => {
+  const counter = hotspotById('counter')!
+  it('finds the closest thing to interact with within reach', () => {
+    expect(nearestHotspot(counter.stand, 2.2)?.id).toBe('counter')
+    expect(nearestHotspot({ x: counter.stand.x + 1, z: counter.stand.z }, 2.2)?.id).toBe('counter')
+  })
+  it('finds nothing when everything is out of reach', () => {
+    expect(nearestHotspot({ x: 500, z: 500 }, 2.2)).toBeNull()
+  })
+  it('picks the nearer of two', () => {
+    const other = HOTSPOTS.find((h) => h.id !== 'counter')!
+    expect(nearestHotspot(other.stand, 2.2)?.id).toBe(other.id)
   })
 })

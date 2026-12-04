@@ -22,6 +22,8 @@ import {
   clampTarget,
   followStep,
   keyPanDelta,
+  keyWalkDelta,
+  nearestHotspot,
   labelScale,
   hotspotById,
   obstacleRects,
@@ -50,7 +52,7 @@ import {
   EMOTES, ENTRANCE, RUSH_EXTRA, SHOP_SPOT_INDEX, TIP_SPOT_INDEXES, VISITOR_COUNT, VISITOR_FILES, VISIT_SPOTS, charmLevel, seatSpots, visitSpots, visitorCount,
   createVisitor, rushActive, saleAmount, saleDue, stepVisitor, tipDue, type Visitor, type VisitorControl,
 } from './visitors'
-import { facingAfter, findPath, isFree, settle, walkPose } from './walk'
+import { facingAfter, findPath, isFree, settle, slideMove, walkPose } from './walk'
 
 type THREE = typeof THREE_NS
 
@@ -66,9 +68,14 @@ export interface Shop3DHooks {
   built(): void
   /** Build mode ended on its own (the stock ran out, or Esc). */
   buildEnded(): void
+  /** The thing E would use from where the keeper stands (its name), or null when nothing is within reach. */
+  near?(label: string | null): void
 }
 
 const WALK_SPEED = 2.6 // metres per second
+const RUN_SPEED = 4.2 // with Shift held
+/** How near the keeper must stand to a hotspot for E to use it. */
+const REACH = 2.2
 const KEEPER_HEIGHT = { full: 1.25, legacy: 0.95 }
 const PENGUIN_HEIGHT = { full: 1.25, legacy: 0.85 }
 const PENGUIN_AT: Point2 = { x: 11.3, z: -8.4 }
@@ -152,6 +159,9 @@ export class Shop3DScene implements Scene {
   /** The camera trails the keeper while this is on; dragging the map or the keys turn it off, a tap to walk (or F) turns it back on. */
   private follow = true
   private keysHeld = new Set<string>()
+  private sprint = false
+  private nearLabel: string | null = null
+  private nearAt = 0
   private sized = false
   private pointers = new Map<number, Point2>()
   private downAt: Point2 | null = null
@@ -376,19 +386,28 @@ export class Shop3DScene implements Scene {
     if (this.build?.key(ev)) ev.preventDefault()
   }
 
-  /** W A S D and the arrow keys pan the camera while held; F makes it follow the keeper again. */
+  /**
+   * W A S D walk the keeper (Shift runs), the arrow keys pan the camera while held, F makes the camera follow the
+   * keeper again, E or Space uses the nearest thing. Nothing happens while a dialog is open or something is being typed in.
+   */
   private onCamKey = (ev: KeyboardEvent): void => {
+    this.sprint = ev.shiftKey
     const target = ev.target as HTMLElement | null
-    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return
-    if (ev.ctrlKey || ev.metaKey || ev.altKey) return
+    const typing = !!target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')
     const key = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key
     if (ev.type === 'keyup') {
       this.keysHeld.delete(key)
       return
     }
-    if (!this.running) return
+    if (typing || ev.ctrlKey || ev.metaKey || ev.altKey) return
+    if (!this.running || document.querySelector('[role="dialog"]')) return
     if (key === 'f') {
       this.follow = true
+      return
+    }
+    if (key === 'e' || (key === ' ' && target?.tagName !== 'BUTTON')) {
+      if (key === ' ') ev.preventDefault()
+      if (!ev.repeat) this.interact()
       return
     }
     if (['w', 'a', 's', 'd', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(key)) {
@@ -397,8 +416,19 @@ export class Shop3DScene implements Scene {
     }
   }
 
+  /** E: go to the nearest thing within reach and use it. */
+  private interact(): void {
+    const spot = nearestHotspot(this.pos, REACH)
+    if (!spot) {
+      this.hooks.say('附近沒有可以互動的東西')
+      return
+    }
+    this.walkTo(spot.stand, spot.action)
+  }
+
   private onBlur = (): void => {
     this.keysHeld.clear()
+    this.sprint = false
   }
 
   private onContext = (ev: Event): void => {
@@ -1115,18 +1145,37 @@ export class Shop3DScene implements Scene {
   private driveCamera(rt: Runtime, dt: number, keeperMoving: boolean): void {
     const k = this.keysHeld
     const dir = {
-      x: ((k.has('d') || k.has('ArrowRight') ? 1 : 0) - (k.has('a') || k.has('ArrowLeft') ? 1 : 0)) as -1 | 0 | 1,
-      y: ((k.has('s') || k.has('ArrowDown') ? 1 : 0) - (k.has('w') || k.has('ArrowUp') ? 1 : 0)) as -1 | 0 | 1,
+      x: ((k.has('ArrowRight') ? 1 : 0) - (k.has('ArrowLeft') ? 1 : 0)) as -1 | 0 | 1,
+      y: ((k.has('ArrowDown') ? 1 : 0) - (k.has('ArrowUp') ? 1 : 0)) as -1 | 0 | 1,
     }
     if (dir.x !== 0 || dir.y !== 0) {
       this.follow = false
       const d = keyPanDelta(dir, this.camDist, dt)
       this.camTarget = clampTarget({ x: this.camTarget.x + d.x, z: this.camTarget.z + d.z })
-    } else if (this.follow && !this.build && keeperMoving) {
+    } else if (this.follow && keeperMoving && (!this.build || this.walkKeys().y !== 0 || this.walkKeys().x !== 0)) {
       this.camTarget = clampTarget(followStep(this.camTarget, this.pos, dt))
     }
     const scale = labelScale(this.camDist)
     for (const s of rt.labelSprites) s.scale.set(1.8 * scale, 1.8 * scale * (72 / 320), 1)
+  }
+
+  /** The W A S D keys held, as a screen direction. */
+  private walkKeys(): { x: -1 | 0 | 1; y: -1 | 0 | 1 } {
+    const k = this.keysHeld
+    return {
+      x: ((k.has('d') ? 1 : 0) - (k.has('a') ? 1 : 0)) as -1 | 0 | 1,
+      y: ((k.has('s') ? 1 : 0) - (k.has('w') ? 1 : 0)) as -1 | 0 | 1,
+    }
+  }
+
+  /** Tell the page what E would use from here, when that changes (checked a few times a second). */
+  private reportNear(now: number): void {
+    if (now - this.nearAt < 150) return
+    this.nearAt = now
+    const label = nearestHotspot(this.pos, REACH)?.label ?? null
+    if (label === this.nearLabel) return
+    this.nearLabel = label
+    this.hooks.near?.(label)
   }
 
   private kick(): void {
@@ -1144,7 +1193,19 @@ export class Shop3DScene implements Scene {
     this.clock += dt / 1000
 
     let moving = false
-    if (this.route.length > 0) {
+    const wk = this.walkKeys()
+    if (wk.x !== 0 || wk.y !== 0) {
+      this.route = [] // a key press takes over from a click's route
+      this.pending = null
+      const d = keyWalkDelta(wk, this.sprint ? RUN_SPEED : WALK_SPEED, dt)
+      const next = slideMove(this.pos, d, rt.obstacles, HALL_BOUNDS)
+      const dx = next.x - this.pos.x
+      this.walked += Math.hypot(dx, next.z - this.pos.z)
+      this.facing = facingAfter(this.facing, dx)
+      moving = next.x !== this.pos.x || next.z !== this.pos.z
+      this.pos = next
+      this.follow = true
+    } else if (this.route.length > 0) {
       const next = this.route[0]
       const step = moveToward(this.pos, next, WALK_SPEED, dt)
       const dx = step.pos.x - this.pos.x
@@ -1168,6 +1229,7 @@ export class Shop3DScene implements Scene {
       }
     }
     this.driveCamera(rt, dt, moving)
+    this.reportNear(now)
     this.keeperAmp = settle(this.keeperAmp, moving, dt)
     rt.keeper.root.position.set(this.pos.x, groundHeight(this.pos.x, this.pos.z), this.pos.z)
     rt.keeper.setPose({ ...walkPose(this.walked, this.keeperAmp, rt.keeperSprite.hasWalkFrames(), this.facing), facing: this.facing })

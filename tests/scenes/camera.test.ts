@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CAM_DIR, CAM_LIMITS, HALL_BOUNDS, INITIAL_TARGET, SKIRT_MARGIN, START, clampDist, clampTarget, followStep, keyPanDelta, labelScale, viewFootprint } from '../../src/scenes/shop3d/hall'
+import { CAM_DIR, CAM_LIMITS, HALL_BOUNDS, INITIAL_TARGET, SKIRT_MARGIN, START, clampDist, clampTarget, followStep, keyPanDelta, keyWalkDelta, labelScale, viewFootprint } from '../../src/scenes/shop3d/hall'
 
 const len = (p: { x: number; z: number }) => Math.hypot(p.x, p.z)
 const dot = (a: { x: number; z: number }, b: { x: number; z: number }) => (a.x * b.x + a.z * b.z) / (len(a) * len(b))
@@ -86,5 +86,24 @@ describe('the view never leaves the ground', () => {
         }
       }
     }
+  })
+})
+
+describe('keyWalkDelta', () => {
+  it('W walks the way the camera looks, D to the right, at the given speed', () => {
+    const w = keyWalkDelta({ x: 0, y: -1 }, 2.6, 1000)
+    expect(len(w)).toBeCloseTo(2.6, 9)
+    expect(dot(w, LOOK)).toBeCloseTo(1, 9)
+    expect(dot(keyWalkDelta({ x: 1, y: 0 }, 2.6, 1000), RIGHT)).toBeCloseTo(1, 9)
+    expect(dot(keyWalkDelta({ x: 0, y: 1 }, 2.6, 1000), LOOK)).toBeCloseTo(-1, 9)
+  })
+  it('is no faster on a diagonal, and does not move with no key', () => {
+    expect(len(keyWalkDelta({ x: 1, y: -1 }, 2.6, 500))).toBeCloseTo(1.3, 9)
+    expect(keyWalkDelta({ x: 0, y: 0 }, 2.6, 500)).toEqual({ x: 0, z: 0 })
+  })
+  it('goes the same way as the camera pan for the same keys', () => {
+    const a = keyWalkDelta({ x: -1, y: -1 }, 1, 1000)
+    const b = keyPanDelta({ x: -1, y: -1 }, 10, 1000)
+    expect(dot(a, b)).toBeCloseTo(1, 9)
   })
 })

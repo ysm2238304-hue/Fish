@@ -56,6 +56,8 @@ const goal = ref(currentGoal(props.game.save))
 const tool = ref<ToolState>({ tool: 'pet' })
 const inventory = ref<Record<string, number>>({ ...props.game.save.inventory })
 const toast = ref('')
+/** What E would use from where the keeper stands. */
+const nearLabel = ref<string | null>(null)
 /** Build mode: null when off; itemId null while tidying. */
 const build = ref<{ itemId: string | null; tile: Ground | null } | null>(null)
 const buildZone = ref<Zone>('freshwater')
@@ -229,7 +231,7 @@ onMounted(() => {
       tank.setTool(tool.value)
       return tank
     },
-    aquarium3d: () => new Shop3DScene(props.game, { act: onShopAction, say, unavailable: () => show('tank2d'), built: refresh, buildEnded: () => (build.value = null) }),
+    aquarium3d: () => new Shop3DScene(props.game, { act: onShopAction, say, unavailable: () => show('tank2d'), built: refresh, buildEnded: () => (build.value = null), near: (label) => (nearLabel.value = label) }),
   })
   show('aquarium3d')
   timer = window.setInterval(() => {
@@ -279,6 +281,7 @@ onBeforeUnmount(() => {
     <main ref="container" class="stage"></main>
     <ToolBar v-if="active === 'tank2d'" :tool="tool" :inventory="inventory" :zone="zone" @pick="pickTool" @photo="takePhoto" />
     <p v-if="toast" class="toast" role="status">{{ toast }}</p>
+    <p v-if="nearLabel && active === 'aquarium3d' && !build" class="near" aria-live="polite"><kbd>E</kbd> 互動：{{ nearLabel }}</p>
     <CharacterSheet v-if="showCharacter" :game="game" :required="props.game.save.player.avatar === null" @done="showCharacter = false; refresh()" @close="showCharacter = false" />
     <OrdersSheet v-if="showOrders" :game="game" @close="showOrders = false" @changed="refresh" />
     <MemorialSheet v-if="showMemorial" :game="game" @close="showMemorial = false" />
@@ -319,6 +322,31 @@ body {
 </style>
 
 <style scoped>
+.near {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--ink);
+  font-size: 0.95rem;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
+}
+.near kbd {
+  display: inline-block;
+  min-width: 1.4em;
+  padding: 0 6px;
+  margin-right: 4px;
+  border-radius: 6px;
+  border: 1px solid var(--ink);
+  text-align: center;
+  font: inherit;
+  font-weight: 700;
+}
 .shell {
   display: flex;
   flex-direction: column;
