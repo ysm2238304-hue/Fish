@@ -1,0 +1,484 @@
+{
+  "project": "Aquarium G-Batch Display Tanks & H-Batch Plaza Master Pack",
+  "total_assets": 11,
+  "total_triangles": 10046,
+  "batches": [
+    "G_tanks_4",
+    "H1_plaza_tiles_3",
+    "H2_plaza_props_4"
+  ],
+  "assets": [
+    {
+      "file": "public/assets/models/prop_tank_mini_desk.glb",
+      "vertices": 1427,
+      "triangles": 602,
+      "min": [
+        -0.45,
+        0.0,
+        -0.252
+      ],
+      "max": [
+        0.45,
+        0.75,
+        0.288
+      ],
+      "size": [
+        0.9,
+        0.75,
+        0.54
+      ],
+      "bytes": 50420,
+      "materials": [
+        "wood_dark",
+        "wall_white",
+        "teal_trim",
+        "wood",
+        "tile_beige",
+        "wood_light",
+        "sand",
+        "rock_warm",
+        "leaf_dark",
+        "leaf_green"
+      ],
+      "nodes": [
+        "prop_tank_mini_desk",
+        "cabinet_white",
+        "tank_frame",
+        "interior_scape",
+        "water_volume"
+      ],
+      "water_volumes": [
+        {
+          "name": "water_volume",
+          "min": [
+            -0.39,
+            0.44,
+            -0.19
+          ],
+          "max": [
+            0.39,
+            0.72,
+            0.19
+          ]
+        }
+      ],
+      "batch": "G"
+    },
+    {
+      "file": "public/assets/models/prop_tank_column.glb",
+      "vertices": 2565,
+      "triangles": 1478,
+      "min": [
+        -0.5,
+        0.0,
+        -0.5
+      ],
+      "max": [
+        0.5,
+        2.403,
+        0.5
+      ],
+      "size": [
+        1.0,
+        2.403,
+        1.0
+      ],
+      "bytes": 89552,
+      "materials": [
+        "wood_dark",
+        "wall_white",
+        "navy",
+        "wood",
+        "teal_trim",
+        "butter_yellow",
+        "sand",
+        "rock_warm",
+        "rock_gray",
+        "leaf_green",
+        "leaf_dark"
+      ],
+      "nodes": [
+        "prop_tank_column",
+        "cabinet_base",
+        "tank_frame",
+        "interior_scape",
+        "water_volume_round"
+      ],
+      "water_volumes": [
+        {
+          "name": "water_volume_round",
+          "min": [
+            -0.43,
+            0.5,
+            -0.43
+          ],
+          "max": [
+            0.43,
+            2.2,
+            0.43
+          ]
+        }
+      ],
+      "batch": "G"
+    },
+    {
+      "file": "public/assets/models/prop_tank_island.glb",
+      "vertices": 3766,
+      "triangles": 2276,
+      "min": [
+        -1.0,
+        0.0,
+        -1.0
+      ],
+      "max": [
+        1.0,
+        1.5,
+        1.0
+      ],
+      "size": [
+        2.0,
+        1.5,
+        2.0
+      ],
+      "bytes": 128232,
+      "materials": [
+        "wood_dark",
+        "wall_white",
+        "mid_blue",
+        "wood",
+        "teal_trim",
+        "wood_light",
+        "sand",
+        "rock_warm",
+        "rock_gray",
+        "coral_pink",
+        "leaf_green",
+        "leaf_dark"
+      ],
+      "nodes": [
+        "prop_tank_island",
+        "cabinet_drum",
+        "tank_frame",
+        "interior_scape",
+        "water_volume_round"
+      ],
+      "water_volumes": [
+        {
+          "name": "water_volume_round",
+          "min": [
+            -0.85,
+            0.55,
+            -0.85
+          ],
+          "max": [
+            0.85,
+            1.35,
+            0.85
+          ]
+        }
+      ],
+      "batch": "G"
+    },
+    {
+      "file": "public/assets/models/prop_tank_wall_long.glb",
+      "vertices": 2776,
+      "triangles": 1420,
+      "min": [
+        -1.6,
+        0.0,
+        -0.419
+      ],
+      "max": [
+        1.6,
+        1.9,
+        0.419
+      ],
+      "size": [
+        3.2,
+        1.9,
+        0.837
+      ],
+      "bytes": 95404,
+      "materials": [
+        "wood_dark",
+        "wall_white",
+        "navy",
+        "wood",
+        "tile_beige",
+        "wood_light",
+        "teal_trim",
+        "sand",
+        "rock_warm",
+        "rock_gray",
+        "leaf_green",
+        "leaf_dark"
+      ],
+      "nodes": [
+        "prop_tank_wall_long",
+        "cabinet_base",
+        "tank_frame",
+        "interior_scape",
+        "water_volume"
+      ],
+      "water_volumes": [
+        {
+          "name": "water_volume",
+          "min": [
+            -1.45,
+            0.7,
+            -0.28
+          ],
+          "max": [
+            1.45,
+            1.7,
+            0.28
+          ]
+        }
+      ],
+      "batch": "G"
+    },
+    {
+      "file": "public/assets/models/kit_floor_plaza_6m.glb",
+      "vertices": 1260,
+      "triangles": 420,
+      "min": [
+        -3.0,
+        -0.2,
+        -3.0
+      ],
+      "max": [
+        3.0,
+        0.0,
+        3.0
+      ],
+      "size": [
+        6.0,
+        0.2,
+        6.0
+      ],
+      "bytes": 38832,
+      "materials": [
+        "rock_warm",
+        "tile_beige",
+        "tile_beige_alt",
+        "light_aqua"
+      ],
+      "nodes": [
+        "kit_floor_plaza_6m",
+        "plaza_stone_base",
+        "plaza_pavers",
+        "wave_inlay_aqua"
+      ],
+      "batch": "H1"
+    },
+    {
+      "file": "public/assets/models/kit_floor_plaza_whale_6m.glb",
+      "vertices": 1620,
+      "triangles": 748,
+      "min": [
+        -3.0,
+        -0.2,
+        -3.0
+      ],
+      "max": [
+        3.0,
+        0.014,
+        3.0
+      ],
+      "size": [
+        6.0,
+        0.214,
+        6.0
+      ],
+      "bytes": 53656,
+      "materials": [
+        "rock_warm",
+        "tile_beige",
+        "wood",
+        "light_aqua",
+        "mid_blue",
+        "navy",
+        "wall_white"
+      ],
+      "nodes": [
+        "kit_floor_plaza_whale_6m",
+        "plaza_base",
+        "whale_medallion"
+      ],
+      "batch": "H1"
+    },
+    {
+      "file": "public/assets/models/kit_floor_pool_6m.glb",
+      "vertices": 1992,
+      "triangles": 864,
+      "min": [
+        -3.0,
+        -0.2,
+        -3.0
+      ],
+      "max": [
+        3.0,
+        0.12,
+        3.0
+      ],
+      "size": [
+        6.0,
+        0.32,
+        6.0
+      ],
+      "bytes": 63076,
+      "materials": [
+        "rock_warm",
+        "tile_beige",
+        "tile_beige_alt",
+        "light_aqua",
+        "wall_white"
+      ],
+      "nodes": [
+        "kit_floor_pool_6m",
+        "pool_deck_and_rim",
+        "opaque_water_slab",
+        "stepping_stones"
+      ],
+      "batch": "H1"
+    },
+    {
+      "file": "public/assets/models/prop_pergola_6m.glb",
+      "vertices": 3024,
+      "triangles": 1008,
+      "min": [
+        -3.0,
+        0.0,
+        -1.5
+      ],
+      "max": [
+        3.0,
+        2.94,
+        1.5
+      ],
+      "size": [
+        6.0,
+        2.94,
+        3.0
+      ],
+      "bytes": 89064,
+      "materials": [
+        "wood_dark",
+        "wood_light",
+        "wood",
+        "teal_trim"
+      ],
+      "nodes": [
+        "prop_pergola_6m",
+        "posts_wood",
+        "beams_and_slats",
+        "teal_brackets",
+        "mount_hang_1",
+        "mount_hang_2",
+        "mount_hang_3"
+      ],
+      "batch": "H2"
+    },
+    {
+      "file": "public/assets/models/prop_parasol_cafe.glb",
+      "vertices": 688,
+      "triangles": 336,
+      "min": [
+        -1.1,
+        0.0,
+        -1.1
+      ],
+      "max": [
+        1.1,
+        2.428,
+        1.1
+      ],
+      "size": [
+        2.2,
+        2.428,
+        2.2
+      ],
+      "bytes": 24940,
+      "materials": [
+        "rock_gray",
+        "wood",
+        "navy",
+        "wall_white",
+        "wood_dark"
+      ],
+      "nodes": [
+        "prop_parasol_cafe",
+        "stone_base",
+        "pole_wood",
+        "canopy_striped"
+      ],
+      "batch": "H2"
+    },
+    {
+      "file": "public/assets/models/kit_railing_corner.glb",
+      "vertices": 756,
+      "triangles": 252,
+      "min": [
+        -0.455,
+        0.0,
+        -0.455
+      ],
+      "max": [
+        0.455,
+        0.91,
+        0.455
+      ],
+      "size": [
+        0.91,
+        0.91,
+        0.91
+      ],
+      "bytes": 25920,
+      "materials": [
+        "navy",
+        "wall_white",
+        "wood",
+        "light_aqua"
+      ],
+      "nodes": [
+        "kit_railing_corner",
+        "railing_posts",
+        "railing_rails_and_panels"
+      ],
+      "batch": "H2"
+    },
+    {
+      "file": "public/assets/models/prop_bollard_rope.glb",
+      "vertices": 835,
+      "triangles": 642,
+      "min": [
+        -0.5,
+        0.0,
+        -0.1
+      ],
+      "max": [
+        0.5,
+        0.801,
+        0.1
+      ],
+      "size": [
+        1.0,
+        0.801,
+        0.2
+      ],
+      "bytes": 31864,
+      "materials": [
+        "wood_dark",
+        "wood",
+        "wood_light",
+        "navy"
+      ],
+      "nodes": [
+        "prop_bollard_rope",
+        "bollard_posts",
+        "rope_navy"
+      ],
+      "batch": "H2"
+    }
+  ]
+}
