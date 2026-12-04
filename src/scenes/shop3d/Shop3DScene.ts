@@ -27,7 +27,10 @@ import { disposeWorld, instantiate, loadWorld, waterVolumes } from './hallLoader
 import { moveToward, type Point2, type Rect } from './layout'
 import { Bubbles, FishSwarm, ZONE_WATER, buildTankWater } from './tankWater'
 import { readyCoinsByZone } from '../../game/hints'
-import { EMOTES, TIP_SPOT_INDEXES, VISITOR_FILES, VISIT_SPOTS, createVisitor, stepVisitor, tipDue, type Visitor, type VisitorControl } from './visitors'
+import {
+  EMOTES, ENTRANCE, RUSH_EXTRA, SHOP_SPOT_INDEX, TIP_SPOT_INDEXES, VISITOR_FILES, VISIT_SPOTS,
+  createVisitor, rushActive, saleAmount, saleDue, stepVisitor, tipDue, type Visitor, type VisitorControl,
+} from './visitors'
 import { facingAfter, findPath, walkBob } from './walk'
 
 type THREE = typeof THREE_NS
@@ -68,7 +71,7 @@ interface Runtime {
   swarms: { zone: Zone; swarm: FishSwarm }[]
   bubbles: Bubbles[]
   labels: Map<string, { set(text: string): void; text: string }>
-  visitors: { state: Visitor; bb: Billboard; sprite: CharacterSprite; emote: THREE_NS.Sprite; emoteUntil: number }[]
+  visitors: { state: Visitor; bb: Billboard; sprite: CharacterSprite; emote: THREE_NS.Sprite; emoteUntil: number; extra: boolean; active: boolean; leaving: boolean }[]
   visitorControl: VisitorControl
   textures: Map<string, THREE_NS.Texture>
   world: Map<string, THREE_NS.Object3D>
@@ -87,6 +90,8 @@ export class Shop3DScene implements Scene {
   private clock = 0
   private lastSync = 0
   private lastTipAt = 0
+  private lastSaleAt = 0
+  private rush = false
   private pos: Point2 = { ...START }
   private route: Point2[] = []
   private pending: HotspotAction | null = null
@@ -224,7 +229,9 @@ export class Shop3DScene implements Scene {
       visitors: [],
       visitorControl: {
         choose: (from) => {
-          const spot = VISIT_SPOTS[Math.floor(Math.random() * VISIT_SPOTS.length)]
+          // in a rush many head for the counter to buy something
+          const toShop = Math.random() < (this.rush ? 0.4 : 0.1)
+          const spot = toShop ? VISIT_SPOTS[SHOP_SPOT_INDEX] : VISIT_SPOTS[Math.floor(Math.random() * VISIT_SPOTS.length)]
           return findPath(from, spot, obstacles, HALL_BOUNDS)
         },
         idle: () => 3000 + Math.random() * 5000,
@@ -283,9 +290,12 @@ export class Shop3DScene implements Scene {
     scene.add(penguin.root, rt.keeper.root)
 
     // visitors strolling about
-    const files = [...VISITOR_FILES].sort(() => Math.random() - 0.5).slice(0, VISITOR_COUNT)
+    // (the extra ones only come in during a rush)
+    const shuffled = [...VISITOR_FILES].sort(() => Math.random() - 0.5)
+    const files = Array.from({ length: VISITOR_COUNT + RUSH_EXTRA }, (_, i) => shuffled[i % shuffled.length])
     files.forEach((file, i) => {
-      const start = VISIT_SPOTS[Math.floor(Math.random() * VISIT_SPOTS.length)]
+      const extra = i >= VISITOR_COUNT
+      const start = extra ? ENTRANCE : VISIT_SPOTS[Math.floor(Math.random() * VISIT_SPOTS.length)]
       const bb = createBillboard(T, { tint: WARM, shadow: 0.25 })
       bb.root.position.set(start.x, 0, start.z)
       rt.billboards.push(bb)
@@ -297,7 +307,8 @@ export class Shop3DScene implements Scene {
       emote.scale.set(0.34, 0.34, 1)
       emote.renderOrder = 11
       scene.add(emote)
-      rt.visitors.push({ state: createVisitor(`v${i}`, file, start, Math.random() * 3000), bb, sprite, emote, emoteUntil: 0 })
+      bb.root.visible = !extra
+      rt.visitors.push({ state: createVisitor(`v${i}`, file, start, extra ? 0 : Math.random() * 3000), bb, sprite, emote, emoteUntil: 0, extra, active: !extra, leaving: false })
     })
     rt.penguinSprite.setKey('helper_penguin')
 
@@ -353,6 +364,27 @@ export class Shop3DScene implements Scene {
     return s
   }
 
+  /** An order was handed in: extra visitors walk in at the entrance; when it is over they walk out again. */
+  private syncRush(rt: Runtime): void {
+    const rush = rushActive(this.game.save.orderDoneAt, Date.now())
+    if (rush === this.rush) return
+    this.rush = rush
+    let k = 0
+    for (const v of rt.visitors) {
+      if (!v.extra) continue
+      if (rush && !v.active) {
+        v.active = true
+        v.leaving = false
+        v.state = createVisitor(v.state.id, v.state.file, ENTRANCE, 400 * k++)
+        v.bb.root.visible = true
+      } else if (!rush && v.active && !v.leaving) {
+        v.leaving = true
+        v.state = { ...v.state, route: findPath(v.state.pos, ENTRANCE, rt.obstacles, HALL_BOUNDS), waitMs: 0 }
+      }
+    }
+    if (rush) this.hooks.say('委託完成，遊客結隊入館參觀 🎉')
+  }
+
   /** A visitor stopped somewhere: show how they feel, and in front of a tank they sometimes leave a tip. */
   private visitorArrived(rt: Runtime, v: Runtime['visitors'][number]): void {
     const emoji = EMOTES[Math.floor(Math.random() * EMOTES.length)]
@@ -360,6 +392,18 @@ export class Shop3DScene implements Scene {
     v.emote.material.map = this.emoteTexture(rt, emoji)
     v.emote.material.needsUpdate = true
     const here = VISIT_SPOTS.findIndex((p) => Math.hypot(p.x - v.state.pos.x, p.z - v.state.pos.z) < 0.4)
+    if (here === SHOP_SPOT_INDEX) {
+      v.emote.material.map = this.emoteTexture(rt, '🛍')
+      v.emote.material.needsUpdate = true
+      const at = Date.now()
+      if (saleDue(at, this.lastSaleAt, this.rush)) {
+        this.lastSaleAt = at
+        const pay = saleAmount(this.rush)
+        this.game.apply((save) => ({ ...save, player: { ...save.player, coins: save.player.coins + pay } }))
+        this.hooks.say(`有遊客在商店買了紀念品，付了 ${pay} 枚金幣 🪙`)
+      }
+      return
+    }
     if (here < 0 || !TIP_SPOT_INDEXES.includes(here) || this.game.save.fish.length === 0) return
     const now = Date.now()
     if (!tipDue(now, this.lastTipAt)) return
@@ -597,10 +641,20 @@ export class Shop3DScene implements Scene {
     rt.keeperSprite.update(moving, this.walked)
     rt.penguinSprite.update(false, 0)
 
+    this.syncRush(rt)
     for (const v of rt.visitors) {
+      if (!v.active) continue
       const wasMoving = v.state.moving
-      v.state = stepVisitor(v.state, dt, VISITOR_SPEED, rt.visitorControl)
-      if (wasMoving && !v.state.moving && v.state.route.length === 0) this.visitorArrived(rt, v)
+      v.state = stepVisitor(v.state, dt, VISITOR_SPEED, v.leaving ? { choose: () => [], idle: () => 1000 } : rt.visitorControl)
+      if (v.leaving && v.state.route.length === 0) {
+        // at the way out: gone
+        v.active = false
+        v.leaving = false
+        v.bb.root.visible = false
+        v.emote.visible = false
+        continue
+      }
+      if (wasMoving && !v.state.moving && v.state.route.length === 0 && !v.leaving) this.visitorArrived(rt, v)
       const showing = this.clock < v.emoteUntil
       v.emote.visible = showing && v.emote.material.map !== null
       if (showing) v.emote.position.set(v.state.pos.x, 1.7 + (1 - (v.emoteUntil - this.clock) / 2.5) * 0.25, v.state.pos.z)

@@ -25,7 +25,37 @@ export const VISIT_SPOTS: readonly Point2[] = [
   { x: -3, z: 1.8 },
   { x: 10.4, z: -3.2 },
   { x: 10.4, z: -6.4 },
+  { x: 10.0, z: -6.7 }, // in front of the shop counter: where a visitor pays
 ]
+
+/** Index (into VISIT_SPOTS) of the counter. */
+export const SHOP_SPOT_INDEX = VISIT_SPOTS.length - 1
+
+/** Where the extra visitors of a rush walk in from (the west end of the lobby), and walk out to. */
+export const ENTRANCE: Point2 = { x: -7.6, z: 1.8 }
+
+/** A rush starts when an order is handed in. */
+export const RUSH_MS = 3 * 60_000
+/** Extra visitors during a rush. */
+export const RUSH_EXTRA = 5
+
+/** Is a rush on? It follows the latest order handed in. */
+export function rushActive(orderDoneAt: Record<string, number>, nowMs: number): boolean {
+  const last = Math.max(0, ...Object.values(orderDoneAt))
+  return last > 0 && nowMs >= last && nowMs < last + RUSH_MS
+}
+
+/** A visitor at the counter buys something at most this often (2 coins), and more often and for more in a rush. */
+export const SALE_COOLDOWN_MS = 120_000
+export const SALE_COOLDOWN_RUSH_MS = 20_000
+
+export function saleDue(nowMs: number, lastSaleMs: number, rush: boolean): boolean {
+  return nowMs - lastSaleMs >= (rush ? SALE_COOLDOWN_RUSH_MS : SALE_COOLDOWN_MS)
+}
+
+export function saleAmount(rush: boolean): number {
+  return rush ? 4 : 2
+}
 
 /** Indexes (into VISIT_SPOTS) of the spots in front of a tank: a visitor looking at the fish there may leave a tip. */
 export const TIP_SPOT_INDEXES: readonly number[] = [0, 1, 2]

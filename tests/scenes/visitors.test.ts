@@ -73,3 +73,41 @@ describe('tips', () => {
     expect(new Set(EMOTES).size).toBeGreaterThanOrEqual(3)
   })
 })
+
+import { ENTRANCE, RUSH_EXTRA, RUSH_MS, SHOP_SPOT_INDEX, VISITOR_FILES as FILES, rushActive, saleAmount, saleDue, SALE_COOLDOWN_MS, SALE_COOLDOWN_RUSH_MS } from '../../src/scenes/shop3d/visitors'
+
+describe('rush', () => {
+  it('starts when an order is handed in and lasts a few minutes', () => {
+    expect(rushActive({}, 1_000_000)).toBe(false)
+    expect(rushActive({ a: 1_000_000 }, 1_000_000)).toBe(true)
+    expect(rushActive({ a: 1_000_000 }, 1_000_000 + RUSH_MS - 1)).toBe(true)
+    expect(rushActive({ a: 1_000_000 }, 1_000_000 + RUSH_MS)).toBe(false)
+  })
+  it('goes by the latest order, not the first', () => {
+    expect(rushActive({ a: 0, b: 5_000_000 }, 5_000_000 + 1000)).toBe(true)
+  })
+  it('brings four to six extra visitors, and there are enough pictures for them', () => {
+    expect(RUSH_EXTRA).toBeGreaterThanOrEqual(4)
+    expect(RUSH_EXTRA).toBeLessThanOrEqual(6)
+    expect(FILES.length).toBeGreaterThanOrEqual(5 + RUSH_EXTRA - 1)
+  })
+  it('lets the visitors in at a spot that is in the open and can be walked from', () => {
+    expect(isFree(ENTRANCE, obstacleRects(), HALL_BOUNDS)).toBe(true)
+  })
+})
+
+describe('shop sales', () => {
+  it('has a spot at the counter that is in the open', () => {
+    const s = VISIT_SPOTS[SHOP_SPOT_INDEX]
+    expect(s).toBeDefined()
+    expect(isFree(s, obstacleRects(), HALL_BOUNDS)).toBe(true)
+  })
+  it('pays more often and more during a rush', () => {
+    expect(saleDue(1000, 1000 - SALE_COOLDOWN_MS + 1, false)).toBe(false)
+    expect(saleDue(1000, 1000 - SALE_COOLDOWN_MS, false)).toBe(true)
+    expect(saleDue(1000, 1000 - SALE_COOLDOWN_RUSH_MS, true)).toBe(true)
+    expect(saleDue(1000, 1000 - SALE_COOLDOWN_RUSH_MS + 1, true)).toBe(false)
+    expect(SALE_COOLDOWN_RUSH_MS).toBeLessThan(SALE_COOLDOWN_MS)
+    expect(saleAmount(true)).toBeGreaterThan(saleAmount(false))
+  })
+})
