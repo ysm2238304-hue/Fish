@@ -1,0 +1,195 @@
+{
+  "batch": "Hall Modules Batch A",
+  "items": [
+    {
+      "file": "public/assets/models/kit_floor_lobby.glb",
+      "vertices": 4356,
+      "triangles": 1452,
+      "min": [
+        -3.0,
+        -0.2,
+        -3.0
+      ],
+      "max": [
+        3.0,
+        0.0,
+        3.0
+      ],
+      "size": [
+        6.0,
+        0.2,
+        6.0
+      ],
+      "bytes": 124744,
+      "materials": [
+        "wood_dark",
+        "tile_beige",
+        "tile_beige_alt"
+      ],
+      "nodes": [
+        "kit_floor_lobby",
+        "slab_base",
+        "floor_tile_a",
+        "floor_tile_b"
+      ]
+    },
+    {
+      "file": "public/assets/models/kit_wall_straight.glb",
+      "vertices": 168,
+      "triangles": 56,
+      "min": [
+        -3.0,
+        0.0,
+        -0.17
+      ],
+      "max": [
+        3.0,
+        3.0,
+        0.17
+      ],
+      "size": [
+        6.0,
+        3.0,
+        0.34
+      ],
+      "bytes": 7384,
+      "materials": [
+        "wall_white",
+        "navy",
+        "wood"
+      ],
+      "nodes": [
+        "kit_wall_straight",
+        "wall_main",
+        "band_blue",
+        "cap_wood"
+      ]
+    },
+    {
+      "file": "public/assets/models/kit_wall_door.glb",
+      "vertices": 1044,
+      "triangles": 348,
+      "min": [
+        -3.0,
+        0.0,
+        -0.17
+      ],
+      "max": [
+        3.0,
+        3.0,
+        0.17
+      ],
+      "size": [
+        6.0,
+        3.0,
+        0.34
+      ],
+      "bytes": 32568,
+      "materials": [
+        "wall_white",
+        "navy",
+        "wood"
+      ],
+      "nodes": [
+        "kit_wall_door",
+        "wall_main",
+        "band_blue",
+        "cap_wood",
+        "door_frame"
+      ]
+    },
+    {
+      "file": "public/assets/models/kit_wall_corner.glb",
+      "vertices": 432,
+      "triangles": 144,
+      "min": [
+        -0.17,
+        0.0,
+        -0.17
+      ],
+      "max": [
+        0.17,
+        3.0,
+        0.17
+      ],
+      "size": [
+        0.34,
+        3.0,
+        0.34
+      ],
+      "bytes": 14880,
+      "materials": [
+        "wall_white",
+        "navy",
+        "wood"
+      ],
+      "nodes": [
+        "kit_wall_corner",
+        "post_main",
+        "band_blue",
+        "cap_wood"
+      ]
+    },
+    {
+      "file": "public/assets/models/hall_coral.glb",
+      "vertices": 4088,
+      "triangles": 3080,
+      "min": [
+        -3.0,
+        -0.2,
+        -3.17
+      ],
+      "max": [
+        3.0,
+        3.0,
+        3.0
+      ],
+      "size": [
+        6.0,
+        3.2,
+        6.17
+      ],
+      "bytes": 148732,
+      "materials": [
+        "tile_beige",
+        "wall_white",
+        "pale_pink",
+        "navy",
+        "coral_pink",
+        "teal_trim",
+        "wood",
+        "wood_light",
+        "wood_dark",
+        "sand",
+        "rock_warm",
+        "rock_gray",
+        "light_aqua"
+      ],
+      "nodes": [
+        "hall_coral",
+        "floor_slab",
+        "back_wall",
+        "cabinet_base",
+        "tank_frame",
+        "light_bar",
+        "reef_decor",
+        "water_volume"
+      ],
+      "water_volumes": [
+        {
+          "name": "water_volume",
+          "min": [
+            -2.0,
+            0.85,
+            -2.8
+          ],
+          "max": [
+            2.0,
+            2.15,
+            -1.75
+          ]
+        }
+      ]
+    }
+  ]
+}
