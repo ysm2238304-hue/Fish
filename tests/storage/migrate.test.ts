@@ -101,3 +101,54 @@ describe('parseSave', () => {
     })
   })
 })
+
+describe('furniture in a save', () => {
+  const spot = { uid: 'u1', itemId: 'prop_bench', x: 1, z: 2, rot: 1 }
+  const withFurniture = (list: unknown) => {
+    const raw = JSON.parse(JSON.stringify(sampleSave()))
+    raw.furniture = list
+    return raw
+  }
+
+  it('gives furniture [] and furnitureStock {} for an old save', () => {
+    const raw = JSON.parse(JSON.stringify(sampleSave()))
+    delete raw.furniture
+    delete raw.furnitureStock
+    const save = parseSave(raw)
+    expect(save.furniture).toEqual([])
+    expect(save.furnitureStock).toEqual({})
+  })
+
+  it('keeps good placed furniture and drops an unknown item, a non-finite position or a bad rotation', () => {
+    const list = [
+      spot,
+      { ...spot, uid: 'u2', itemId: 'ghost' },
+      { ...spot, uid: 'u3', x: Number.NaN },
+      { ...spot, uid: 'u4', x: null },
+      { ...spot, uid: 'u5', rot: 4 },
+      { ...spot, uid: 'u6', rot: 0.5 },
+      { ...spot, uid: 'u1' },
+      'junk',
+    ]
+    expect(parseSave(withFurniture(list)).furniture).toEqual([spot])
+  })
+
+  it('keeps a mount and a zone only when they are the right kind of value', () => {
+    const ok = { ...spot, uid: 'w', itemId: 'deco_ring_buoy', mount: 'mount_w1', zone: 'coral' }
+    const bad = { ...spot, uid: 'x', mount: 7, zone: 'moon' }
+    expect(parseSave(withFurniture([ok, bad])).furniture).toEqual([ok, { uid: 'x', itemId: 'prop_bench', x: 1, z: 2, rot: 1 }])
+  })
+
+  it('keeps at most MAX_FURNITURE placed items', () => {
+    const many = Array.from({ length: 70 }, (_, i) => ({ ...spot, uid: `u${i}` }))
+    const out = parseSave(withFurniture(many)).furniture
+    expect(out).toHaveLength(60)
+    expect(out[0].uid).toBe('u0')
+  })
+
+  it('keeps only stock of known items with a positive whole count', () => {
+    const raw = JSON.parse(JSON.stringify(sampleSave()))
+    raw.furnitureStock = { prop_bench: 2, ghost: 1, prop_lamp_post: 0, prop_trash_bin: -1, prop_fence_2m: 1.5 }
+    expect(parseSave(raw).furnitureStock).toEqual({ prop_bench: 2 })
+  })
+})

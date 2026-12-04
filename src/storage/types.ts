@@ -1,3 +1,4 @@
+import type { PlacedFurniture } from '../data/furniture'
 import type { Zone } from '../data/types'
 import type { FishState } from '../sim/fish'
 
@@ -43,6 +44,10 @@ export interface SaveData {
   orderDoneAt: Record<string, number>
   /** The east market has been bought and its fences are down. */
   market: boolean
+  /** Furniture standing in the plaza and the hall. */
+  furniture: PlacedFurniture[]
+  /** Furniture bought but not placed: item id to count. */
+  furnitureStock: Record<string, number>
 }
 
 export type SaveErrorCode = 'corrupt' | 'newer-version' | 'storage-unavailable' | 'invalid-code'

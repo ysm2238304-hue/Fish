@@ -1,5 +1,6 @@
 import { ZONES, type Zone } from '../data/types'
 import { DISPLAY_CAP } from '../data/economy'
+import { MAX_FURNITURE, furnitureById, type PlacedFurniture } from '../data/furniture'
 import { SPECIES } from '../data/species'
 import { STAGES, type FishState } from '../sim/fish'
 import { SAVE_VERSION, SaveError, type MemorialPearl, type PlacedDecor, type SaveData } from './types'
@@ -81,6 +82,37 @@ function parseMarket(raw: unknown): boolean {
   return raw === true
 }
 
+/** Placed furniture: bad entries (unknown item, odd position or turn, repeated uid) are dropped one by one. */
+function parseFurniture(raw: unknown): PlacedFurniture[] {
+  if (!Array.isArray(raw)) return []
+  const out: PlacedFurniture[] = []
+  const uids = new Set<string>()
+  for (const d of raw) {
+    if (out.length >= MAX_FURNITURE) break
+    if (!isObj(d) || typeof d.uid !== 'string' || !d.uid || uids.has(d.uid)) continue
+    if (typeof d.itemId !== 'string' || !furnitureById(d.itemId)) continue
+    if (!isNum(d.x) || !isNum(d.z) || (d.rot !== 0 && d.rot !== 1 && d.rot !== 2 && d.rot !== 3)) continue
+    uids.add(d.uid)
+    out.push({
+      uid: d.uid,
+      itemId: d.itemId,
+      x: d.x,
+      z: d.z,
+      rot: d.rot,
+      ...(typeof d.mount === 'string' ? { mount: d.mount } : {}),
+      ...((ZONES as readonly unknown[]).includes(d.zone) ? { zone: d.zone as Zone } : {}),
+    })
+  }
+  return out
+}
+
+function parseFurnitureStock(raw: unknown): Record<string, number> {
+  if (!isObj(raw)) return {}
+  const out: Record<string, number> = {}
+  for (const [id, n] of Object.entries(raw)) if (furnitureById(id) && Number.isInteger(n) && (n as number) > 0) out[id] = n as number
+  return out
+}
+
 function parseOrderDoneAt(raw: unknown): Record<string, number> {
   if (raw === undefined) return {}
   if (!isObj(raw)) throw corrupt('orderDoneAt')
@@ -153,5 +185,7 @@ export function parseSave(raw: unknown): SaveData {
     reputation: parseReputation(raw.reputation),
     orderDoneAt: parseOrderDoneAt(raw.orderDoneAt),
     market: parseMarket(raw.market),
+    furniture: parseFurniture(raw.furniture),
+    furnitureStock: parseFurnitureStock(raw.furnitureStock),
   }
 }

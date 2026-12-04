@@ -56,6 +56,8 @@ export class Game {
       memorial: this.current.memorial.map((m) => ({ ...m })),
       claimed: [...this.current.claimed],
       orderDoneAt: { ...this.current.orderDoneAt },
+      furniture: this.current.furniture.map((d) => ({ ...d })),
+      furnitureStock: { ...this.current.furnitureStock },
       fish: this.current.fish.map((f) => ({ ...f })),
     }
   }

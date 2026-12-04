@@ -18,6 +18,8 @@ export function sampleSave(): SaveData {
     reputation: 0,
     orderDoneAt: {},
     market: false,
+    furniture: [],
+    furnitureStock: {},
   }
 }
 
