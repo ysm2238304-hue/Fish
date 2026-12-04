@@ -39,6 +39,17 @@ describe('loadOrCreate', () => {
     expect(s.savedAt).toBe(NOW)
   })
 
+  it('after a very long absence the coin pool and dirt are capped, not huge', async () => {
+    const saved: SaveData = {
+      ...sampleSave(),
+      savedAt: NOW - 100 * 24 * HOUR,
+      fish: [createFish('f1', 1, 'adult')],
+    }
+    const s = await loadOrCreate(fakeStore(saved), NOW)
+    expect(s.fish[0].coinPool).toBeCloseTo(64, 5)
+    expect(s.dirt).toEqual({ freshwater: 100, coral: 100, deepsea: 100 })
+  })
+
   it('passes a newer-version error through instead of overwriting the save', async () => {
     const err = new SaveError('too new', 'newer-version')
     await expect(loadOrCreate(fakeStore(err), NOW)).rejects.toBe(err)
@@ -62,11 +73,19 @@ describe('Game', () => {
     expect(game.save.fish[0]).toEqual(before)
   })
 
+  it('tick pays adult fish and dirties every tank', () => {
+    const game = new Game({ ...sampleSave(), fish: [createFish('a', 1, 'adult')] }, NOW)
+    game.tick(NOW + HOUR)
+    expect(game.save.fish[0].coinPool).toBeCloseTo(8, 5)
+    expect(game.save.dirt.freshwater).toBeCloseTo(100 / 12, 4)
+    expect(game.save.dirt.coral).toBeCloseTo(100 / 12, 4)
+  })
+
   it('snapshot copies inventory, decor and dirt too', () => {
     const base = sampleSave()
     const placed = { uid: 'd1', itemId: 'decor_fw_marimo', zone: 'freshwater' as const, x: 0.5, y: 0.9 }
     const game = new Game({ ...base, decor: [placed] }, NOW)
-    const snap = game.snapshot(NOW + 1)
+    const snap = game.snapshot(NOW)
     expect(snap.inventory).toEqual({ food_basic: 2 })
     expect(snap.decor).toEqual([placed])
     expect(snap.dirt).toEqual({ freshwater: 0, coral: 0, deepsea: 0 })

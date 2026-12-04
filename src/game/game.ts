@@ -1,3 +1,5 @@
+import { coinRateFor } from '../data/economy'
+import { settleDirt } from '../sim/dirt'
 import { tickFish } from '../sim/fish'
 import type { SaveData } from '../storage/types'
 
@@ -18,7 +20,12 @@ export class Game {
   tick(now: number): void {
     const elapsed = Math.max(0, now - this.lastTickAt)
     if (elapsed === 0) return
-    this.current = { ...this.current, fish: this.current.fish.map((f) => tickFish(f, elapsed, now)) }
+    const { dirt } = this.current
+    this.current = {
+      ...this.current,
+      fish: this.current.fish.map((f) => tickFish(f, elapsed, now, coinRateFor(f, dirt))),
+      dirt: settleDirt(dirt, elapsed),
+    }
     this.lastTickAt = now
   }
 

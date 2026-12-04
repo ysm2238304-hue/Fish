@@ -36,3 +36,12 @@ describe('settleOffline', () => {
     expect(settleOffline(fish, NOW - 400 * DAY, NOW)).toHaveLength(3)
   })
 })
+
+describe('settleOffline coin production', () => {
+  it('uses the rate function for each fish', () => {
+    const fish = [createFish('a', 1, 'adult'), createFish('b', 2, 'adult')]
+    const out = settleOffline(fish, NOW, NOW + 3_600_000, (f) => (f.id === 'a' ? 8 / 3_600_000 : 0))
+    expect(out[0].coinPool).toBeCloseTo(8, 6)
+    expect(out[1].coinPool).toBe(0)
+  })
+})

@@ -87,3 +87,48 @@ describe('stageProgress', () => {
     expect(stageProgress(createFish('a', 1, 'adult'))).toBe(1)
   })
 })
+
+describe('tickFish coin production', () => {
+  const RATE = 8 / HOUR // 8 coins per hour
+  const adult = () => createFish('a', 1, 'adult')
+
+  it('adds coins for adult time and keeps fractions', () => {
+    const t = tickFish(adult(), HOUR, NOW, RATE)
+    expect(t.coinPool).toBeCloseTo(8, 6)
+    expect(tickFish(adult(), 15 * MIN, NOW, RATE).coinPool).toBeCloseTo(2, 6)
+  })
+
+  it('does nothing extra when the rate is zero or omitted', () => {
+    expect(tickFish(adult(), HOUR, NOW).coinPool).toBe(0)
+    expect(tickFish(adult(), HOUR, NOW, 0).coinPool).toBe(0)
+  })
+
+  it('does not pay while the fish is still growing', () => {
+    const juvenile = { ...createFish('a', 1, 'juvenile'), stageElapsedMs: 0 }
+    expect(tickFish(juvenile, 29 * MIN, NOW, RATE).coinPool).toBe(0)
+  })
+
+  it('pays only for the time after it became an adult', () => {
+    const juvenile = { ...createFish('a', 1, 'juvenile'), stageElapsedMs: 0 }
+    const t = tickFish(juvenile, 30 * MIN + HOUR, NOW, RATE)
+    expect(t.stage).toBe('adult')
+    expect(t.coinPool).toBeCloseTo(8, 6)
+  })
+
+  it('does not pay for time the fish was already starving', () => {
+    const hungry = { ...adult(), satiety: 0 }
+    expect(tickFish(hungry, HOUR, NOW, RATE).coinPool).toBe(0)
+  })
+
+  it('pays only for the fed part of a long absence, and never above the 8-hour cap', () => {
+    const half = { ...adult(), satiety: 5 } // empty after 1 hour
+    expect(tickFish(half, 10 * HOUR, NOW, RATE).coinPool).toBeCloseTo(8, 6)
+    const t = tickFish(adult(), 100 * HOUR, NOW, RATE)
+    expect(t.coinPool).toBeCloseTo(64, 6) // 8 coins/hour x 8 hours, even though 20 fed hours were earned
+  })
+
+  it('never lowers a pool that is already above a smaller cap', () => {
+    const full = { ...adult(), coinPool: 100 }
+    expect(tickFish(full, HOUR, NOW, RATE).coinPool).toBe(100)
+  })
+})

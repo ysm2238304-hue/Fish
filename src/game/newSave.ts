@@ -1,3 +1,5 @@
+import { coinRateFor } from '../data/economy'
+import { settleDirt } from '../sim/dirt'
 import { createFish } from '../sim/fish'
 import { settleOffline } from '../sim/offline'
 import { SAVE_VERSION, type SaveData, type SaveStore } from '../storage/types'
@@ -20,5 +22,6 @@ export function createNewSave(now: number, playerName = '我的水族館'): Save
 export async function loadOrCreate(store: SaveStore, now: number): Promise<SaveData> {
   const loaded = await store.load()
   if (!loaded) return createNewSave(now)
-  return { ...loaded, savedAt: now, fish: settleOffline(loaded.fish, loaded.savedAt, now) }
+  const fish = settleOffline(loaded.fish, loaded.savedAt, now, (f) => coinRateFor(f, loaded.dirt))
+  return { ...loaded, savedAt: now, fish, dirt: settleDirt(loaded.dirt, now - loaded.savedAt) }
 }

@@ -22,7 +22,8 @@ export function createFish(id: string, speciesId: number, stage: Stage = 'egg'):
   return { id, speciesId, stage, stageElapsedMs: 0, ageMs: 0, satiety: 100, intimacy: 0, sickUntil: null, coinPool: 0 }
 }
 
-export function tickFish(fish: FishState, elapsedMs: number, now: number): FishState {
+/** Advance one fish. coinPerMs is how many coins an adult earns per millisecond (0 means none). */
+export function tickFish(fish: FishState, elapsedMs: number, now: number, coinPerMs = 0): FishState {
   const elapsed = Math.max(0, elapsedMs)
   if (elapsed === 0) return { ...fish }
 
@@ -47,9 +48,15 @@ export function tickFish(fish: FishState, elapsedMs: number, now: number): FishS
   const hungerMs = elapsed - eggMs
   const drained = fish.satiety - SIM_CONFIG.satietyDecayPerMs * hungerMs
   const satiety = Math.max(0, Math.round(drained * 1e6) / 1e6)
+  // Coins: only adult time counts, and only while the fish still had food.
+  const fedEnd = eggMs + (fish.satiety > 0 ? fish.satiety / SIM_CONFIG.satietyDecayPerMs : 0)
+  const paidMs = stage === 'adult' ? Math.max(0, Math.min(elapsed, fedEnd) - (elapsed - left)) : 0
+  const cap = coinPerMs * SIM_CONFIG.coinPoolCapMs
+  const grown = Math.min(cap, fish.coinPool + paidMs * coinPerMs)
+  const coinPool = Math.round(Math.max(fish.coinPool, grown) * 1e6) / 1e6
   const sickUntil = satiety === 0 && fish.sickUntil === null ? now + SIM_CONFIG.sickGraceMs : fish.sickUntil
 
-  return { ...fish, stage, stageElapsedMs: stageElapsed, ageMs: fish.ageMs + elapsed, satiety, sickUntil }
+  return { ...fish, stage, stageElapsedMs: stageElapsed, ageMs: fish.ageMs + elapsed, satiety, sickUntil, coinPool }
 }
 
 export function feed(fish: FishState, amount = 40): FishState {
