@@ -70,6 +70,23 @@ function parseClaimed(raw: unknown): string[] {
   return [...new Set(raw as string[])]
 }
 
+function parseReputation(raw: unknown): number {
+  if (raw === undefined) return 0
+  if (!isNum(raw) || raw < 0) throw corrupt('reputation')
+  return raw
+}
+
+function parseOrderDoneAt(raw: unknown): Record<string, number> {
+  if (raw === undefined) return {}
+  if (!isObj(raw)) throw corrupt('orderDoneAt')
+  const out: Record<string, number> = {}
+  for (const [id, at] of Object.entries(raw)) {
+    if (!isNum(at)) throw corrupt(`orderDoneAt.${id}`)
+    out[id] = at
+  }
+  return out
+}
+
 function parseDirt(raw: unknown): Record<Zone, number> {
   if (raw === undefined) return { freshwater: 0, coral: 0, deepsea: 0 }
   if (!isObj(raw)) throw corrupt('dirt')
@@ -127,5 +144,7 @@ export function parseSave(raw: unknown): SaveData {
     dirt: parseDirt(raw.dirt),
     memorial: parseMemorial(raw.memorial),
     claimed: parseClaimed(raw.claimed),
+    reputation: parseReputation(raw.reputation),
+    orderDoneAt: parseOrderDoneAt(raw.orderDoneAt),
   }
 }

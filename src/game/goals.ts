@@ -3,6 +3,9 @@ import { ZONES } from '../data/types'
 import type { SaveData } from '../storage/types'
 import { EconomyError } from './economy'
 
+/** Good word each finished goal adds to the hall. */
+export const GOAL_REP = 5
+
 /** One thing to aim for. The state of the save says how far along it is, so nothing extra is stored but the claim. */
 export interface Goal {
   id: string
@@ -62,5 +65,6 @@ export function claimGoal(save: SaveData, goalId: string): SaveData {
     ...save,
     player: { ...save.player, coins: save.player.coins + goal.reward },
     claimed: [...save.claimed, goalId],
+    reputation: save.reputation + GOAL_REP,
   }
 }

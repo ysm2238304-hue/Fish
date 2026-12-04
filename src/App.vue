@@ -18,6 +18,8 @@ import { assetUrl } from './data/assets'
 import ToolBar from './ui/ToolBar.vue'
 import MemorialSheet from './ui/MemorialSheet.vue'
 import GoalBar from './ui/GoalBar.vue'
+import OrdersSheet from './ui/OrdersSheet.vue'
+import { ORDERS, orderStatus, starsFor } from './game/orders'
 import { claimGoal, currentGoal } from './game/goals'
 import { describeEconomyError } from './game/shopActions'
 import { SPECIES } from './data/species'
@@ -38,6 +40,10 @@ const message = ref('')
 const zone = ref<Zone>('freshwater')
 const showShop = ref(false)
 const showMemorial = ref(false)
+const showOrders = ref(false)
+const stars = ref(starsFor(props.game.save.reputation))
+const orderReady = ref(0)
+let starsShown = stars.value
 let pearlCount = props.game.save.memorial.length
 const avatar = ref(props.game.save.player.avatar)
 const firstRun = props.game.save.player.avatar === null
@@ -85,6 +91,14 @@ function refresh(): void {
   inventory.value = { ...props.game.save.inventory }
   care.value = careCount(props.game.save.fish)
   goal.value = currentGoal(props.game.save)
+  stars.value = starsFor(props.game.save.reputation)
+  if (stars.value > starsShown) say(`口碑升到 ${stars.value} 星了！有新的委託可以接`)
+  starsShown = stars.value
+  const t = Date.now()
+  orderReady.value = ORDERS.filter((o) => {
+    const s = orderStatus(props.game.save, o, t)
+    return s.done && !s.locked && !s.cooling
+  }).length
   avatar.value = props.game.save.player.avatar
   const pearls = props.game.save.memorial
   if (pearls.length > pearlCount) {
@@ -194,6 +208,7 @@ onBeforeUnmount(() => {
         <strong class="title">{{ name }}</strong>
       </button>
       <span class="coins" aria-label="金幣">🪙 {{ coins }}</span>
+      <span class="starbadge" :aria-label="`口碑 ${stars} 星`">★{{ stars }}</span>
       <span v-for="p in PEARLS" v-show="(inventory[p.id] ?? 0) > 0" :key="p.id" class="pearl" :aria-label="p.zh">
         <img :src="assetUrl(p.icon)" alt="" />{{ inventory[p.id] ?? 0 }}
       </span>
@@ -201,6 +216,7 @@ onBeforeUnmount(() => {
       <nav class="tabs">
         <button type="button" :class="{ on: active === 'tank2d' }" :aria-pressed="active === 'tank2d'" @click="show('tank2d')">2D 魚缸</button>
         <button type="button" :class="{ on: active === 'aquarium3d' }" :aria-pressed="active === 'aquarium3d'" @click="show('aquarium3d')">3D 水族館</button>
+        <button type="button" @click="showOrders = true">委託<span v-if="orderReady > 0" class="dot">{{ orderReady }}</span></button>
         <button type="button" @click="showMemorial = true">紀念冊</button>
         <button type="button" @click="openBackup">存檔</button>
       </nav>
@@ -218,6 +234,7 @@ onBeforeUnmount(() => {
     <ToolBar v-if="active === 'tank2d'" :tool="tool" :inventory="inventory" :zone="zone" @pick="pickTool" @photo="takePhoto" />
     <p v-if="toast" class="toast" role="status">{{ toast }}</p>
     <CharacterSheet v-if="showCharacter" :game="game" :required="props.game.save.player.avatar === null" @done="showCharacter = false; refresh()" @close="showCharacter = false" />
+    <OrdersSheet v-if="showOrders" :game="game" @close="showOrders = false" @changed="refresh" />
     <MemorialSheet v-if="showMemorial" :game="game" @close="showMemorial = false" />
     <ShopSheet v-if="showShop" :game="game" @close="showShop = false" @changed="refresh" />
     <section v-if="showBackup" class="sheet" role="dialog" aria-label="存檔備份">
@@ -290,6 +307,23 @@ body {
   object-fit: cover;
   background: #fff;
   border: 1px solid var(--water-deep);
+}
+.starbadge {
+  color: #c98a00;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.tabs .dot {
+  display: inline-block;
+  min-width: 1.1rem;
+  margin-left: 0.3rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.75rem;
+  line-height: 1.1rem;
+  text-align: center;
 }
 .pearl {
   display: inline-flex;

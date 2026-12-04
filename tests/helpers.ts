@@ -15,6 +15,8 @@ export function sampleSave(): SaveData {
     fish: [createFish('f1', 1, 'adult'), createFish('f2', 2)],
     memorial: [],
     claimed: [],
+    reputation: 0,
+    orderDoneAt: {},
   }
 }
 

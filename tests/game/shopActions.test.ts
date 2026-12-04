@@ -17,6 +17,8 @@ describe('describeEconomyError', () => {
       claimed: '已經領過了',
       'display-full': '這區展廳已經滿了，先把一條魚撈回缸裡',
       'too-young': '還是魚卵，孵出來再展出',
+      locked: '口碑星等還不夠',
+      cooling: '這個委託要過一陣子才會再來',
     }
     for (const [code, text] of Object.entries(expected)) {
       expect(describeEconomyError(new EconomyError(code as EconomyErrorCode))).toBe(text)

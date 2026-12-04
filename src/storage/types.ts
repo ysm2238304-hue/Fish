@@ -37,6 +37,10 @@ export interface SaveData {
   memorial: MemorialPearl[]
   /** Ids of the goals whose reward has been taken. */
   claimed: string[]
+  /** Good word of the hall, earned from orders and goals; it sets the star rating. */
+  reputation: number
+  /** When each order was last handed in, by order id. */
+  orderDoneAt: Record<string, number>
 }
 
 export type SaveErrorCode = 'corrupt' | 'newer-version' | 'storage-unavailable' | 'invalid-code'
