@@ -1,11 +1,15 @@
 import type { Game } from '../../game/game'
 import { SPECIES } from '../../data/species'
 import type { Species, Zone } from '../../data/types'
+import { collectCoins, feedFish, scrapeTank } from '../../game/economy'
+import { describeEconomyError } from '../../game/shopActions'
 import { getTheme } from '../../theme/themeConfig'
 import type { Scene } from '../types'
 import { createImageCache } from './assets'
+import { hitFish, scrapeAmount, type Hittable, type ToolState } from './interact'
 import { backgroundFile, coverRect } from './layout'
 import { growthScale, initialSwimmer, swimStep, type Bounds, type Swimmer } from './motion'
+import { composePolaroid } from './photo'
 import { drawPlaceholderFish } from './placeholderFish'
 
 /** What the tank needs from the page around it. */
@@ -15,6 +19,17 @@ export interface TankHooks {
   /** Show a short message to the player. */
   say(message: string): void
 }
+
+/** A short-lived picture or text that floats up from where the player touched. */
+interface Effect {
+  x: number
+  y: number
+  age: number
+  text?: string
+  icon?: string
+}
+
+const EFFECT_MS = 1000
 
 export class Tank2DScene implements Scene {
   readonly id = 'tank2d' as const
@@ -27,7 +42,11 @@ export class Tank2DScene implements Scene {
   private swimmers = new Map<string, Swimmer>()
   private images = createImageCache()
   private zone: Zone = 'freshwater'
+  private tool: ToolState = { tool: 'pet' }
   private speciesById = new Map<number, Species>(SPECIES.map((sp) => [sp.id, sp]))
+  private drawn: Hittable[] = []
+  private effects: Effect[] = []
+  private scrub: { x: number; y: number } | null = null
 
   constructor(
     private readonly game: Game,
@@ -38,15 +57,38 @@ export class Tank2DScene implements Scene {
     this.zone = zone
   }
 
+  setTool(tool: ToolState): void {
+    this.tool = tool
+    this.scrub = null
+  }
+
+  /** The tank as a polaroid picture. */
+  takePhoto(): Promise<Blob | null> {
+    if (!this.canvas) return Promise.resolve(null)
+    const frame = this.images.get('polaroid_frame.webp')
+    const mask = this.images.get('polaroid_hole.png')
+    return composePolaroid(
+      this.canvas,
+      frame instanceof HTMLImageElement ? frame : null,
+      mask instanceof HTMLImageElement ? mask : null,
+    )
+  }
+
   mount(container: HTMLElement): void {
     const canvas = document.createElement('canvas')
-    canvas.style.cssText = 'display:block;width:100%;height:100%'
+    canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none'
     container.appendChild(canvas)
     this.canvas = canvas
     this.ctx = canvas.getContext('2d')
     this.resize()
     this.observer = new ResizeObserver(() => this.resize())
     this.observer.observe(container)
+    canvas.addEventListener('pointerdown', this.onDown)
+    canvas.addEventListener('pointermove', this.onMove)
+    canvas.addEventListener('pointerup', this.onUp)
+    canvas.addEventListener('pointercancel', this.onUp)
+    this.images.get('polaroid_frame.webp') // start loading so a photo does not have to wait
+    this.images.get('polaroid_hole.png')
   }
 
   start(): void {
@@ -69,6 +111,10 @@ export class Tank2DScene implements Scene {
     this.stop()
     this.observer?.disconnect()
     this.observer = null
+    this.canvas?.removeEventListener('pointerdown', this.onDown)
+    this.canvas?.removeEventListener('pointermove', this.onMove)
+    this.canvas?.removeEventListener('pointerup', this.onUp)
+    this.canvas?.removeEventListener('pointercancel', this.onUp)
     this.canvas?.remove()
     this.canvas = null
     this.ctx = null
@@ -86,6 +132,72 @@ export class Tank2DScene implements Scene {
     this.bounds = { w, h }
   }
 
+  // ---- input ----
+
+  private point(e: PointerEvent): { x: number; y: number } {
+    const rect = this.canvas!.getBoundingClientRect()
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top }
+  }
+
+  private onDown = (e: PointerEvent): void => {
+    if (!this.canvas) return
+    const p = this.point(e)
+    switch (this.tool.tool) {
+      case 'pet': {
+        const id = hitFish(this.drawn, p.x, p.y)
+        if (id) this.petFish(id, p)
+        break
+      }
+      case 'feed': {
+        const id = hitFish(this.drawn, p.x, p.y)
+        if (id) this.feedFishAt(id, this.tool.foodId, p)
+        break
+      }
+      case 'scrape':
+        this.canvas.setPointerCapture?.(e.pointerId)
+        this.scrub = p
+        break
+    }
+  }
+
+  private onMove = (e: PointerEvent): void => {
+    if (this.tool.tool !== 'scrape' || !this.scrub) return
+    const p = this.point(e)
+    const distance = Math.hypot(p.x - this.scrub.x, p.y - this.scrub.y)
+    this.scrub = p
+    if (distance > 0) this.game.apply((s) => scrapeTank(s, this.zone, scrapeAmount(distance)))
+  }
+
+  private onUp = (): void => {
+    this.scrub = null
+  }
+
+  private petFish(id: string, at: { x: number; y: number }): void {
+    const before = this.game.save.player.coins
+    try {
+      this.game.apply((s) => collectCoins(s, id))
+    } catch (e) {
+      this.hooks.say(describeEconomyError(e))
+      return
+    }
+    const gained = this.game.save.player.coins - before
+    this.effects.push(gained > 0 ? { ...at, age: 0, text: `+${gained}`, icon: 'icon_coin.webp' } : { ...at, age: 0, icon: 'emote_heart.webp' })
+    this.hooks.changed()
+  }
+
+  private feedFishAt(id: string, foodId: string, at: { x: number; y: number }): void {
+    try {
+      this.game.apply((s) => feedFish(s, id, foodId))
+    } catch (e) {
+      this.hooks.say(describeEconomyError(e))
+      return
+    }
+    this.effects.push({ ...at, age: 0, icon: 'emote_sparkle.webp' })
+    this.hooks.changed()
+  }
+
+  // ---- drawing ----
+
   private frame(dtMs: number): void {
     const ctx = this.ctx
     if (!ctx) return
@@ -93,6 +205,7 @@ export class Tank2DScene implements Scene {
     this.drawBackground(ctx, w, h)
 
     const base = Math.min(w, h) * 0.28
+    this.drawn = []
     for (const fish of this.game.save.fish) {
       const species = this.speciesById.get(fish.speciesId)
       if (!species || species.zone !== this.zone) continue // unknown species or another tank
@@ -104,8 +217,16 @@ export class Tank2DScene implements Scene {
       }
       s = swimStep(s, dtMs, this.bounds)
       this.swimmers.set(fish.id, s)
-      this.drawFish(ctx, species, s, base * growthScale(fish))
+      const size = base * growthScale(fish)
+      this.drawFish(ctx, species, s, size)
+      this.drawn.push({ id: fish.id, x: s.x, y: s.y, size })
+      const mood = fish.sickUntil !== null ? 'emote_sick.webp' : fish.satiety < 30 ? 'emote_hungry.webp' : null
+      if (mood) this.drawIcon(ctx, mood, s.x, s.y - size * 0.55, Math.max(20, size * 0.3))
     }
+
+    this.drawDirt(ctx, w, h)
+    this.drawEffects(ctx, dtMs)
+    if (this.scrub) this.drawIcon(ctx, 'icon_tool_scraper.webp', this.scrub.x, this.scrub.y, 48)
   }
 
   private drawBackground(ctx: CanvasRenderingContext2D, w: number, h: number): void {
@@ -121,6 +242,38 @@ export class Tank2DScene implements Scene {
     water.addColorStop(1, palette.waterDeep)
     ctx.fillStyle = water
     ctx.fillRect(0, 0, w, h)
+  }
+
+  /** Algae on the glass: more green the dirtier the tank. */
+  private drawDirt(ctx: CanvasRenderingContext2D, w: number, h: number): void {
+    const dirt = this.game.save.dirt[this.zone]
+    if (dirt <= 0) return
+    ctx.fillStyle = `rgba(96, 150, 70, ${(dirt / 100) * 0.45})`
+    ctx.fillRect(0, 0, w, h)
+  }
+
+  private drawEffects(ctx: CanvasRenderingContext2D, dtMs: number): void {
+    this.effects = this.effects.filter((e) => (e.age += dtMs) < EFFECT_MS)
+    for (const e of this.effects) {
+      const t = e.age / EFFECT_MS
+      const y = e.y - 40 * t
+      ctx.globalAlpha = 1 - t
+      if (e.icon) this.drawIcon(ctx, e.icon, e.x - (e.text ? 18 : 0), y, 32)
+      if (e.text) {
+        ctx.font = 'bold 22px system-ui, sans-serif'
+        ctx.lineWidth = 4
+        ctx.strokeStyle = '#ffffff'
+        ctx.fillStyle = '#b8860b'
+        ctx.strokeText(e.text, e.x, y + 8)
+        ctx.fillText(e.text, e.x, y + 8)
+      }
+      ctx.globalAlpha = 1
+    }
+  }
+
+  private drawIcon(ctx: CanvasRenderingContext2D, file: string, cx: number, cy: number, size: number): void {
+    const img = this.images.get(file)
+    if (img instanceof HTMLImageElement) ctx.drawImage(img, cx - size / 2, cy - size / 2, size, size)
   }
 
   private drawEgg(ctx: CanvasRenderingContext2D, x: number, y: number, size: number): void {

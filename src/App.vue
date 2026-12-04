@@ -11,6 +11,9 @@ import { ZONE_LABELS } from './scenes/tank2d/layout'
 import type { SceneId } from './scenes/types'
 import { ZONES, type Zone } from './data/types'
 import ShopSheet from './ui/ShopSheet.vue'
+import ToolBar from './ui/ToolBar.vue'
+import type { ToolState } from './scenes/tank2d/interact'
+import { downloadBlob } from './scenes/tank2d/photo'
 
 const props = defineProps<{ game: Game; store: SaveStore; saveStatus: { failed: boolean } }>()
 
@@ -24,6 +27,8 @@ const importText = ref('')
 const message = ref('')
 const zone = ref<Zone>('freshwater')
 const showShop = ref(false)
+const tool = ref<ToolState>({ tool: 'pet' })
+const inventory = ref<Record<string, number>>({ ...props.game.save.inventory })
 const toast = ref('')
 let toastTimer = 0
 let tank: Tank2DScene | null = null
@@ -44,6 +49,23 @@ function say(text: string): void {
 function refresh(): void {
   name.value = props.game.save.player.name
   coins.value = props.game.save.player.coins
+  inventory.value = { ...props.game.save.inventory }
+}
+
+function pickTool(t: ToolState): void {
+  tool.value = t
+  tank?.setTool(t)
+}
+
+async function takePhoto(): Promise<void> {
+  const blob = await tank?.takePhoto()
+  if (!blob) {
+    say('現在拍不了照，請再試一次')
+    return
+  }
+  const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14)
+  downloadBlob(blob, `aquarium-${stamp}.png`)
+  say('已存下照片')
 }
 
 function pickZone(z: Zone): void {
@@ -91,6 +113,7 @@ onMounted(() => {
     tank2d: () => {
       tank = new Tank2DScene(props.game, { changed: refresh, say })
       tank.setZone(zone.value)
+      tank.setTool(tool.value)
       return tank
     },
     aquarium3d: () => new Aquarium3DScene(),
@@ -130,6 +153,7 @@ onBeforeUnmount(() => {
       </button>
     </nav>
     <main ref="container" class="stage"></main>
+    <ToolBar v-if="active === 'tank2d'" :tool="tool" :inventory="inventory" @pick="pickTool" @photo="takePhoto" @shop="showShop = true" />
     <p v-if="toast" class="toast" role="status">{{ toast }}</p>
     <ShopSheet v-if="showShop" :game="game" @close="showShop = false" @changed="refresh" />
     <section v-if="showBackup" class="sheet" role="dialog" aria-label="存檔備份">

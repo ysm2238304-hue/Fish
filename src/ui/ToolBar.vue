@@ -1,0 +1,99 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { assetUrl } from '../data/assets'
+import { FOODS } from '../data/items'
+import type { ToolState } from '../scenes/tank2d/interact'
+
+const props = defineProps<{ tool: ToolState; inventory: Record<string, number> }>()
+const emit = defineEmits<{ pick: [ToolState]; photo: []; shop: [] }>()
+
+const stock = (id: string) => props.inventory[id] ?? 0
+const firstFood = computed(() => FOODS.find((f) => stock(f.id) > 0)?.id ?? FOODS[0].id)
+const feedId = computed(() => (props.tool.tool === 'feed' ? props.tool.foodId : firstFood.value))
+</script>
+
+<template>
+  <footer class="toolbar">
+    <div v-if="tool.tool === 'feed'" class="foods" role="group" aria-label="飼料">
+      <button v-for="f in FOODS" :key="f.id" type="button" :class="{ on: feedId === f.id, empty: stock(f.id) === 0 }" :aria-pressed="feedId === f.id" @click="emit('pick', { tool: 'feed', foodId: f.id })">
+        <img :src="assetUrl(f.icon)" alt="" />{{ f.zh }} ×{{ stock(f.id) }}
+      </button>
+      <span v-if="FOODS.every((f) => stock(f.id) === 0)" class="hint">沒有飼料了，去商店買吧</span>
+    </div>
+    <div class="tools">
+      <button type="button" :class="{ on: tool.tool === 'pet' }" :aria-pressed="tool.tool === 'pet'" @click="emit('pick', { tool: 'pet' })">
+        <img :src="assetUrl('emote_heart.webp')" alt="" /><span>摸摸收幣</span>
+      </button>
+      <button type="button" :class="{ on: tool.tool === 'feed' }" :aria-pressed="tool.tool === 'feed'" @click="emit('pick', { tool: 'feed', foodId: firstFood })">
+        <img :src="assetUrl('icon_food_basic.webp')" alt="" /><span>餵食</span>
+      </button>
+      <button type="button" :class="{ on: tool.tool === 'scrape' }" :aria-pressed="tool.tool === 'scrape'" @click="emit('pick', { tool: 'scrape' })">
+        <img :src="assetUrl('icon_tool_scraper.webp')" alt="" /><span>擦缸</span>
+      </button>
+      <button type="button" @click="emit('photo')">
+        <img :src="assetUrl('icon_tool_camera.webp')" alt="" /><span>拍照</span>
+      </button>
+      <button type="button" @click="emit('shop')">
+        <img :src="assetUrl('icon_coin.webp')" alt="" /><span>商店</span>
+      </button>
+    </div>
+  </footer>
+</template>
+
+<style scoped>
+.toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.4rem 0.5rem calc(0.4rem + env(safe-area-inset-bottom));
+  background: var(--paper);
+  border-top: 1px solid var(--water-deep);
+}
+.tools,
+.foods {
+  display: flex;
+  gap: 0.4rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+button {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  border: 1px solid var(--water-deep);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 14px;
+  padding: 0.25rem 0.6rem;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.tools button {
+  flex-direction: column;
+  gap: 0;
+  min-width: 3.6rem;
+}
+button img {
+  width: 2rem;
+  height: 2rem;
+  object-fit: contain;
+}
+.foods button img {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+button.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+button.empty {
+  opacity: 0.5;
+}
+.hint {
+  align-self: center;
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+</style>

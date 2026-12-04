@@ -18,3 +18,13 @@ export function coverRect(imgW: number, imgH: number, w: number, h: number): { x
   const dh = imgH * scale
   return { x: (w - dw) / 2, y: (h - dh) / 2, w: dw, h: dh }
 }
+
+/** The part of a picture to copy so that it has the given width/height ratio, taken from the middle. */
+export function cropToAspect(srcW: number, srcH: number, aspect: number): { sx: number; sy: number; sw: number; sh: number } {
+  if (srcW / srcH > aspect) {
+    const sw = srcH * aspect
+    return { sx: (srcW - sw) / 2, sy: 0, sw, sh: srcH }
+  }
+  const sh = srcW / aspect
+  return { sx: 0, sy: (srcH - sh) / 2, sw: srcW, sh }
+}

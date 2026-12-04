@@ -1,0 +1,28 @@
+/** What the player's finger does in the tank right now. */
+export type ToolState =
+  | { tool: 'pet' }
+  | { tool: 'feed'; foodId: string }
+  | { tool: 'scrape' }
+  | { tool: 'decor'; itemId: string | null }
+
+export interface Hittable {
+  id: string
+  x: number
+  y: number
+  size: number
+}
+
+/** The fish under a point (a circle of half its drawn size). When fish overlap, the one drawn last wins. */
+export function hitFish(items: readonly Hittable[], px: number, py: number): string | null {
+  for (let i = items.length - 1; i >= 0; i--) {
+    const f = items[i]
+    const r = f.size / 2
+    if ((px - f.x) ** 2 + (py - f.y) ** 2 <= r * r) return f.id
+  }
+  return null
+}
+
+/** How much dirt a scrub of this many pixels removes: 3000 pixels clean a full tank. */
+export function scrapeAmount(distancePx: number): number {
+  return Math.max(0, distancePx) * (100 / 3000)
+}
