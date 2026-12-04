@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { FURNITURE, MAX_FURNITURE, furnitureById } from '../../src/data/furniture'
+import { FURNITURE, FURNITURE_CATEGORIES, MAX_FURNITURE, furnitureById } from '../../src/data/furniture'
 
 describe('furniture catalogue', () => {
   it('has unique ids, positive integer prices and charm 0..4', () => {
@@ -27,5 +27,23 @@ describe('furniture catalogue', () => {
   })
   it('caps the placed furniture at 60', () => {
     expect(MAX_FURNITURE).toBe(60)
+  })
+})
+
+describe('tank modules in the catalogue', () => {
+  const tanks = FURNITURE.filter((f) => f.tank)
+  it('has the four models with capacity 1, 2, 3 and 4', () => {
+    expect(tanks.map((t) => [t.id, t.tank?.capacity])).toEqual([
+      ['prop_tank_mini_desk', 1], ['prop_tank_column', 2], ['prop_tank_island', 3], ['prop_tank_wall_long', 4],
+    ])
+  })
+  it('puts them in their own category and gives each a footprint and a price that grows with capacity', () => {
+    expect(FURNITURE_CATEGORIES).toContain('展示缸')
+    for (const t of tanks) {
+      expect(t.category).toBe('展示缸')
+      expect(t.kind).toBe('floor')
+      expect(t.footprint).toBeDefined()
+    }
+    expect(tanks.map((t) => t.price)).toEqual([200, 450, 800, 1200])
   })
 })

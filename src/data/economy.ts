@@ -6,8 +6,8 @@ import type { Species, Zone } from './types'
 const HOUR = 3_600_000
 const COINS_PER_HOUR = { original: 8, bred: 20, couple: 30 } as const
 
-/** How many fish of each tank the hall can show (six in a big tank, one per jellyfish tube). */
-export const DISPLAY_CAP: Record<Zone, number> = { freshwater: 6, coral: 6, deepsea: 3 }
+/** How many fish of each tank the hall shows with no tank module placed (six in a big tank, one per jellyfish tube); see displayCap. */
+export const BASE_DISPLAY_CAP: Record<Zone, number> = { freshwater: 6, coral: 6, deepsea: 3 }
 /** The east market opens (the fences come down) for this price once the hall has this many stars. */
 export const MARKET_UNLOCK = { price: 800, stars: 3 } as const
 /** A fish on display in its own habitat earns this much more. */

@@ -21,6 +21,8 @@ const MESSAGES: Record<EconomyError['code'], string> = {
   blocked: '這裡擺不下，會擋住路',
   'bad-mount': '這個掛點不能掛這件',
   'cap-in-use': '這個缸還有魚在展出，先收回魚',
+  'tank-limit': '展示缸最多 8 個',
+  'bad-zone': '要先選這個缸放哪一區的魚',
 }
 
 /** A message a player can read for anything an action threw. */

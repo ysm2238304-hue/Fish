@@ -1,12 +1,13 @@
-import { DISPLAY_CAP, fishPrice, sellPrice } from '../data/economy'
+import { fishPrice, sellPrice } from '../data/economy'
 import { RECIPES, PEARLS, pearlIdFor, AUTO_COLLECTOR_ID, AUTO_FEEDER_ID, AUTO_FEED_BELOW, AUTO_SCRAPER_ID, AUTO_SCRAPE_CAP, FOODS, getItem, isDecor, isFood, isGadget, MAX_DECOR_PER_ZONE } from '../data/items'
 import { SPECIES } from '../data/species'
 import type { Zone } from '../data/types'
+import { displayCap } from './tanks'
 import { SIM_CONFIG } from '../sim/config'
 import { createFish, feed, growBy } from '../sim/fish'
 import type { SaveData } from '../storage/types'
 
-export type EconomyErrorCode = 'poor' | 'not-for-sale' | 'no-stock' | 'not-found' | 'full' | 'full-stomach' | 'not-sick' | 'owned' | 'not-done' | 'claimed' | 'display-full' | 'too-young' | 'locked' | 'cooling' | 'market-open' | 'need-stars' | 'furniture-limit' | 'blocked' | 'bad-mount' | 'cap-in-use'
+export type EconomyErrorCode = 'poor' | 'not-for-sale' | 'no-stock' | 'not-found' | 'full' | 'full-stomach' | 'not-sick' | 'owned' | 'not-done' | 'claimed' | 'display-full' | 'too-young' | 'locked' | 'cooling' | 'market-open' | 'need-stars' | 'furniture-limit' | 'blocked' | 'bad-mount' | 'cap-in-use' | 'tank-limit' | 'bad-zone'
 
 export class EconomyError extends Error {
   constructor(readonly code: EconomyErrorCode) {
@@ -42,7 +43,7 @@ export function buyFish(save: SaveData, speciesId: number, newFishId: string): S
   if (price === null) throw new EconomyError('not-for-sale')
   if (save.player.coins < price) throw new EconomyError('poor')
   const bought = withCoins(save, save.player.coins - price)
-  const room = shownCount(save, species.zone) < DISPLAY_CAP[species.zone]
+  const room = shownCount(save, species.zone) < displayCap(save, species.zone)
   return { ...bought, fish: [...bought.fish, { ...createFish(newFishId, speciesId, 'adult'), shown: room }] }
 }
 
@@ -59,7 +60,7 @@ export function setDisplayed(save: SaveData, fishId: string, shown: boolean): Sa
   if (shown) {
     if (fish.stage === 'egg') throw new EconomyError('too-young')
     const zone = SPECIES.find((s) => s.id === fish.speciesId)?.zone
-    if (zone && shownCount(save, zone) >= DISPLAY_CAP[zone]) throw new EconomyError('display-full')
+    if (zone && shownCount(save, zone) >= displayCap(save, zone)) throw new EconomyError('display-full')
   }
   return mapFish(save, fishId, (f) => ({ ...f, shown }))
 }

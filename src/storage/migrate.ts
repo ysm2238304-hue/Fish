@@ -1,5 +1,5 @@
 import { ZONES, type Zone } from '../data/types'
-import { DISPLAY_CAP } from '../data/economy'
+import { BASE_DISPLAY_CAP } from '../data/economy'
 import { RETILE_CELLS, RETILE_GROUNDS, cellKey, type Ground } from '../scenes/shop3d/plaza'
 import { MAX_FURNITURE, furnitureById, type PlacedFurniture } from '../data/furniture'
 import { SPECIES } from '../data/species'
@@ -101,7 +101,8 @@ function parseFurniture(raw: unknown): PlacedFurniture[] {
       z: d.z,
       rot: d.rot,
       ...(typeof d.mount === 'string' ? { mount: d.mount } : {}),
-      ...((ZONES as readonly unknown[]).includes(d.zone) ? { zone: d.zone as Zone } : {}),
+      // a display tank always belongs to a fish room (an old or damaged entry without one goes to the freshwater room)
+      ...((ZONES as readonly unknown[]).includes(d.zone) ? { zone: d.zone as Zone } : furnitureById(d.itemId)?.tank ? { zone: 'freshwater' as Zone } : {}),
     })
   }
   return out
@@ -152,7 +153,7 @@ function markDisplay(fish: FishState[]): FishState[] {
   return fish.map((f) => {
     if (typeof f.shown === 'boolean') return f
     const zone = zoneOf.get(f.speciesId)
-    const room = zone !== undefined && f.stage !== 'egg' && used[zone] < DISPLAY_CAP[zone]
+    const room = zone !== undefined && f.stage !== 'egg' && used[zone] < BASE_DISPLAY_CAP[zone]
     if (room) used[zone as Zone]++
     return { ...f, shown: room }
   })

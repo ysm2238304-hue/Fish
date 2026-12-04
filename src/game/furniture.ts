@@ -1,9 +1,10 @@
 import { GROUND_PRICE } from '../data/economy'
-import { MAX_FURNITURE, furnitureById, type PlacedFurniture } from '../data/furniture'
+import { MAX_FURNITURE, MAX_TANK_MODULES, furnitureById, type PlacedFurniture } from '../data/furniture'
 import type { Zone } from '../data/types'
 import type { SaveData } from '../storage/types'
 import { RETILE_CELLS, RETILE_GROUNDS, cellKey, type Ground } from '../scenes/shop3d/plaza'
-import { EconomyError } from './economy'
+import { EconomyError, shownCount } from './economy'
+import { displayCap } from './tanks'
 
 /** Where a piece goes: the free-standing position and turn, plus the hanging spot or fish room if it needs one. */
 export interface FurnitureSpot {
@@ -46,9 +47,14 @@ const piece = (uid: string, itemId: string, spot: FurnitureSpot): PlacedFurnitur
 
 /** Put a piece from the stock into the hall. */
 export function placeFurniture(save: SaveData, itemId: string, spot: FurnitureSpot, uid: string, check: PlaceCheck): SaveData {
-  if (!furnitureById(itemId)) throw new EconomyError('not-found')
+  const def = furnitureById(itemId)
+  if (!def) throw new EconomyError('not-found')
   if ((save.furnitureStock[itemId] ?? 0) < 1) throw new EconomyError('no-stock')
   if (save.furniture.length >= MAX_FURNITURE) throw new EconomyError('furniture-limit')
+  if (def.tank) {
+    if (!spot.zone) throw new EconomyError('bad-zone')
+    if (save.furniture.filter((p) => furnitureById(p.itemId)?.tank).length >= MAX_TANK_MODULES) throw new EconomyError('tank-limit')
+  }
   if (save.furniture.some((p) => p.uid === uid)) throw new EconomyError('blocked')
   const candidate = piece(uid, itemId, spot)
   const verdict = check(save, candidate)
@@ -61,7 +67,7 @@ export function moveFurniture(save: SaveData, uid: string, spot: FurnitureSpot, 
   const old = save.furniture.find((p) => p.uid === uid)
   if (!old) throw new EconomyError('not-found')
   const rest = { ...save, furniture: save.furniture.filter((p) => p.uid !== uid) }
-  const candidate = piece(uid, old.itemId, spot)
+  const candidate = piece(uid, old.itemId, { ...spot, zone: spot.zone ?? old.zone })
   const verdict = check(rest, candidate)
   if (verdict !== 'ok') throw new EconomyError(verdict)
   return { ...save, furniture: save.furniture.map((p) => (p.uid === uid ? candidate : p)) }
@@ -71,7 +77,10 @@ export function moveFurniture(save: SaveData, uid: string, spot: FurnitureSpot, 
 export function stowFurniture(save: SaveData, uid: string): SaveData {
   const old = save.furniture.find((p) => p.uid === uid)
   if (!old) throw new EconomyError('not-found')
-  return withStock({ ...save, furniture: save.furniture.filter((p) => p.uid !== uid) }, old.itemId, 1)
+  const out = withStock({ ...save, furniture: save.furniture.filter((p) => p.uid !== uid) }, old.itemId, 1)
+  // a tank that fish are shown in cannot be taken away: the room would hold fewer than it shows
+  if (old.zone && furnitureById(old.itemId)?.tank && shownCount(out, old.zone) > displayCap(out, old.zone)) throw new EconomyError('cap-in-use')
+  return out
 }
 
 /** The charm of everything standing in the hall (not yet capped). */

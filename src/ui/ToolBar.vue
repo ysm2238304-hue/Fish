@@ -26,7 +26,7 @@ const feedId = computed(() => (props.tool.tool === 'feed' ? props.tool.foodId : 
       <span v-if="FOODS.every((f) => stock(f.id) === 0)" class="hint">沒有飼料了，去商店買吧</span>
     </div>
     <div v-if="tool.tool === 'net'" class="foods">
-      <span class="hint">點魚搬進展廳（頭上有王冠＝展出中，產幣多 25%），再點一次撈回缸裡。每區展廳放得下的魚有限（深海 3 條，其他 6 條）。</span>
+      <span class="hint">點魚搬進展廳（頭上有王冠＝展出中，產幣多 25%），再點一次撈回缸裡。每區展廳放得下的魚有限（深海 3 條，其他 6 條；到商店買「展示缸」擺出來可以增加）。</span>
     </div>
     <div v-if="tool.tool === 'decor'" class="foods" role="group" aria-label="裝飾">
       <button v-for="d in ownedDecor" :key="d.id" type="button" :class="{ on: decorId === d.id }" :aria-pressed="decorId === d.id" @click="emit('pick', { tool: 'decor', itemId: d.id })">

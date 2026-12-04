@@ -5,7 +5,7 @@ import { CHARM_CAP, FURNITURE, FURNITURE_CATEGORIES, MAX_FURNITURE, type Furnitu
 const props = defineProps<{ stock: Record<string, number>; charm: number; placed: number }>()
 const emit = defineEmits<{ buy: [id: string]; build: [id: string] }>()
 
-const ICONS: Record<FurnitureCategory, string> = { 庭園: '🌳', 室內: '🛋️', 展示: '🏺', 地面: '🪑', 牆面: '🖼️' }
+const ICONS: Record<FurnitureCategory, string> = { 庭園: '🌳', 室內: '🛋️', 展示: '🏺', 地面: '🪑', 牆面: '🖼️', 展示缸: '🐠' }
 const category = ref<FurnitureCategory>('庭園')
 const items = computed(() => FURNITURE.filter((f) => f.category === category.value))
 const charmShown = computed(() => Math.min(CHARM_CAP, props.charm))
@@ -26,7 +26,7 @@ const charmShown = computed(() => Math.min(CHARM_CAP, props.charm))
         <strong>{{ f.name }}</strong>
         <small v-if="f.charm > 0">{{ '✨'.repeat(f.charm) }}</small>
         <small v-else>　</small>
-        <small>{{ f.kind === 'wall' ? '掛在西牆' : f.kind === 'rug' ? '可走過去' : '擺在廣場' }}{{ f.seats ? `・座位 ${f.seats}` : '' }}</small>
+        <small>{{ f.tank ? `展出上限 +${f.tank.capacity}` : f.kind === 'wall' ? '掛在西牆' : f.kind === 'rug' ? '可走過去' : '擺在廣場' }}{{ f.seats ? `・座位 ${f.seats}` : '' }}</small>
         <small>持有 {{ stock[f.id] ?? 0 }}</small>
         <button type="button" @click="emit('buy', f.id)">{{ f.price }} 幣</button>
         <button v-if="(stock[f.id] ?? 0) > 0" type="button" class="go" @click="emit('build', f.id)">去擺放</button>

@@ -3,8 +3,8 @@ import type { Zone } from './types'
 /** floor: free on the 0.5 m grid; rug: flat and walkable; wall: only on a hanging spot of the west wall. */
 export type FurnitureKind = 'floor' | 'rug' | 'wall'
 
-export type FurnitureCategory = '庭園' | '室內' | '展示' | '地面' | '牆面'
-export const FURNITURE_CATEGORIES: readonly FurnitureCategory[] = ['庭園', '室內', '展示', '地面', '牆面']
+export type FurnitureCategory = '庭園' | '室內' | '展示' | '地面' | '牆面' | '展示缸'
+export const FURNITURE_CATEGORIES: readonly FurnitureCategory[] = ['庭園', '室內', '展示', '地面', '牆面', '展示缸']
 
 export interface FurnitureDef {
   /** The model's file name without .glb. */
@@ -45,6 +45,9 @@ export const CHARM_CAP = 60
 /** The most pieces that may stand in the hall at once. */
 export const MAX_FURNITURE = 60
 
+/** The most display tanks (a tank module is a piece of furniture with `tank`) that may stand at once. */
+export const MAX_TANK_MODULES = 8
+
 const f = (
   id: string,
   name: string,
@@ -54,6 +57,7 @@ const f = (
   charm: number,
   size?: [number, number],
   seats?: number,
+  tank?: number,
 ): FurnitureDef => ({
   id,
   name,
@@ -64,6 +68,7 @@ const f = (
   charm,
   ...(size ? { footprint: { w: size[0], d: size[1] } } : {}),
   ...(seats ? { seats } : {}),
+  ...(tank ? { tank: { capacity: tank } } : {}),
 })
 
 export const FURNITURE: readonly FurnitureDef[] = [
@@ -101,6 +106,10 @@ export const FURNITURE: readonly FurnitureDef[] = [
   f('deco_banner_wave', '波浪橫幅', '牆面', 'wall', 70, 2),
   f('deco_ring_buoy', '救生圈', '牆面', 'wall', 60, 2),
   f('deco_shelf_wall', '壁架', '牆面', 'wall', 80, 1),
+  f('prop_tank_mini_desk', '迷你桌缸', '展示缸', 'floor', 200, 2, [0.9, 0.54], undefined, 1),
+  f('prop_tank_column', '圓柱立缸', '展示缸', 'floor', 450, 3, [1.0, 1.0], undefined, 2),
+  f('prop_tank_island', '中島圓缸', '展示缸', 'floor', 800, 4, [2.0, 2.0], undefined, 3),
+  f('prop_tank_wall_long', '長型牆缸', '展示缸', 'floor', 1200, 4, [3.2, 0.84], undefined, 4),
 ]
 
 const BY_ID = new Map(FURNITURE.map((d) => [d.id, d]))
