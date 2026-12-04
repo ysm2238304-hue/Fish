@@ -9,6 +9,9 @@ export interface Swimmer {
   boost?: number
   /** The height a teased fish drifts towards. */
   ty?: number
+  /** The height an idle fish is drifting towards, and the milliseconds before it picks another. */
+  wy?: number
+  wt?: number
 }
 
 /** How near a tap on the glass must be for a fish to notice. */
@@ -30,8 +33,13 @@ export interface Bounds {
   h: number
 }
 
-/** Move horizontally, turn around at the side walls, keep y inside the tank. A teased fish dashes and drifts towards the tap. */
-export function swimStep(s: Swimmer, dtMs: number, bounds: Bounds): Swimmer {
+const WANDER_PX_PER_S = 30
+
+/**
+ * Move horizontally, turn around at the side walls, keep y inside the tank. A teased fish dashes and drifts towards the tap.
+ * With a `band` (the heights this kind of fish lives at) an idle fish also drifts gently up and down between places in it.
+ */
+export function swimStep(s: Swimmer, dtMs: number, bounds: Bounds, band?: { min: number; max: number }, rand: () => number = Math.random): Swimmer {
   const boosted = (s.boost ?? 0) > 0
   const speedMul = boosted ? BOOST_SPEED : 1
   let x = s.x + (s.vx * speedMul * dtMs) / 1000
@@ -48,8 +56,23 @@ export function swimStep(s: Swimmer, dtMs: number, bounds: Bounds): Swimmer {
     const reach = (DRIFT_PX_PER_S * dtMs) / 1000
     y = Math.abs(s.ty - y) <= reach ? s.ty : y + Math.sign(s.ty - y) * reach
   }
+  let wy = s.wy
+  let wt = s.wt
+  if (band && !boosted) {
+    wt = (wt ?? 0) - dtMs
+    if (wy === undefined || wt <= 0 || Math.abs(wy - y) < 2) {
+      wy = band.min + rand() * (band.max - band.min)
+      wt = 2500 + rand() * 3500
+    }
+    const reach = (Math.min(WANDER_PX_PER_S, Math.abs(wy - y) * 0.8 + 4) * dtMs) / 1000
+    y = Math.abs(wy - y) <= reach ? wy : y + Math.sign(wy - y) * reach
+  }
   y = Math.min(bounds.h, Math.max(0, y))
   const out: Swimmer = { x, y, vx }
+  if (band) {
+    out.wy = wy
+    out.wt = wt
+  }
   const left = (s.boost ?? 0) - dtMs
   if (left > 0) {
     out.boost = left
@@ -88,6 +111,18 @@ const STYLES: Record<AnimType, AnimStyle> = {
 
 export function animStyle(anim: AnimType): AnimStyle {
   return STYLES[anim]
+}
+
+/** How far this kind of fish swings its tail, as a fraction of its picture's size (0: it does not swim like a fish). */
+export function tailAmp(anim: AnimType): number {
+  return { swim: 0.09, bottom: 0.06, upright: 0.05, jelly: 0.03, glass_stick: 0 }[anim]
+}
+
+/** The heights (pixels) an idle fish of this kind drifts between, or undefined for one that stays where it is. */
+export function wanderBand(anim: AnimType, tankHeight: number): { min: number; max: number } | undefined {
+  if (anim === 'glass_stick') return undefined
+  const st = STYLES[anim]
+  return { min: tankHeight * st.yMin, max: tankHeight * st.yMax }
 }
 
 /** A repeatable starting position and speed for one fish, derived from its id and how it moves. */

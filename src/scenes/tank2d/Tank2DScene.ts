@@ -11,7 +11,8 @@ import type { Scene } from '../types'
 import { createImageCache } from './assets'
 import { decorSize, hitDecor, hitFish, scrapeAmount, type DecorBox, type Hittable, type ToolState } from './interact'
 import { backgroundFile, coverRect } from './layout'
-import { TEASE_RADIUS_PX, bobOffset, growthScale, initialSwimmer, swimStep, teaseAt, type Bounds, type Swimmer } from './motion'
+import { TEASE_RADIUS_PX, bobOffset, growthScale, initialSwimmer, swimStep, tailAmp, teaseAt, wanderBand, type Bounds, type Swimmer } from './motion'
+import { sliceOffsets, stepTurn, tailPhaseStep } from '../swim'
 import { composePolaroid } from './photo'
 import { drawPlaceholderFish } from './placeholderFish'
 
@@ -43,6 +44,8 @@ export class Tank2DScene implements Scene {
   private lastTime = 0
   private bounds: Bounds = { w: 300, h: 300 }
   private swimmers = new Map<string, Swimmer>()
+  /** How each fish looks while swimming: tail phase, how far round it has turned, and its smoothed up-down speed. */
+  private looks = new Map<string, { phase: number; face: number; py: number; vy: number }>()
   private images = createImageCache()
   private zone: Zone = 'freshwater'
   private tool: ToolState = { tool: 'pet' }
@@ -288,11 +291,13 @@ export class Tank2DScene implements Scene {
         continue
       }
       const status = fishStatus(fish)
-      s = swimStep(s, status === 'sick' ? dtMs * 0.5 : dtMs, this.bounds) // a sick fish swims at half speed
+      const sickMul = status === 'sick' ? 0.5 : 1 // a sick fish swims at half speed
+      s = swimStep(s, dtMs * sickMul, this.bounds, wanderBand(species.anim, h))
       this.swimmers.set(fish.id, s)
+      const look = this.lookOf(fish.id, s, dtMs * sickMul, species.anim)
       const size = base * growthScale(fish)
       const shown = { ...s, y: s.y + bobOffset(species.anim, this.clockMs, fish.id) }
-      this.drawFish(ctx, species, shown, size)
+      this.drawFish(ctx, species, shown, size, look)
       this.drawn.push({ id: fish.id, x: shown.x, y: shown.y, size })
       const mood = status === 'sick' ? 'emote_sick.webp' : status === 'warning' ? 'emote_hungry.webp' : null
       if (fish.shown) this.drawIcon(ctx, 'icon_crown.webp', shown.x + size * 0.32, shown.y - size * 0.4, Math.max(16, size * 0.22))
@@ -378,17 +383,43 @@ export class Tank2DScene implements Scene {
     ctx.fill()
   }
 
-  private drawFish(ctx: CanvasRenderingContext2D, species: Species, s: Swimmer, size: number): void {
-    const facing = s.vx < 0 ? -1 : 1
+  /** Advance a fish's tail beat, turn and up-down tilt. */
+  private lookOf(id: string, s: Swimmer, dtMs: number, anim: Species['anim']): { phase: number; face: number; pitch: number; amp: number } {
+    const prev = this.looks.get(id) ?? { phase: 0, face: s.vx < 0 ? -1 : 1, py: s.y, vy: 0 }
+    const fast = Math.max(1, Math.abs(s.vx))
+    const vy = dtMs > 0 ? prev.vy + (((s.y - prev.py) / dtMs) * 1000 - prev.vy) * 0.15 : prev.vy
+    const next = {
+      phase: tailPhaseStep(prev.phase, Math.abs(s.vx) / 60, dtMs),
+      face: stepTurn(prev.face, s.vx < 0 ? -1 : 1, dtMs),
+      py: s.y,
+      vy,
+    }
+    this.looks.set(id, next)
+    const pitch = Math.max(-0.35, Math.min(0.35, Math.atan2(vy, Math.max(fast, 15)) * 0.8)) * (s.vx < 0 ? -1 : 1)
+    return { phase: next.phase, face: next.face, pitch, amp: tailAmp(anim) }
+  }
+
+  private drawFish(ctx: CanvasRenderingContext2D, species: Species, s: Swimmer, size: number, look: { phase: number; face: number; pitch: number; amp: number }): void {
     const sprite = this.images.get(`fish/${species.file}`)
     if (sprite instanceof HTMLImageElement) {
+      if (Math.abs(look.face) < 0.03) return // edge-on in the middle of turning round
       ctx.save()
       ctx.translate(s.x, s.y)
-      ctx.scale(facing, 1)
-      ctx.drawImage(sprite, -size / 2, -size / 2, size, size)
+      ctx.rotate(look.pitch)
+      ctx.scale(look.face, 1)
+      if (look.amp > 0) {
+        // the picture in slices, the tail end swinging more: one picture, but it swims
+        const n = 12
+        const offsets = sliceOffsets(n, look.phase, look.amp)
+        const iw = sprite.naturalWidth
+        const ih = sprite.naturalHeight
+        for (let i = 0; i < n; i++) {
+          ctx.drawImage(sprite, (i * iw) / n, 0, iw / n, ih, -size / 2 + (i * size) / n, -size / 2 + offsets[i] * size, size / n + 0.7, size)
+        }
+      } else ctx.drawImage(sprite, -size / 2, -size / 2, size, size)
       ctx.restore()
     } else if (sprite === 'failed') {
-      drawPlaceholderFish(ctx, species, s.x, s.y, size / 110, facing)
+      drawPlaceholderFish(ctx, species, s.x, s.y, size / 110, s.vx < 0 ? -1 : 1)
     }
   }
 }

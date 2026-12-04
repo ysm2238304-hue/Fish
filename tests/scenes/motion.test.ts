@@ -54,3 +54,54 @@ describe('growthScale', () => {
     expect(at('adult', 0)).toBe(1)
   })
 })
+
+describe('swimStep with a band to wander in', () => {
+  const band = { min: 60, max: 240 }
+  const rng = (seed: number) => () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296
+    return seed / 4294967296
+  }
+  it('behaves exactly as before when there is no band', () => {
+    expect(swimStep({ x: 10, y: 50, vx: 20 }, 500, bounds, undefined)).toEqual({ x: 20, y: 50, vx: 20 })
+  })
+  it('drifts up and down inside the band and stays in the tank', () => {
+    const r = rng(3)
+    let s: ReturnType<typeof swimStep> = { x: 50, y: 150, vx: 25 }
+    let lo = Infinity
+    let hi = -Infinity
+    for (let i = 0; i < 6000; i++) {
+      s = swimStep(s, 33, bounds, band, r)
+      lo = Math.min(lo, s.y)
+      hi = Math.max(hi, s.y)
+      expect(s.y).toBeGreaterThanOrEqual(band.min - 1e-9)
+      expect(s.y).toBeLessThanOrEqual(band.max + 1e-9)
+      expect(s.x).toBeGreaterThanOrEqual(0)
+      expect(s.x).toBeLessThanOrEqual(bounds.w)
+    }
+    expect(hi - lo).toBeGreaterThan(60)
+  })
+  it('never moves faster up and down than a gentle drift', () => {
+    const r = rng(9)
+    let s: ReturnType<typeof swimStep> = { x: 50, y: 150, vx: 25 }
+    for (let i = 0; i < 2000; i++) {
+      const next = swimStep(s, 33, bounds, band, r)
+      expect(Math.abs(next.y - s.y)).toBeLessThanOrEqual((30 * 33) / 1000 + 1e-9)
+      s = next
+    }
+  })
+  it('a teased fish still heads for the tap, wander or not', () => {
+    const teased = { x: 50, y: 100, vx: 25, boost: 1500, ty: 200 }
+    let s: ReturnType<typeof swimStep> = teased
+    for (let i = 0; i < 10; i++) s = swimStep(s, 100, bounds, band, rng(1)) // inside the 1.5 s of dashing
+    expect(s.y).toBe(200)
+  })
+  it('is repeatable for the same random sequence', () => {
+    const run = () => {
+      const r = rng(5)
+      let s: ReturnType<typeof swimStep> = { x: 50, y: 150, vx: 25 }
+      for (let i = 0; i < 300; i++) s = swimStep(s, 33, bounds, band, r)
+      return s
+    }
+    expect(run()).toEqual(run())
+  })
+})

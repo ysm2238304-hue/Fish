@@ -1,11 +1,14 @@
 import type * as THREE_NS from 'three'
 import { CAM_DIR } from './hall'
+import { bendOffset } from '../swim'
 
 type THREE = typeof THREE_NS
 
 /** Turn that makes a flat picture face the camera's side of the map, and the stretch that undoes looking down at it. */
 const GROUND_LEN = Math.hypot(CAM_DIR.x, CAM_DIR.z)
 export const BILLBOARD_YAW = Math.atan2(CAM_DIR.x, CAM_DIR.z)
+/** Where the picture's right-hand edge points on the floor (its +x axis, turned by the billboard's yaw). */
+export const SCREEN_RIGHT = { x: Math.cos(BILLBOARD_YAW), z: -Math.sin(BILLBOARD_YAW) }
 export const BILLBOARD_STRETCH = 1 / Math.cos(Math.atan2(CAM_DIR.y, GROUND_LEN))
 
 export interface BillboardOptions {
@@ -20,8 +23,10 @@ export interface Billboard {
   root: THREE_NS.Group
   /** Show a picture `heightMetres` tall (before the camera stretch). Stays invisible until this is called. */
   setTexture(tex: THREE_NS.Texture, heightMetres: number, feetInset?: number): void
-  /** `lift` metres up, `squash` scales the height, `facing` 1 = picture as drawn, -1 = mirrored, `roll` leans it sideways about the feet (radians), `shadow` scales the floor shadow. */
-  setPose(pose: { lift: number; squash: number; facing: 1 | -1; roll?: number; shadow?: number }): void
+  /** `lift` metres up, `turn` (-1..1, instead of `facing`) a picture part of the way through turning round, `squash` scales the height, `facing` 1 = picture as drawn, -1 = mirrored, `roll` leans it sideways about the feet (radians), `shadow` scales the floor shadow. */
+  setPose(pose: { lift: number; squash: number; facing: 1 | -1; roll?: number; shadow?: number; turn?: number }): void
+  /** Beat a fish's tail: the picture faces right, so its left end bends most. `phase` radians, `amp` as a fraction of the height; amp 0 straightens it. */
+  setBend(phase: number, amp: number): void
   dispose(): void
 }
 
@@ -35,8 +40,9 @@ export function createBillboard(T: THREE, opts: BillboardOptions = {}): Billboar
   body.rotation.y = BILLBOARD_YAW
   root.add(body)
 
-  const geo = new T.PlaneGeometry(1, 1)
+  const geo = new T.PlaneGeometry(1, 1, 8, 1) // cut into columns so a fish's tail can bend
   geo.translate(0, 0.5, 0) // bottom edge at the origin
+  const rest = Float32Array.from(geo.getAttribute('position').array as ArrayLike<number>)
   const mat = new T.MeshBasicMaterial({ color: opts.tint ?? 0xffffff, transparent: true, alphaTest: 0.35, side: T.DoubleSide })
   const plane = new T.Mesh(geo, mat)
   plane.visible = false // until its picture is in, or it would show as a white square
@@ -71,10 +77,11 @@ export function createBillboard(T: THREE, opts: BillboardOptions = {}): Billboar
   let width = 1
   let height = 1
   let facing: 1 | -1 = 1
+  let turn: number | undefined
   let squash = 1
   let inset = 0
   const apply = () => {
-    plane.scale.set(width * facing, height * BILLBOARD_STRETCH * squash, 1)
+    plane.scale.set(width * (turn ?? facing), height * BILLBOARD_STRETCH * squash, 1)
     plane.position.y = -inset * plane.scale.y // the feet, not the picture's bottom edge, stand on the floor
   }
 
@@ -95,8 +102,14 @@ export function createBillboard(T: THREE, opts: BillboardOptions = {}): Billboar
       lifter.rotation.z = p.roll ?? 0
       shadowMesh?.scale.setScalar(p.shadow ?? 1)
       facing = p.facing
+      turn = p.turn
       squash = p.squash
       apply()
+    },
+    setBend(phase, amp) {
+      const pos = geo.getAttribute('position') as THREE_NS.BufferAttribute
+      for (let i = 0; i < pos.count; i++) pos.setY(i, rest[i * 3 + 1] + bendOffset(0.5 - rest[i * 3], phase, amp))
+      pos.needsUpdate = true
     },
     dispose() {
       geo.dispose()

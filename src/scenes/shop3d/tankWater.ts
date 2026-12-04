@@ -1,6 +1,7 @@
 import type * as THREE_NS from 'three'
 import type { Zone } from '../../data/types'
-import { createBillboard, type Billboard } from './billboard'
+import { SCREEN_RIGHT, createBillboard, type Billboard } from './billboard'
+import { initWander, stepTurn, stepWander, tailPhaseStep, type WanderState } from '../swim'
 
 type THREE = typeof THREE_NS
 
@@ -70,15 +71,25 @@ export function distributeFish(files: readonly string[], slots: readonly { id: s
 interface Swimmer {
   bb: Billboard
   box: Box
-  phase: number
-  speed: number
+  /** Half the picture's height: also how far it keeps from the walls of the water. */
   h: number
+  /** Top swimming speed, metres per second. */
+  speed: number
+  wander: WanderState
+  /** Where the tail is in its beat (radians), and which way the picture faces (1 right, -1 left) and how far round it is. */
+  tail: number
+  face: 1 | -1
+  turn: number
 }
 
-/** Fish pictures drifting about inside the water of one tank room. */
+/** The tail's sideways push as a fraction of the picture's height. */
+const TAIL_AMP = 0.08
+
+/** Fish pictures swimming about inside the water of one tank room: they wander, beat their tails and turn over at the ends. */
 export class FishSwarm {
   private swimmers: Swimmer[] = []
   private signature = ''
+  private lastT: number | null = null
 
   constructor(
     private readonly T: THREE,
@@ -103,7 +114,16 @@ export class FishSwarm {
       const h = Math.min(0.6, size.y * 0.4)
       const bb = createBillboard(this.T, {})
       this.layer.add(bb.root)
-      const s: Swimmer = { bb, box, phase: i * 2.3, speed: 0.35 + (i % 3) * 0.1, h }
+      const s: Swimmer = {
+        bb,
+        box,
+        h,
+        speed: 0.3 + (i % 3) * 0.1,
+        wander: initWander(box, h * 0.9, Math.random),
+        tail: i * 2.3,
+        face: 1,
+        turn: 1,
+      }
       this.swimmers.push(s)
       this.loadTexture(file, (t) => {
         if (this.swimmers.includes(s)) bb.setTexture(t, h)
@@ -113,14 +133,19 @@ export class FishSwarm {
 
   /** Advance the swimming; `t` is seconds. */
   update(t: number): void {
+    const dtMs = this.lastT === null ? 0 : Math.min(100, (t - this.lastT) * 1000)
+    this.lastT = t
     for (const s of this.swimmers) {
-      const c = s.box.getCenter(new this.T.Vector3())
-      const size = s.box.getSize(new this.T.Vector3())
-      const rx = Math.max(0, size.x / 2 - s.h * 0.9)
-      const ry = Math.max(0, size.y / 2 - s.h * 0.9)
-      const a = t * s.speed + s.phase
-      s.bb.root.position.set(c.x + Math.sin(a) * rx, c.y - s.h / 2 + Math.sin(a * 1.7 + 1) * ry * 0.7, c.z + Math.sin(a * 0.6) * (size.z / 2 - 0.15) * 0.5)
-      s.bb.setPose({ lift: 0, squash: 1, facing: Math.cos(a) >= 0 ? 1 : -1 })
+      s.wander = stepWander(s.wander, s.box, s.h * 0.9, s.speed, dtMs, Math.random)
+      const { pos, vel } = s.wander
+      const along = vel.x * SCREEN_RIGHT.x + vel.z * SCREEN_RIGHT.z // the way it moves across the screen
+      if (Math.abs(along) > 0.03) s.face = along > 0 ? 1 : -1
+      s.turn = stepTurn(s.turn, s.face, dtMs)
+      s.tail = tailPhaseStep(s.tail, Math.hypot(vel.x, vel.y, vel.z) / s.speed, dtMs)
+      const pitch = Math.max(-0.4, Math.min(0.4, Math.atan2(vel.y, Math.max(Math.abs(along), 0.08)) * 0.6)) * s.face
+      s.bb.root.position.set(pos.x, pos.y - s.h / 2, pos.z)
+      s.bb.setPose({ lift: 0, squash: 1, facing: s.face, turn: s.turn, roll: pitch })
+      s.bb.setBend(s.tail, TAIL_AMP)
     }
   }
 
@@ -135,6 +160,7 @@ export class FishSwarm {
   dispose(): void {
     this.clear()
     this.signature = ''
+    this.lastT = null
   }
 }
 
