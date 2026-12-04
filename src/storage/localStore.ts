@@ -59,8 +59,17 @@ export class LocalSaveStore implements SaveStore {
   }
 
   private backup(raw: string): void {
+    const base = `${this.key}.corrupt-backup`
     try {
-      this.storage?.setItem(`${this.key}.corrupt-backup`, raw)
+      for (let n = 1; n <= 5; n++) {
+        const slot = n === 1 ? base : `${base}.${n}`
+        const existing = this.storage?.getItem(slot)
+        if (existing === raw) return // this exact value is already backed up
+        if (existing == null) {
+          this.storage?.setItem(slot, raw)
+          return
+        }
+      }
     } catch {
       // a full or blocked storage cannot hold the backup either; losing it is acceptable
     }

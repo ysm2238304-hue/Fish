@@ -30,6 +30,11 @@ export function parseSave(raw: unknown): SaveData {
     throw corrupt('player')
   }
   if (!Array.isArray(raw.fish)) throw corrupt('fish list')
-  raw.fish.forEach(parseFish)
+  const ids = new Set<string>()
+  raw.fish.forEach((f, i) => {
+    const fish = parseFish(f, i)
+    if (ids.has(fish.id)) throw corrupt(`fish[${i}].id is a duplicate`)
+    ids.add(fish.id)
+  })
   return raw as unknown as SaveData
 }

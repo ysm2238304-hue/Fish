@@ -87,4 +87,19 @@ describe('startAutosave', () => {
     await vi.advanceTimersByTimeAsync(1000)
     expect(onError).toHaveBeenCalledTimes(2)
   })
+
+  it('calls onSaved after each successful save and never after a failed one', async () => {
+    vi.useFakeTimers()
+    const ok = recorder()
+    const onSaved = vi.fn()
+    startAutosave({ store: ok.store, getSave: () => sampleSave(), onSaved, intervalMs: 1000, target: fakeTarget().target })
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(onSaved).toHaveBeenCalledTimes(2)
+
+    const bad = recorder(true)
+    const onSavedBad = vi.fn()
+    startAutosave({ store: bad.store, getSave: () => sampleSave(), onSaved: onSavedBad, onError: () => {}, intervalMs: 1000, target: fakeTarget().target })
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(onSavedBad).not.toHaveBeenCalled()
+  })
 })

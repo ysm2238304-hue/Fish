@@ -22,10 +22,18 @@ export class Game {
     this.lastTickAt = now
   }
 
+  /** Swap in a different save (for example an imported one) and restart the clock from now. */
+  replace(save: SaveData, now: number): void {
+    this.current = save
+    this.lastTickAt = now
+  }
+
+  /** A copy of the current state, caught up to now so a throttled background tab cannot save a stale one. */
   snapshot(now: number): SaveData {
+    this.tick(now)
     return {
       ...this.current,
-      savedAt: now,
+      savedAt: Math.max(now, this.lastTickAt),
       player: { ...this.current.player },
       fish: this.current.fish.map((f) => ({ ...f })),
     }

@@ -1,8 +1,9 @@
-import { createApp } from 'vue'
+import { createApp, reactive } from 'vue'
 import App from './App.vue'
 import { Game } from './game/game'
 import { loadOrCreate } from './game/newSave'
 import { startAutosave } from './game/autosave'
+import { createSaveStatus } from './game/saveStatus'
 import { describeStartupError } from './game/startup'
 import { LocalSaveStore, defaultStorage } from './storage/localStore'
 import { getTheme, themeToCssVars } from './theme/themeConfig'
@@ -27,8 +28,17 @@ async function boot(): Promise<void> {
   }
 
   const game = new Game(save, now)
-  startAutosave({ store, getSave: (t) => game.snapshot(t) })
-  createApp(App, { game }).mount(root)
+  const status = createSaveStatus((o) => reactive(o) as typeof o)
+  startAutosave({
+    store,
+    getSave: (t) => game.snapshot(t),
+    onSaved: status.onSaved,
+    onError: (e) => {
+      console.error('Autosave failed', e)
+      status.onError()
+    },
+  })
+  createApp(App, { game, store, saveStatus: status.state }).mount(root)
 }
 
 void boot()

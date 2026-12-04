@@ -24,7 +24,11 @@ npm run preview    # 預覽建置結果，開啟 http://localhost:4173/Fish/
 
 ## 存檔
 
-存檔放在瀏覽器的 localStorage（鍵名 `fish-save-v1`），每 30 秒與頁面被隱藏時自動存檔。存檔損毀時會備份到 `fish-save-v1.corrupt-backup`，並以新存檔開始。
+存檔放在瀏覽器的 localStorage（鍵名 `fish-save-v1`），每 30 秒與頁面被隱藏時自動存檔。
+
+- 存檔損毀時會備份到 `fish-save-v1.corrupt-backup`（最多 5 份，內容相同不重複），並以新存檔開始。
+- 儲存失敗（瀏覽器封鎖或空間已滿）時，畫面上方會出現警告，下一次儲存成功後自動消失。
+- 畫面上的「存檔」按鈕可匯出代碼（`FISH1.` 開頭）或匯入代碼，用來換手機或備份。匯入失敗不會更動目前的進度。
 
 ## 部署
 

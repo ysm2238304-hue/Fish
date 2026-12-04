@@ -9,6 +9,7 @@ export interface AutosaveOptions {
   now?: () => number
   target?: AutosaveTarget
   onError?: (e: unknown) => void
+  onSaved?: () => void
 }
 
 /** Save on a timer and whenever the page is hidden. Returns a function that stops it. */
@@ -19,7 +20,10 @@ export function startAutosave(opts: AutosaveOptions): () => void {
 
   const saveNow = () => {
     try {
-      opts.store.save(opts.getSave(now())).catch(onError)
+      opts.store
+        .save(opts.getSave(now()))
+        .then(() => opts.onSaved?.())
+        .catch(onError)
     } catch (e) {
       onError(e)
     }

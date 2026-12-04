@@ -71,4 +71,26 @@ describe('Game', () => {
     expect(game.save.player.coins).toBe(120)
     expect(game.save.fish[0].satiety).toBe(100)
   })
+
+  it('snapshot first catches the simulation up to now (a throttled tab may not have ticked)', () => {
+    const game = new Game(eggSave(), NOW)
+    const snap = game.snapshot(NOW + 5 * MIN)
+    expect(snap.fish[0].stage).toBe('fry')
+    expect(game.save.fish[0].stage).toBe('fry')
+  })
+
+  it('snapshot never stamps a savedAt earlier than the last tick (clock went backwards)', () => {
+    const game = new Game(eggSave(), NOW)
+    game.tick(NOW + 10 * MIN)
+    expect(game.snapshot(NOW).savedAt).toBe(NOW + 10 * MIN)
+  })
+
+  it('replace swaps in another save and restarts the clock from now', () => {
+    const game = new Game(eggSave(), NOW)
+    const other: SaveData = { ...sampleSave(), player: { name: '別館', coins: 7, hearts: 1 }, fish: [createFish('z', 5)] }
+    game.replace(other, NOW + HOUR)
+    expect(game.save.player.name).toBe('別館')
+    game.tick(NOW + HOUR + 5 * MIN)
+    expect(game.save.fish[0].stage).toBe('fry')
+  })
 })

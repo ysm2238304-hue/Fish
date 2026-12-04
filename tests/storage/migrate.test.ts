@@ -32,6 +32,12 @@ describe('parseSave', () => {
     expect(codeOf(() => parseSave(JSON.parse(JSON.stringify(badNum))))).toBe('corrupt')
   })
 
+  it('rejects two fish sharing the same id as corrupt', () => {
+    const dup = sampleSave()
+    dup.fish[1] = { ...dup.fish[1], id: dup.fish[0].id }
+    expect(codeOf(() => parseSave(dup))).toBe('corrupt')
+  })
+
   it('reports a save from a newer version as newer-version, even if its shape differs', () => {
     expect(codeOf(() => parseSave({ version: 2, somethingNew: true }))).toBe('newer-version')
   })

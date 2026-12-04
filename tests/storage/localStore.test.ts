@@ -58,4 +58,37 @@ describe('LocalSaveStore', () => {
     mem.getItem = () => { throw new Error('SecurityError') }
     expect(await new LocalSaveStore(mem).load()).toBeNull()
   })
+
+  it('keeps each corrupt value in its own backup slot instead of overwriting the first', async () => {
+    const mem = new MemStorage()
+    const store = new LocalSaveStore(mem)
+    mem.setItem(KEY, '{first bad')
+    await store.load()
+    mem.setItem(KEY, '{second bad')
+    await store.load()
+    expect(mem.getItem(`${KEY}.corrupt-backup`)).toBe('{first bad')
+    expect(mem.getItem(`${KEY}.corrupt-backup.2`)).toBe('{second bad')
+  })
+
+  it('stops adding backups after five slots without throwing', async () => {
+    const mem = new MemStorage()
+    const store = new LocalSaveStore(mem)
+    for (let i = 1; i <= 7; i++) {
+      mem.setItem(KEY, `{bad ${i}`)
+      await expect(store.load()).resolves.toBeNull()
+    }
+    expect(mem.getItem(`${KEY}.corrupt-backup.5`)).toBe('{bad 5')
+    expect(mem.getItem(`${KEY}.corrupt-backup.6`)).toBeNull()
+  })
+
+  it('does not fill the backup slots with copies of the same corrupt value on repeated loads', async () => {
+    const mem = new MemStorage()
+    const store = new LocalSaveStore(mem)
+    mem.setItem(KEY, '{same bad')
+    await store.load()
+    await store.load()
+    await store.load()
+    expect(mem.getItem(`${KEY}.corrupt-backup`)).toBe('{same bad')
+    expect(mem.getItem(`${KEY}.corrupt-backup.2`)).toBeNull()
+  })
 })
