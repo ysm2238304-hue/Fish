@@ -1,0 +1,21 @@
+import { createFish } from '../src/sim/fish'
+import type { SaveData, StorageLike } from '../src/storage/types'
+
+export const NOW = 1_800_000_000_000
+
+export function sampleSave(): SaveData {
+  return {
+    version: 1,
+    savedAt: NOW,
+    openedAt: NOW - 1_000_000,
+    player: { name: '小魚館', coins: 120, hearts: 3 },
+    fish: [createFish('f1', 1, 'adult'), createFish('f2', 2)],
+  }
+}
+
+export class MemStorage implements StorageLike {
+  data = new Map<string, string>()
+  getItem(k: string) { return this.data.get(k) ?? null }
+  setItem(k: string, v: string) { this.data.set(k, v) }
+  removeItem(k: string) { this.data.delete(k) }
+}

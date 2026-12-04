@@ -1,6 +1,7 @@
 import { SIM_CONFIG } from './config'
 
-export type Stage = 'egg' | 'fry' | 'juvenile' | 'adult'
+export const STAGES = ['egg', 'fry', 'juvenile', 'adult'] as const
+export type Stage = (typeof STAGES)[number]
 
 export interface FishState {
   id: string
