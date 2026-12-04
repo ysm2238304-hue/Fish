@@ -1,0 +1,208 @@
+{
+  "project": "Aquarium 2.5D Character Standees (All 18 Transparent WebP)",
+  "total_count": 18,
+  "anchor_default": [
+    0.5,
+    0.95
+  ],
+  "items": [
+    {
+      "id": "keeper_01",
+      "name_zh": "館長 1（水手領揮手）",
+      "file": "public/assets/characters/keeper_01.webp",
+      "size": "512x512",
+      "anchor": [
+        0.5,
+        0.95
+      ],
+      "bytes": 25054
+    },
+    {
+      "id": "keeper_02",
+      "name_zh": "館長 2（紅緞帶黃圍裙）",
+      "file": "public/assets/characters/keeper_02.webp",
+      "size": "512x512",
+      "anchor": [
+        0.5,
+        0.95
+      ],
+      "bytes": 30146
+    },
+    {
+      "id": "keeper_03",
+      "name_zh": "館長 3（捲棕髮綠吊帶）",
+      "file": "public/assets/characters/keeper_03.webp",
+      "size": "512x512",
+      "anchor": [
+        0.5,
+        0.95
+      ],
+      "bytes": 28428
+    },
+    {
+      "id": "keeper_04",
+      "name_zh": "館長 4（粉紅雙馬尾帽T）",
+      "file": "public/assets/characters/keeper_04.webp",
+      "size": "512x512",
+      "anchor": [
+        0.5,
+        0.95
+      ],
+      "bytes": 39706
+    },
+    {
+      "id": "keeper_05",
+      "name_zh": "館長 5（船長敬禮）",
+      "file": "public/assets/characters/keeper_05.webp",
+      "size": "512x512",
+      "anchor": [
+        0.5,
+        0.95
+      ],
+      "bytes": 31426
+    },
+    {
+      "id": "keeper_06",
+      "name_zh": "館長 6（紅圍巾馬尾）",
+      "file": "public/assets/characters/keeper_06.webp",
+      "size": "512x512",
+      "anchor": [
+        0.5,
+        0.95
+      ],
+      "bytes": 22750
+    },
+    {
+      "id": "keeper_07",
+      "name_zh": "館長 7（花冠薄荷裙）",
+      "file": "public/assets/characters/keeper_07.webp",
+      "size": "512x512",
+      "anchor": [
+        0.5,
+        0.95
+      ],
+      "bytes": 29966
+    },
+    {
+      "id": "keeper_08",
+      "name_zh": "館長 8（眼鏡牛仔外套）",
+      "file": "public/assets/characters/keeper_08.webp",
+      "size": "512x512",
+      "anchor": [
+        0.5,
+        0.95
+      ],
+      "bytes": 29002
+    },
+    {
+      "id": "customer_professor",
+      "name_zh": "熟客：海洋教授",
+      "file": "public/assets/characters/customer_professor.webp",
+      "size": "512x512",
+      "anchor": [
+        0.5,
+        0.95
+      ],
+      "bytes": 27802
+    },
+    {
+      "id": "customer_photographer",
+      "name_zh": "熟客：攝影小姐",
+      "file": "public/assets/characters/customer_photographer.webp",
+      "size": "512x512",
+      "anchor": [
+        0.5,
+        0.95
+      ],
+      "bytes": 27548
+    },
+    {
+      "id": "customer_scaper",
+      "name_zh": "熟客：造景控",
+      "file": "public/assets/characters/customer_scaper.webp",
+      "size": "512x512",
+      "anchor": [
+        0.5,
+        0.95
+      ],
+      "bytes": 31466
+    },
+    {
+      "id": "customer_dessert",
+      "name_zh": "熟客：甜點吃貨",
+      "file": "public/assets/characters/customer_dessert.webp",
+      "size": "512x512",
+      "anchor": [
+        0.5,
+        0.95
+      ],
+      "bytes": 43144
+    },
+    {
+      "id": "customer_collector",
+      "name_zh": "熟客：夜行收藏家",
+      "file": "public/assets/characters/customer_collector.webp",
+      "size": "512x512",
+      "anchor": [
+        0.5,
+        0.95
+      ],
+      "bytes": 38568
+    },
+    {
+      "id": "visitor_boy",
+      "name_zh": "遊客：小男孩",
+      "file": "public/assets/characters/visitor_boy.webp",
+      "size": "512x512",
+      "anchor": [
+        0.5,
+        0.95
+      ],
+      "bytes": 27728
+    },
+    {
+      "id": "visitor_grandma",
+      "name_zh": "遊客：奶奶",
+      "file": "public/assets/characters/visitor_grandma.webp",
+      "size": "512x512",
+      "anchor": [
+        0.5,
+        0.95
+      ],
+      "bytes": 30512
+    },
+    {
+      "id": "visitor_tourist",
+      "name_zh": "遊客：背包客",
+      "file": "public/assets/characters/visitor_tourist.webp",
+      "size": "512x512",
+      "anchor": [
+        0.5,
+        0.95
+      ],
+      "bytes": 39758
+    },
+    {
+      "id": "visitor_schoolgirl",
+      "name_zh": "遊客：學生",
+      "file": "public/assets/characters/visitor_schoolgirl.webp",
+      "size": "512x512",
+      "anchor": [
+        0.5,
+        0.95
+      ],
+      "bytes": 44416
+    },
+    {
+      "id": "helper_penguin",
+      "name_zh": "店員：小企鵝工讀生",
+      "file": "public/assets/characters/helper_penguin.webp",
+      "size": "512x512",
+      "anchor": [
+        0.5,
+        0.95
+      ],
+      "bytes": 27018
+    }
+  ]
+}
