@@ -1,5 +1,5 @@
 import { furnitureById, type FurnitureDef, type PlacedFurniture } from '../../data/furniture'
-import { HALL_BOUNDS, HOTSPOTS, START, obstacleRects } from './hall'
+import { HALL_BOUNDS, HOTSPOTS, START, obstacleRects, type Placement } from './hall'
 import type { Point2, Rect } from './layout'
 import { BUILD_AREA, MOUNTS, NO_BUILD } from './plaza'
 import { ENTRANCE, visitSpots } from './visitors'
@@ -83,4 +83,13 @@ export function placementIssue(def: FurnitureDef, candidate: PlacedFurniture, pl
 export function canPlace(def: FurnitureDef, candidate: PlacedFurniture, placed: readonly PlacedFurniture[], marketOpen: boolean = false): 'ok' | 'blocked' | 'bad-mount' {
   const issue = placementIssue(def, candidate, placed, marketOpen)
   return issue === 'ok' || issue === 'bad-mount' ? issue : 'blocked'
+}
+
+/** Where a placed piece stands in the 3D hall: a floor piece at its spot turned by rot quarter turns, a wall piece on its mount. */
+export function furniturePlacement(p: PlacedFurniture): Placement {
+  const def = furnitureById(p.itemId)
+  const file = def?.file ?? `${p.itemId}.glb`
+  const mount = p.mount === undefined ? undefined : MOUNTS.find((m) => m.id === p.mount)
+  if (mount) return { id: p.uid, file, x: mount.x, y: mount.y, z: mount.z, rotY: mount.rotY }
+  return { id: p.uid, file, x: p.x, z: p.z, rotY: (p.rot * Math.PI) / 2 }
 }

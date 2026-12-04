@@ -5,21 +5,22 @@ import type { Placement } from './hall'
 type THREE = typeof THREE_NS
 
 /**
- * Load every model file. A file that fails is skipped (the hall shows without it);
- * only when nothing at all loads is an error thrown.
+ * Load the model files `into` does not have yet. A file that fails is skipped (the hall shows without it) and the
+ * rest are kept.
  */
-export async function loadWorld(
+export async function loadMore(
   T: THREE,
   Loader: typeof GLTFLoaderType,
   files: readonly string[],
   urlOf: (file: string) => string,
-): Promise<Map<string, THREE_NS.Object3D>> {
+  into: Map<string, THREE_NS.Object3D>,
+): Promise<void> {
+  const wanted = [...new Set(files)].filter((f) => !into.has(f))
   const loader = new Loader()
-  const settled = await Promise.allSettled(files.map((f) => loader.loadAsync(urlOf(f))))
-  const out = new Map<string, THREE_NS.Object3D>()
+  const settled = await Promise.allSettled(wanted.map((f) => loader.loadAsync(urlOf(f))))
   settled.forEach((r, i) => {
     if (r.status !== 'fulfilled') {
-      console.warn(`model ${files[i]} failed to load`, r.reason)
+      console.warn(`model ${wanted[i]} failed to load`, r.reason)
       return
     }
     r.value.scene.traverse((o) => {
@@ -30,8 +31,19 @@ export async function loadWorld(
       const mats = Array.isArray(m.material) ? m.material : [m.material]
       for (const mat of mats) mat.side = T.FrontSide // the models ship double-sided
     })
-    out.set(files[i], r.value.scene)
+    into.set(wanted[i], r.value.scene)
   })
+}
+
+/** Load every model file. Only when nothing at all loads is an error thrown. */
+export async function loadWorld(
+  T: THREE,
+  Loader: typeof GLTFLoaderType,
+  files: readonly string[],
+  urlOf: (file: string) => string,
+): Promise<Map<string, THREE_NS.Object3D>> {
+  const out = new Map<string, THREE_NS.Object3D>()
+  await loadMore(T, Loader, files, urlOf, out)
   if (out.size === 0) throw new Error('no hall model could be loaded')
   return out
 }

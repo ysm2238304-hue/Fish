@@ -1,4 +1,5 @@
 import type * as THREE_NS from 'three'
+import type { GLTFLoader as GLTFLoaderType } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { assetUrl } from '../../data/assets'
 import { SPECIES } from '../../data/species'
 import type { Zone } from '../../data/types'
@@ -24,8 +25,9 @@ import {
   shadowRegion,
   type HotspotAction,
 } from './hall'
-import { disposeWorld, instantiate, loadWorld, waterVolumes } from './hallLoader'
+import { disposeWorld, instantiate, loadMore, loadWorld, waterVolumes } from './hallLoader'
 import { moveToward, type Point2, type Rect } from './layout'
+import { furnitureObstacles, furniturePlacement } from './placement'
 import { groundHeight } from './plaza'
 import { Bubbles, FishSwarm, ZONE_WATER, buildTankWater } from './tankWater'
 import { CHARM_CAP } from '../../data/furniture'
@@ -33,10 +35,10 @@ import { charmOf } from '../../game/furniture'
 import { readyCoinsByZone } from '../../game/hints'
 import { outfitKey, outfitsFor } from '../../data/outfits'
 import {
-  EMOTES, ENTRANCE, RUSH_EXTRA, SHOP_SPOT_INDEX, TIP_SPOT_INDEXES, VISITOR_COUNT, VISITOR_FILES, VISIT_SPOTS, charmLevel, visitSpots, visitorCount,
+  EMOTES, ENTRANCE, RUSH_EXTRA, SHOP_SPOT_INDEX, TIP_SPOT_INDEXES, VISITOR_COUNT, VISITOR_FILES, VISIT_SPOTS, charmLevel, seatSpots, visitSpots, visitorCount,
   createVisitor, rushActive, saleAmount, saleDue, stepVisitor, tipDue, type Visitor, type VisitorControl,
 } from './visitors'
-import { facingAfter, findPath, walkBob } from './walk'
+import { facingAfter, findPath, isFree, walkBob } from './walk'
 
 type THREE = typeof THREE_NS
 
@@ -86,6 +88,14 @@ interface Runtime {
   /** The models that only show while the market is closed (fences) or open (stalls). */
   marketModels: { closed: THREE_NS.Object3D[]; open: THREE_NS.Object3D[] }
   marketOpen: boolean
+  /** What the player placed, by uid: the model standing in the scene and the spot it was built for. */
+  furniture: Map<string, { obj: THREE_NS.Object3D; key: string }>
+  /** The placed furniture last built (and the market state), so nothing is rebuilt while it is unchanged. */
+  furnitureSig: string
+  /** Files being fetched for newly placed furniture, and files that failed (not tried again). */
+  furnitureLoading: boolean
+  furnitureFailed: Set<string>
+  Loader: typeof GLTFLoaderType
   sun: THREE_NS.DirectionalLight
   /** The shadow region last applied, so the shadow box is only rebuilt when it changes. */
   sunAt: { x: number; z: number; half: number }
@@ -260,6 +270,11 @@ export class Shop3DScene implements Scene {
       spots: visitSpots(marketOpen),
       marketModels: { closed: [], open: [] },
       marketOpen,
+      furniture: new Map(),
+      furnitureSig: '',
+      furnitureLoading: false,
+      furnitureFailed: new Set(),
+      Loader: GLTFLoader,
       sun,
       sunAt: { x: NaN, z: NaN, half: 0 },
     }
@@ -349,6 +364,7 @@ export class Shop3DScene implements Scene {
     this.rt = rt
     this.syncKeeperAvatar()
     this.syncFish()
+    this.syncFurniture()
     this.syncLabels()
 
     canvas.addEventListener('pointerdown', this.onDown)
@@ -544,9 +560,65 @@ export class Shop3DScene implements Scene {
     rt.marketOpen = open
     for (const o of rt.marketModels.closed) o.visible = !open
     for (const o of rt.marketModels.open) o.visible = open
-    rt.obstacles = obstacleRects(open)
-    rt.spots = visitSpots(open)
+    this.rebuildNavigation(rt)
     if (open) this.hooks.say('市集開張了！東邊的海岸步道可以逛了')
+  }
+
+  /**
+   * Rebuild what people walk around and where visitors stop (new arrays: the path finder caches by identity), and send
+   * everyone who is walking on a new way if their old one may now cross furniture.
+   */
+  private rebuildNavigation(rt: Runtime): void {
+    const placed = this.game.save.furniture
+    rt.obstacles = [...obstacleRects(rt.marketOpen), ...furnitureObstacles(placed)]
+    rt.spots = [...visitSpots(rt.marketOpen), ...seatSpots(placed).filter((p) => isFree(p, rt.obstacles, HALL_BOUNDS))]
+    const last = this.route[this.route.length - 1]
+    if (last) this.route = findPath(this.pos, last, rt.obstacles, HALL_BOUNDS)
+    for (const v of rt.visitors) {
+      const goal = v.state.route[v.state.route.length - 1]
+      if (goal && v.active) v.state = { ...v.state, route: findPath(v.state.pos, goal, rt.obstacles, HALL_BOUNDS) }
+    }
+  }
+
+  /**
+   * Make the hall show the furniture the player placed: add, move and remove only what changed, then rebuild the
+   * obstacles. Models that have not been fetched yet are loaded first (once); a file that fails is left out.
+   */
+  syncFurniture(): void {
+    const rt = this.rt
+    if (!rt) return
+    const placed = this.game.save.furniture
+    const sig = `${rt.marketOpen}|${placed.map((p) => `${p.uid}:${p.itemId}:${p.x}:${p.z}:${p.rot}:${p.mount ?? ''}`).join(';')}`
+    if (sig === rt.furnitureSig) return
+    const missing = placed.map((p) => furniturePlacement(p).file).filter((f) => !rt.world.has(f) && !rt.furnitureFailed.has(f))
+    if (missing.length > 0) {
+      if (rt.furnitureLoading) return
+      rt.furnitureLoading = true
+      void loadMore(rt.T, rt.Loader, missing, (f) => assetUrl(`models/${f}`), rt.world).then(() => {
+        rt.furnitureLoading = false
+        for (const f of missing) if (!rt.world.has(f)) rt.furnitureFailed.add(f)
+        if (!this.disposed) this.syncFurniture()
+      })
+      return
+    }
+    rt.furnitureSig = sig
+    const keep = new Set(placed.map((p) => p.uid))
+    for (const [uid, entry] of rt.furniture) {
+      const now = placed.find((p) => p.uid === uid)
+      if (keep.has(uid) && now && entry.key === JSON.stringify(now)) continue
+      entry.obj.removeFromParent()
+      rt.furniture.delete(uid)
+    }
+    for (const p of placed) {
+      if (rt.furniture.has(p.uid)) continue
+      const placement = furniturePlacement(p)
+      const src = rt.world.get(placement.file)
+      if (!src) continue
+      const obj = instantiate(src, placement)
+      rt.scene.add(obj)
+      rt.furniture.set(p.uid, { obj, key: JSON.stringify(p) })
+    }
+    this.rebuildNavigation(rt)
   }
 
   /** Put the fish on display into the room of their tank; the swarms rebuild only when the set of fish changes. */
@@ -765,6 +837,7 @@ export class Shop3DScene implements Scene {
       this.syncFish()
       this.syncLabels()
       this.syncMarket()
+      this.syncFurniture()
     }
     this.updateCamera()
     this.updateSun()
