@@ -132,11 +132,14 @@ export const PLACEMENTS: readonly Placement[] = [
   { id: 'crates_market_b', file: 'shop_crates.glb', x: 17.4, z: 5.4, rotY: 0.5, market: 'closed' },
   { id: 'crates_market_c', file: 'shop_crates.glb', x: 16.4, z: 11.2, market: 'closed' },
   { id: 'crates_market_d', file: 'shop_crates.glb', x: 17.6, z: 17, rotY: -0.4, market: 'closed' },
-  // the east market, on the promenade (x 15..19): two carts and a goods table, a shelf, benches by the sea, an anchor and lamps
-  { id: 'market_cart_a', file: 'prop_snack_cart.glb', x: 16.2, z: 7, rotY: -Math.PI / 2, market: 'open', footprint: { w: 1.4, d: 0.8 } },
-  { id: 'market_goods', file: 'shop_goods_table.glb', x: 16.2, z: 10, market: 'open', footprint: { w: 1.0, d: 0.7 } },
+  // the east market, on the promenade (x 15..19): three stalls facing the plaza, a shelf, a signboard, baskets and balloons, benches by the sea, an anchor and lamps
+  { id: 'market_stall_fish', file: 'stall_fish_market.glb', x: 16.4, z: 5, rotY: -Math.PI / 2, market: 'open', footprint: { w: 2.4, d: 1.52 } },
+  { id: 'market_stall_souvenir', file: 'stall_souvenir.glb', x: 16.4, z: 8.5, rotY: -Math.PI / 2, market: 'open', footprint: { w: 2.4, d: 1.52 } },
+  { id: 'market_stall_drinks', file: 'stall_drinks.glb', x: 16.4, z: 16, rotY: -Math.PI / 2, market: 'open', footprint: { w: 2.06, d: 1.31 } },
+  { id: 'market_signboard', file: 'prop_market_signboard.glb', x: 17.5, z: 7, rotY: -Math.PI / 2, market: 'open', footprint: { w: 0.89, d: 0.47 } },
+  { id: 'market_baskets', file: 'prop_fish_baskets.glb', x: 17.6, z: 11.4, rotY: -Math.PI / 2, market: 'open', footprint: { w: 0.94, d: 0.67 } },
+  { id: 'market_balloons', file: 'prop_balloon_bunch.glb', x: 18.5, z: 6, market: 'open', footprint: { w: 0.53, d: 0.45 } },
   { id: 'market_shelf', file: 'shop_shelf.glb', x: 15.8, z: 13, rotY: Math.PI / 2, market: 'open', footprint: { w: 1.27, d: 0.48 } },
-  { id: 'market_cart_b', file: 'prop_snack_cart.glb', x: 16.2, z: 16, rotY: -Math.PI / 2, market: 'open', footprint: { w: 1.4, d: 0.8 } },
   { id: 'market_bench_a', file: 'prop_bench.glb', x: 18.3, z: 4.5, rotY: Math.PI / 2, market: 'open', footprint: { w: 1.4, d: 0.48 } },
   { id: 'market_bench_b', file: 'prop_bench.glb', x: 18.3, z: 14.5, rotY: Math.PI / 2, market: 'open', footprint: { w: 1.4, d: 0.48 } },
   { id: 'market_anchor', file: 'prop_anchor_big.glb', x: 18.4, z: 9, rotY: Math.PI / 2, market: 'open', footprint: { w: 0.94, d: 0.5 } },

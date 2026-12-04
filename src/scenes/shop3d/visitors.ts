@@ -56,10 +56,10 @@ export const VISIT_SPOTS: readonly Point2[] = [
 
 /** Extra places to stop on the east promenade; visitors only go there once the market is open. */
 export const MARKET_SPOTS: readonly Point2[] = [
-  { x: 15.3, z: 7 }, // first cart
-  { x: 15.3, z: 10 }, // goods table
-  { x: 15.3, z: 16 }, // second cart
-  { x: 17.2, z: 4.5 }, // bench by the sea
+  { x: 15.3, z: 5 }, // fish stall
+  { x: 15.3, z: 8.5 }, // souvenir stall
+  { x: 15.3, z: 16 }, // drinks stall
+  { x: 17.7, z: 4.5 }, // bench by the sea
   { x: 17.4, z: 9 }, // anchor
   { x: 17.2, z: 14.5 }, // second bench
 ]

@@ -346,8 +346,7 @@ describe('the east market', () => {
   })
   it('shows stalls and benches inside the market once open', () => {
     expect(open.length).toBeGreaterThanOrEqual(8)
-    expect(open.filter((p) => p.file === 'prop_snack_cart.glb').length).toBeGreaterThanOrEqual(2)
-    expect(open.some((p) => p.file === 'shop_goods_table.glb')).toBe(true)
+    for (const stall of ['stall_fish_market.glb', 'stall_souvenir.glb', 'stall_drinks.glb']) expect(open.some((p) => p.file === stall), stall).toBe(true)
     expect(open.some((p) => p.file === 'prop_bench.glb')).toBe(true)
     for (const p of open) {
       expect(p.x, p.id).toBeGreaterThan(MARKET_AREA.minX)

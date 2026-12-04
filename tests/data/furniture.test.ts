@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { FURNITURE, FURNITURE_CATEGORIES, MAX_FURNITURE, furnitureById } from '../../src/data/furniture'
@@ -45,5 +46,36 @@ describe('tank modules in the catalogue', () => {
       expect(t.footprint).toBeDefined()
     }
     expect(tanks.map((t) => t.price)).toEqual([200, 450, 800, 1200])
+  })
+})
+
+describe('the I–N furniture batch', () => {
+  const manifest = JSON.parse(readFileSync('in_all35_manifest.json', 'utf8')) as { assets: { file: string; size: number[]; min: number[]; max: number[] }[] }
+  const NEW = [
+    'prop_arch_flower', 'prop_birdbath', 'prop_mailbox_fish', 'prop_hedge_2m', 'prop_tulip_pots', 'prop_pond_small', 'prop_hammock_stand',
+    'prop_deck_chair', 'prop_tea_table_set', 'prop_picnic_set', 'prop_stool_round', 'prop_bench_curved',
+    'prop_display_case', 'prop_globe_stand', 'prop_telescope', 'prop_bookcase_tall', 'prop_armchair', 'prop_rug_rect',
+    'prop_ship_wheel_stand', 'prop_whale_statue', 'prop_lighthouse_mini', 'prop_shell_chair', 'prop_coral_sculpture', 'prop_penguin_statue',
+    'prop_market_signboard', 'prop_fish_baskets', 'prop_balloon_bunch',
+    'prop_lighthouse_big', 'prop_sailboat_small', 'prop_buoy_floating', 'prop_rowboat_moored', 'prop_rock_sea_cluster',
+  ]
+  const model = (id: string) => manifest.assets.find((a) => a.file.endsWith(`/${id}.glb`))
+  it('sells every delivered piece (the three market stalls stay part of the market)', () => {
+    for (const id of NEW) expect(furnitureById(id), id).toBeDefined()
+  })
+  it('sizes each floor piece after its model (within 10 cm), and the model stands centred on its origin', () => {
+    for (const id of NEW) {
+      const def = furnitureById(id)!
+      const m = model(id)!
+      expect(m, `${id} in manifest`).toBeDefined()
+      expect(Math.abs((m.min[0] + m.max[0]) / 2), `${id} centred x`).toBeLessThan(0.15)
+      if (def.kind !== 'floor') continue
+      expect(Math.abs(def.footprint!.w - m.size[0]), `${id} width`).toBeLessThan(0.1)
+      expect(Math.abs(def.footprint!.d - m.size[2]), `${id} depth`).toBeLessThan(0.1)
+    }
+  })
+  it('names the seats of the chairs, hammock and picnic set', () => {
+    for (const id of ['prop_bench_curved', 'prop_deck_chair', 'prop_hammock_stand', 'prop_armchair', 'prop_shell_chair', 'prop_picnic_set', 'prop_stool_round'])
+      expect(furnitureById(id)?.seats, id).toBeGreaterThan(0)
   })
 })
