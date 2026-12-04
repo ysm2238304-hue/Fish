@@ -5,6 +5,7 @@ import type { Zone } from '../../data/types'
 import type { Game } from '../../game/game'
 import type { Scene } from '../types'
 import { createBillboard, type Billboard } from './billboard'
+import { CharacterSprite } from './characterSprite'
 import {
   CAM_DIR,
   CAM_FOV,
@@ -41,13 +42,13 @@ export interface Shop3DHooks {
 }
 
 const WALK_SPEED = 2.6 // metres per second
-const KEEPER_HEIGHT = 0.95
-const PENGUIN_HEIGHT = 0.85
+const KEEPER_HEIGHT = { full: 1.15, legacy: 0.95 }
+const PENGUIN_HEIGHT = { full: 1.0, legacy: 0.85 }
 const PENGUIN_AT: Point2 = { x: 11.3, z: -8.4 }
 const BIG_TANK_FISH = 6
 const VISITOR_COUNT = 3
 const VISITOR_SPEED = 1.3
-const VISITOR_HEIGHT = 0.9
+const VISITOR_HEIGHT = { full: 1.1, legacy: 0.9 }
 const DEFAULT_KEEPER = 'keeper_01'
 const TAP_SLOP_PX = 8
 const WARM = 0xfff1e2 // multiplied into the 2D characters so they sit in the room's light
@@ -59,10 +60,12 @@ interface Runtime {
   camera: THREE_NS.PerspectiveCamera
   raycaster: THREE_NS.Raycaster
   keeper: Billboard
+  keeperSprite: CharacterSprite
+  penguinSprite: CharacterSprite
   billboards: Billboard[]
   hitBoxes: THREE_NS.Mesh[]
   swarms: { zone: Zone; swarm: FishSwarm }[]
-  visitors: { state: Visitor; bb: Billboard }[]
+  visitors: { state: Visitor; bb: Billboard; sprite: CharacterSprite }[]
   visitorControl: VisitorControl
   textures: Map<string, THREE_NS.Texture>
   world: Map<string, THREE_NS.Object3D>
@@ -198,11 +201,16 @@ export class Shop3DScene implements Scene {
     scene.add(sun, sun.target)
 
     const textures = new Map<string, THREE_NS.Texture>()
+    const keeper = createBillboard(T, { tint: WARM, shadow: 0.28 })
+    const penguin = createBillboard(T, { tint: WARM, shadow: 0.25 })
+    const load = (f: string, ok: (t: THREE_NS.Texture) => void, err?: () => void) => this.texture(rt, f, ok, err)
     const obstacles = obstacleRects() // one array, so the path finder's grid is built once
     const rt: Runtime = {
       T, renderer, scene, camera,
       raycaster: new T.Raycaster(),
-      keeper: createBillboard(T, { tint: WARM, shadow: 0.28 }),
+      keeper,
+      keeperSprite: new CharacterSprite(keeper, KEEPER_HEIGHT, load),
+      penguinSprite: new CharacterSprite(penguin, PENGUIN_HEIGHT, load),
       billboards: [],
       hitBoxes: [],
       swarms: [],
@@ -260,7 +268,6 @@ export class Shop3DScene implements Scene {
     }
 
     // people
-    const penguin = createBillboard(T, { tint: WARM, shadow: 0.25 })
     penguin.root.position.set(PENGUIN_AT.x, 0, PENGUIN_AT.z)
     rt.billboards.push(penguin)
     scene.add(penguin.root, rt.keeper.root)
@@ -273,10 +280,11 @@ export class Shop3DScene implements Scene {
       bb.root.position.set(start.x, 0, start.z)
       rt.billboards.push(bb)
       scene.add(bb.root)
-      rt.visitors.push({ state: createVisitor(`v${i}`, file, start, Math.random() * 3000), bb })
-      this.texture(rt, file, (t) => bb.setTexture(t, VISITOR_HEIGHT))
+      const sprite = new CharacterSprite(bb, VISITOR_HEIGHT, load)
+      sprite.setKey(file.replace(/\.webp$/, ''))
+      rt.visitors.push({ state: createVisitor(`v${i}`, file, start, Math.random() * 3000), bb, sprite })
     })
-    this.texture(rt, 'helper_penguin.webp', (t) => penguin.setTexture(t, PENGUIN_HEIGHT))
+    rt.penguinSprite.setKey('helper_penguin')
 
     this.rt = rt
     this.syncKeeperAvatar()
@@ -342,12 +350,7 @@ export class Shop3DScene implements Scene {
     const wanted = this.game.save.player.avatar ?? DEFAULT_KEEPER
     if (wanted === this.avatarShown) return
     this.avatarShown = wanted
-    const apply = (t: THREE_NS.Texture) => {
-      if (this.avatarShown === wanted || wanted === DEFAULT_KEEPER) rt.keeper.setTexture(t, KEEPER_HEIGHT)
-    }
-    this.texture(rt, `${wanted}.webp`, apply, () => {
-      if (wanted !== DEFAULT_KEEPER) this.texture(rt, `${DEFAULT_KEEPER}.webp`, apply)
-    })
+    rt.keeperSprite.setKey(wanted, wanted === DEFAULT_KEEPER ? [] : [DEFAULT_KEEPER])
   }
 
   /** Put the fish that live in each tank into its room; the swarms rebuild only when the set of fish changes. */
@@ -516,12 +519,15 @@ export class Shop3DScene implements Scene {
     const bob = moving ? walkBob(this.walked) : { lift: 0, squash: 1 }
     rt.keeper.root.position.set(this.pos.x, 0, this.pos.z)
     rt.keeper.setPose({ lift: bob.lift, squash: bob.squash, facing: this.facing })
+    rt.keeperSprite.update(moving, this.walked)
+    rt.penguinSprite.update(false, 0)
 
     for (const v of rt.visitors) {
       v.state = stepVisitor(v.state, dt, VISITOR_SPEED, rt.visitorControl)
       const bob = v.state.moving ? walkBob(v.state.walked) : { lift: 0, squash: 1 }
       v.bb.root.position.set(v.state.pos.x, 0, v.state.pos.z)
       v.bb.setPose({ lift: bob.lift, squash: bob.squash, facing: v.state.facing })
+      v.sprite.update(v.state.moving, v.state.walked)
     }
     for (const s of rt.swarms) s.swarm.update(this.clock)
     if (now - this.lastSync > 700) {
