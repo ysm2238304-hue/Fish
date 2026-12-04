@@ -126,6 +126,22 @@ export class Shop3DScene implements Scene {
     ])
     if (this.disposed || !this.host) return
 
+    const loader = new GLTFLoader()
+    const load = async (file: string) => {
+      const gltf = await loader.loadAsync(assetUrl(`models/${file}`))
+      gltf.scene.traverse((o) => {
+        const m = o as THREE_NS.Mesh
+        if (!m.isMesh) return
+        m.castShadow = true
+        m.receiveShadow = true
+        const mats = Array.isArray(m.material) ? m.material : [m.material]
+        for (const mat of mats) mat.side = T.FrontSide // the models ship double-sided
+      })
+      return gltf.scene
+    }
+    const [room, counter] = await Promise.all([load('shop_room_diorama.glb'), load('shop_counter.glb')])
+    if (this.disposed || !this.host) return // unmounted while the models loaded: nothing was allocated yet
+
     const renderer = new T.WebGLRenderer({ antialias: true, alpha: true })
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
     renderer.shadowMap.enabled = true
@@ -150,7 +166,7 @@ export class Shop3DScene implements Scene {
     const rt: Runtime = {
       T, renderer, scene, camera,
       raycaster: new T.Raycaster(),
-      keeper: new T.Sprite(),
+      keeper: Object.assign(new T.Sprite(), { visible: false }),
       hitBoxes: [],
       fishLayer: { freshwater: new T.Group(), coral: new T.Group(), deepsea: new T.Group() },
       textures,
@@ -158,21 +174,6 @@ export class Shop3DScene implements Scene {
       roomCenter: new T.Vector3(0, 1.2, 0),
     }
 
-    const loader = new GLTFLoader()
-    const load = async (file: string) => {
-      const gltf = await loader.loadAsync(assetUrl(`models/${file}`))
-      gltf.scene.traverse((o) => {
-        const m = o as THREE_NS.Mesh
-        if (!m.isMesh) return
-        m.castShadow = true
-        m.receiveShadow = true
-        const mats = Array.isArray(m.material) ? m.material : [m.material]
-        for (const mat of mats) mat.side = T.FrontSide // the models ship double-sided
-      })
-      return gltf.scene
-    }
-    const [room, counter] = await Promise.all([load('shop_room_diorama.glb'), load('shop_counter.glb')])
-    if (this.disposed) return
     scene.add(room)
     const box = new T.Box3().setFromObject(room)
     const sphere = box.getBoundingSphere(new T.Sphere())
@@ -272,6 +273,7 @@ export class Shop3DScene implements Scene {
 
   private setSprite(sprite: THREE_NS.Sprite, tex: THREE_NS.Texture, height: number): void {
     const img = tex.image as { width: number; height: number }
+    sprite.visible = true
     sprite.material.map = tex
     sprite.material.transparent = true
     sprite.material.needsUpdate = true
@@ -280,6 +282,7 @@ export class Shop3DScene implements Scene {
 
   private addBillboard(rt: Runtime, file: string, x: number, y: number, z: number, height: number): void {
     const sprite = new rt.T.Sprite(new rt.T.SpriteMaterial({ transparent: true }))
+    sprite.visible = false // until its picture is in, or it would show as a white square
     sprite.center.set(0.5, 0)
     sprite.position.set(x, y, z)
     rt.scene.add(sprite)
@@ -325,6 +328,7 @@ export class Shop3DScene implements Scene {
       }
       byZone[h.action.zone].forEach((file, i) => {
         const sprite = new rt.T.Sprite(new rt.T.SpriteMaterial({ transparent: true, depthWrite: false }))
+        sprite.visible = false
         const baseX = h.pos.x + (i - 1) * 0.28
         const baseY = 0.62 + (i % 2) * 0.14
         sprite.position.set(baseX, baseY, h.pos.z)
