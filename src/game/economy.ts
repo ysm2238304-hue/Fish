@@ -1,0 +1,106 @@
+import { fishPrice, sellPrice } from '../data/economy'
+import { getItem, isDecor, isFood, MAX_DECOR_PER_ZONE } from '../data/items'
+import { SPECIES } from '../data/species'
+import type { Zone } from '../data/types'
+import { createFish, feed } from '../sim/fish'
+import type { SaveData } from '../storage/types'
+
+export type EconomyErrorCode = 'poor' | 'not-for-sale' | 'no-stock' | 'not-found' | 'full' | 'full-stomach'
+
+export class EconomyError extends Error {
+  constructor(readonly code: EconomyErrorCode) {
+    super(code)
+    this.name = 'EconomyError'
+  }
+}
+
+const UNKNOWN_SPECIES_SELL_PRICE = 20
+
+function withCoins(save: SaveData, coins: number): SaveData {
+  return { ...save, player: { ...save.player, coins } }
+}
+
+function withInventory(save: SaveData, id: string, delta: number): SaveData {
+  const inventory = { ...save.inventory }
+  const next = (inventory[id] ?? 0) + delta
+  if (next > 0) inventory[id] = next
+  else delete inventory[id]
+  return { ...save, inventory }
+}
+
+function mapFish(save: SaveData, fishId: string, change: (f: SaveData['fish'][number]) => SaveData['fish'][number]) {
+  if (!save.fish.some((f) => f.id === fishId)) throw new EconomyError('not-found')
+  return { ...save, fish: save.fish.map((f) => (f.id === fishId ? change(f) : f)) }
+}
+
+/** Buy a ready-grown fish. */
+export function buyFish(save: SaveData, speciesId: number, newFishId: string): SaveData {
+  const species = SPECIES.find((s) => s.id === speciesId)
+  if (!species) throw new EconomyError('not-found')
+  const price = fishPrice(species)
+  if (price === null) throw new EconomyError('not-for-sale')
+  if (save.player.coins < price) throw new EconomyError('poor')
+  const bought = withCoins(save, save.player.coins - price)
+  return { ...bought, fish: [...bought.fish, createFish(newFishId, speciesId, 'adult')] }
+}
+
+export function sellFish(save: SaveData, fishId: string): SaveData {
+  const fish = save.fish.find((f) => f.id === fishId)
+  if (!fish) throw new EconomyError('not-found')
+  const species = SPECIES.find((s) => s.id === fish.speciesId)
+  const gain = species ? sellPrice(species) : UNKNOWN_SPECIES_SELL_PRICE
+  return { ...withCoins(save, save.player.coins + gain), fish: save.fish.filter((f) => f.id !== fishId) }
+}
+
+export function buyItem(save: SaveData, itemId: string): SaveData {
+  const item = getItem(itemId)
+  if (!item) throw new EconomyError('not-found')
+  if (save.player.coins < item.price) throw new EconomyError('poor')
+  return withInventory(withCoins(save, save.player.coins - item.price), itemId, 1)
+}
+
+export function feedFish(save: SaveData, fishId: string, foodId: string): SaveData {
+  const food = getItem(foodId)
+  if (!food || !isFood(food)) throw new EconomyError('not-found')
+  const target = save.fish.find((f) => f.id === fishId)
+  if (!target) throw new EconomyError('not-found')
+  if ((save.inventory[foodId] ?? 0) < 1) throw new EconomyError('no-stock')
+  if (target.satiety >= 95) throw new EconomyError('full-stomach')
+  const fed = mapFish(save, fishId, (f) => ({ ...feed(f, food.satiety), intimacy: f.intimacy + 1 }))
+  return withInventory(fed, foodId, -1)
+}
+
+/** Move the whole coins a fish has earned into the purse; the fraction stays in its pool. */
+export function collectCoins(save: SaveData, fishId: string): SaveData {
+  const fish = save.fish.find((f) => f.id === fishId)
+  if (!fish) throw new EconomyError('not-found')
+  const gained = Math.floor(fish.coinPool)
+  const out = mapFish(save, fishId, (f) => ({
+    ...f,
+    coinPool: Math.round((f.coinPool - gained) * 1e6) / 1e6,
+    intimacy: f.intimacy + 1,
+  }))
+  return withCoins(out, save.player.coins + gained)
+}
+
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
+
+export function placeDecor(save: SaveData, itemId: string, zone: Zone, x: number, y: number, uid: string): SaveData {
+  const item = getItem(itemId)
+  if (!item || !isDecor(item) || item.zone !== zone) throw new EconomyError('not-found')
+  if ((save.inventory[itemId] ?? 0) < 1) throw new EconomyError('no-stock')
+  if (save.decor.filter((d) => d.zone === zone).length >= MAX_DECOR_PER_ZONE) throw new EconomyError('full')
+  const placed = { uid, itemId, zone, x: clamp01(x), y: clamp01(y) }
+  return withInventory({ ...save, decor: [...save.decor, placed] }, itemId, -1)
+}
+
+export function removeDecor(save: SaveData, uid: string): SaveData {
+  const target = save.decor.find((d) => d.uid === uid)
+  if (!target) throw new EconomyError('not-found')
+  return withInventory({ ...save, decor: save.decor.filter((d) => d.uid !== uid) }, target.itemId, 1)
+}
+
+export function scrapeTank(save: SaveData, zone: Zone, amount: number): SaveData {
+  const next = Math.max(0, Math.round((save.dirt[zone] - Math.max(0, amount)) * 1e6) / 1e6)
+  return { ...save, dirt: { ...save.dirt, [zone]: next } }
+}

@@ -81,6 +81,14 @@ describe('Game', () => {
     expect(game.save.dirt.coral).toBeCloseTo(100 / 12, 4)
   })
 
+  it('apply swaps in the update result, and keeps the save when the update throws', () => {
+    const game = new Game(sampleSave(), NOW)
+    game.apply((s) => ({ ...s, player: { ...s.player, coins: 5 } }))
+    expect(game.save.player.coins).toBe(5)
+    expect(() => game.apply(() => { throw new Error('boom') })).toThrow('boom')
+    expect(game.save.player.coins).toBe(5)
+  })
+
   it('snapshot copies inventory, decor and dirt too', () => {
     const base = sampleSave()
     const placed = { uid: 'd1', itemId: 'decor_fw_marimo', zone: 'freshwater' as const, x: 0.5, y: 0.9 }

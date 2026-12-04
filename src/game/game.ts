@@ -29,6 +29,11 @@ export class Game {
     this.lastTickAt = now
   }
 
+  /** Replace the save with the result of a pure update. If the update throws, nothing changes. */
+  apply(update: (save: SaveData) => SaveData): void {
+    this.current = update(this.current)
+  }
+
   /** Swap in a different save (for example an imported one) and restart the clock from now. */
   replace(save: SaveData, now: number): void {
     this.current = save
