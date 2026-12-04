@@ -1,0 +1,1285 @@
+{
+  "project": "Aquarium I-N Furniture Shop & Coastal Market Expansion Pack (35 Models)",
+  "total_assets": 35,
+  "total_triangles": 30804,
+  "batches": [
+    "M_market_6",
+    "I_ocean_6",
+    "J_seating_6",
+    "K_garden_6",
+    "L_indoor_6",
+    "N_seascape_5"
+  ],
+  "assets": [
+    {
+      "file": "public/assets/models/stall_fish_market.glb",
+      "vertices": 2928,
+      "triangles": 1128,
+      "min": [
+        -1.2,
+        0.0,
+        -0.761
+      ],
+      "max": [
+        1.2,
+        2.405,
+        0.761
+      ],
+      "size": [
+        2.4,
+        2.405,
+        1.522
+      ],
+      "bytes": 95992,
+      "materials": [
+        "wood_dark",
+        "wood",
+        "wood_light",
+        "navy",
+        "wall_white",
+        "light_aqua",
+        "coral_pink",
+        "butter_yellow",
+        "mid_blue",
+        "rock_gray",
+        "teal_trim"
+      ],
+      "nodes": [
+        "stall_fish_market",
+        "stall_frame",
+        "front_counter",
+        "awning_striped",
+        "ice_tray_and_fish",
+        "hanging_scale"
+      ],
+      "batch": "M"
+    },
+    {
+      "file": "public/assets/models/stall_souvenir.glb",
+      "vertices": 3303,
+      "triangles": 1898,
+      "min": [
+        -1.2,
+        0.0,
+        -0.761
+      ],
+      "max": [
+        1.2,
+        2.405,
+        0.761
+      ],
+      "size": [
+        2.4,
+        2.405,
+        1.522
+      ],
+      "bytes": 115416,
+      "materials": [
+        "wood_dark",
+        "wood",
+        "wood_light",
+        "coral_pink",
+        "wall_white",
+        "peach",
+        "pale_pink",
+        "light_aqua",
+        "sand",
+        "navy",
+        "mid_blue"
+      ],
+      "nodes": [
+        "stall_souvenir",
+        "stall_frame",
+        "front_counter",
+        "awning_striped",
+        "back_shelves",
+        "souvenirs"
+      ],
+      "batch": "M"
+    },
+    {
+      "file": "public/assets/models/stall_drinks.glb",
+      "vertices": 3321,
+      "triangles": 1470,
+      "min": [
+        -1.0,
+        0.0,
+        -0.654
+      ],
+      "max": [
+        1.06,
+        2.305,
+        0.654
+      ],
+      "size": [
+        2.06,
+        2.305,
+        1.308
+      ],
+      "bytes": 111216,
+      "materials": [
+        "wood_dark",
+        "wood",
+        "wood_light",
+        "mint",
+        "wall_white",
+        "peach",
+        "rock_gray",
+        "light_aqua",
+        "teal_trim",
+        "navy",
+        "coral_pink"
+      ],
+      "nodes": [
+        "stall_drinks",
+        "stall_frame",
+        "front_counter",
+        "awning_striped",
+        "drink_jars_and_cups",
+        "menu_board"
+      ],
+      "batch": "M"
+    },
+    {
+      "file": "public/assets/models/prop_market_signboard.glb",
+      "vertices": 576,
+      "triangles": 288,
+      "min": [
+        -0.445,
+        0.003,
+        -0.233
+      ],
+      "max": [
+        0.445,
+        1.477,
+        0.233
+      ],
+      "size": [
+        0.89,
+        1.474,
+        0.465
+      ],
+      "bytes": 21612,
+      "materials": [
+        "wood",
+        "navy",
+        "light_aqua",
+        "peach",
+        "pale_pink"
+      ],
+      "nodes": [
+        "prop_market_signboard",
+        "a_frame_wood",
+        "board_icons"
+      ],
+      "batch": "M"
+    },
+    {
+      "file": "public/assets/models/prop_fish_baskets.glb",
+      "vertices": 1641,
+      "triangles": 886,
+      "min": [
+        -0.469,
+        0.0,
+        -0.318
+      ],
+      "max": [
+        0.468,
+        0.529,
+        0.348
+      ],
+      "size": [
+        0.937,
+        0.529,
+        0.666
+      ],
+      "bytes": 59072,
+      "materials": [
+        "wood",
+        "wood_light",
+        "wood_dark",
+        "light_aqua",
+        "coral_pink",
+        "mid_blue",
+        "peach",
+        "pale_pink",
+        "wall_white",
+        "leaf_dark",
+        "leaf_green"
+      ],
+      "nodes": [
+        "prop_fish_baskets",
+        "woven_baskets",
+        "basket_contents"
+      ],
+      "batch": "M"
+    },
+    {
+      "file": "public/assets/models/prop_balloon_bunch.glb",
+      "vertices": 906,
+      "triangles": 804,
+      "min": [
+        -0.261,
+        0.0,
+        -0.246
+      ],
+      "max": [
+        0.268,
+        1.811,
+        0.206
+      ],
+      "size": [
+        0.529,
+        1.811,
+        0.453
+      ],
+      "bytes": 37984,
+      "materials": [
+        "rock_gray",
+        "coral_pink",
+        "wall_white",
+        "light_aqua",
+        "butter_yellow",
+        "mint",
+        "peach"
+      ],
+      "nodes": [
+        "prop_balloon_bunch",
+        "stone_weight",
+        "balloon_strings",
+        "balloons"
+      ],
+      "batch": "M"
+    },
+    {
+      "file": "public/assets/models/prop_ship_wheel_stand.glb",
+      "vertices": 1465,
+      "triangles": 1158,
+      "min": [
+        -0.46,
+        0.0,
+        -0.244
+      ],
+      "max": [
+        0.46,
+        1.32,
+        0.244
+      ],
+      "size": [
+        0.92,
+        1.32,
+        0.487
+      ],
+      "bytes": 54840,
+      "materials": [
+        "rock_gray",
+        "rock_warm",
+        "wood_dark",
+        "navy",
+        "wood_light",
+        "wood"
+      ],
+      "nodes": [
+        "prop_ship_wheel_stand",
+        "stone_base",
+        "post_and_rope",
+        "ship_wheel"
+      ],
+      "batch": "I"
+    },
+    {
+      "file": "public/assets/models/prop_whale_statue.glb",
+      "vertices": 1528,
+      "triangles": 1552,
+      "min": [
+        -0.885,
+        0.0,
+        -0.452
+      ],
+      "max": [
+        0.742,
+        1.173,
+        0.452
+      ],
+      "size": [
+        1.628,
+        1.173,
+        0.904
+      ],
+      "bytes": 61212,
+      "materials": [
+        "rock_gray",
+        "rock_warm",
+        "light_aqua",
+        "mid_blue",
+        "tile_beige",
+        "eye_black",
+        "pale_pink"
+      ],
+      "nodes": [
+        "prop_whale_statue",
+        "stone_base",
+        "whale_sculpture"
+      ],
+      "batch": "I"
+    },
+    {
+      "file": "public/assets/models/prop_lighthouse_mini.glb",
+      "vertices": 1940,
+      "triangles": 1060,
+      "min": [
+        -0.45,
+        -0.003,
+        -0.439
+      ],
+      "max": [
+        0.45,
+        2.605,
+        0.439
+      ],
+      "size": [
+        0.9,
+        2.608,
+        0.877
+      ],
+      "bytes": 68020,
+      "materials": [
+        "rock_gray",
+        "rock_warm",
+        "wall_white",
+        "navy",
+        "wood_dark",
+        "wood",
+        "light_aqua",
+        "butter_yellow",
+        "teal_trim"
+      ],
+      "nodes": [
+        "prop_lighthouse_mini",
+        "rock_base",
+        "tower_striped",
+        "lamp_room_and_roof"
+      ],
+      "batch": "I"
+    },
+    {
+      "file": "public/assets/models/prop_shell_chair.glb",
+      "vertices": 1313,
+      "triangles": 1290,
+      "min": [
+        -0.526,
+        0.0,
+        -0.426
+      ],
+      "max": [
+        0.526,
+        1.108,
+        0.446
+      ],
+      "size": [
+        1.052,
+        1.108,
+        0.872
+      ],
+      "bytes": 50556,
+      "materials": [
+        "wood_light",
+        "pale_pink",
+        "peach",
+        "wall_white"
+      ],
+      "nodes": [
+        "prop_shell_chair",
+        "shell_frame",
+        "cushion_and_pearls"
+      ],
+      "batch": "I"
+    },
+    {
+      "file": "public/assets/models/prop_coral_sculpture.glb",
+      "vertices": 1124,
+      "triangles": 976,
+      "min": [
+        -0.522,
+        -0.013,
+        -0.409
+      ],
+      "max": [
+        0.532,
+        1.504,
+        0.409
+      ],
+      "size": [
+        1.054,
+        1.516,
+        0.819
+      ],
+      "bytes": 42264,
+      "materials": [
+        "rock_warm",
+        "rock_gray",
+        "coral_pink",
+        "pale_pink"
+      ],
+      "nodes": [
+        "prop_coral_sculpture",
+        "rock_base",
+        "coral_branches"
+      ],
+      "batch": "I"
+    },
+    {
+      "file": "public/assets/models/prop_penguin_statue.glb",
+      "vertices": 1151,
+      "triangles": 1330,
+      "min": [
+        -0.351,
+        0.0,
+        -0.328
+      ],
+      "max": [
+        0.351,
+        0.992,
+        0.3
+      ],
+      "size": [
+        0.702,
+        0.992,
+        0.628
+      ],
+      "bytes": 49500,
+      "materials": [
+        "rock_gray",
+        "rock_warm",
+        "peach",
+        "navy",
+        "wall_white",
+        "eye_black",
+        "pale_pink"
+      ],
+      "nodes": [
+        "prop_penguin_statue",
+        "stone_plinth",
+        "penguin_mascot"
+      ],
+      "batch": "I"
+    },
+    {
+      "file": "public/assets/models/prop_deck_chair.glb",
+      "vertices": 936,
+      "triangles": 360,
+      "min": [
+        -0.357,
+        0.005,
+        -0.586
+      ],
+      "max": [
+        0.357,
+        0.916,
+        0.566
+      ],
+      "size": [
+        0.715,
+        0.911,
+        1.152
+      ],
+      "bytes": 31120,
+      "materials": [
+        "wood",
+        "wood_dark",
+        "wood_light",
+        "navy",
+        "wall_white"
+      ],
+      "nodes": [
+        "prop_deck_chair",
+        "frame_wood",
+        "canvas_striped"
+      ],
+      "batch": "J"
+    },
+    {
+      "file": "public/assets/models/prop_hammock_stand.glb",
+      "vertices": 2068,
+      "triangles": 868,
+      "min": [
+        -1.325,
+        0.0,
+        -0.4
+      ],
+      "max": [
+        1.325,
+        1.318,
+        0.4
+      ],
+      "size": [
+        2.649,
+        1.318,
+        0.8
+      ],
+      "bytes": 67328,
+      "materials": [
+        "wood_dark",
+        "wood",
+        "wood_light",
+        "rock_gray",
+        "sand",
+        "coral_pink",
+        "tile_beige",
+        "wall_white"
+      ],
+      "nodes": [
+        "prop_hammock_stand",
+        "frame_wood",
+        "hammock_striped"
+      ],
+      "batch": "J"
+    },
+    {
+      "file": "public/assets/models/prop_stool_round.glb",
+      "vertices": 602,
+      "triangles": 356,
+      "min": [
+        -0.195,
+        -0.007,
+        -0.192
+      ],
+      "max": [
+        0.195,
+        0.45,
+        0.192
+      ],
+      "size": [
+        0.39,
+        0.457,
+        0.384
+      ],
+      "bytes": 22280,
+      "materials": [
+        "wood",
+        "wood_dark",
+        "wood_light",
+        "mint"
+      ],
+      "nodes": [
+        "prop_stool_round",
+        "legs_wood",
+        "cushion_mint"
+      ],
+      "batch": "J"
+    },
+    {
+      "file": "public/assets/models/prop_picnic_set.glb",
+      "vertices": 1814,
+      "triangles": 688,
+      "min": [
+        -0.898,
+        0.0,
+        -0.698
+      ],
+      "max": [
+        0.898,
+        0.346,
+        0.698
+      ],
+      "size": [
+        1.796,
+        0.346,
+        1.396
+      ],
+      "bytes": 60632,
+      "materials": [
+        "pale_pink",
+        "tile_beige",
+        "wood",
+        "wood_light",
+        "wood_dark",
+        "wall_white",
+        "leaf_green",
+        "coral_pink",
+        "light_aqua",
+        "mint"
+      ],
+      "nodes": [
+        "prop_picnic_set",
+        "picnic_blanket",
+        "picnic_items"
+      ],
+      "batch": "J"
+    },
+    {
+      "file": "public/assets/models/prop_tea_table_set.glb",
+      "vertices": 1770,
+      "triangles": 1036,
+      "min": [
+        -0.49,
+        0.0,
+        -0.49
+      ],
+      "max": [
+        0.49,
+        0.827,
+        0.49
+      ],
+      "size": [
+        0.98,
+        0.827,
+        0.98
+      ],
+      "bytes": 63048,
+      "materials": [
+        "wood",
+        "wood_light",
+        "wood_dark",
+        "pale_pink",
+        "mint",
+        "light_aqua",
+        "wall_white",
+        "coral_pink",
+        "butter_yellow"
+      ],
+      "nodes": [
+        "prop_tea_table_set",
+        "tea_table",
+        "tucked_stools",
+        "tea_service"
+      ],
+      "batch": "J"
+    },
+    {
+      "file": "public/assets/models/prop_bench_curved.glb",
+      "vertices": 1332,
+      "triangles": 444,
+      "min": [
+        -1.147,
+        -0.001,
+        -0.313
+      ],
+      "max": [
+        1.147,
+        0.854,
+        0.428
+      ],
+      "size": [
+        2.294,
+        0.854,
+        0.741
+      ],
+      "bytes": 40940,
+      "materials": [
+        "wood_dark",
+        "wood_light",
+        "wood",
+        "navy"
+      ],
+      "nodes": [
+        "prop_bench_curved",
+        "legs_wood_dark",
+        "seat_wood",
+        "back_navy"
+      ],
+      "batch": "J"
+    },
+    {
+      "file": "public/assets/models/prop_arch_flower.glb",
+      "vertices": 1972,
+      "triangles": 1380,
+      "min": [
+        -1.06,
+        0.0,
+        -0.394
+      ],
+      "max": [
+        1.05,
+        2.53,
+        0.414
+      ],
+      "size": [
+        2.11,
+        2.53,
+        0.807
+      ],
+      "bytes": 69796,
+      "materials": [
+        "wood_dark",
+        "wood_light",
+        "wood",
+        "leaf_green",
+        "leaf_dark",
+        "pale_pink",
+        "butter_yellow"
+      ],
+      "nodes": [
+        "prop_arch_flower",
+        "arch_wood",
+        "vines_and_flowers"
+      ],
+      "batch": "K"
+    },
+    {
+      "file": "public/assets/models/prop_birdbath.glb",
+      "vertices": 1174,
+      "triangles": 700,
+      "min": [
+        -0.4,
+        0.0,
+        -0.394
+      ],
+      "max": [
+        0.4,
+        1.021,
+        0.394
+      ],
+      "size": [
+        0.8,
+        1.021,
+        0.788
+      ],
+      "bytes": 41752,
+      "materials": [
+        "rock_gray",
+        "rock_warm",
+        "light_aqua",
+        "tile_beige",
+        "navy",
+        "peach"
+      ],
+      "nodes": [
+        "prop_birdbath",
+        "stone_pedestal",
+        "water_disc",
+        "small_bird"
+      ],
+      "batch": "K"
+    },
+    {
+      "file": "public/assets/models/prop_mailbox_fish.glb",
+      "vertices": 790,
+      "triangles": 488,
+      "min": [
+        -0.17,
+        0.0,
+        -0.295
+      ],
+      "max": [
+        0.177,
+        1.253,
+        0.244
+      ],
+      "size": [
+        0.347,
+        1.253,
+        0.539
+      ],
+      "bytes": 31296,
+      "materials": [
+        "wood_dark",
+        "wood",
+        "wood_light",
+        "mid_blue",
+        "light_aqua",
+        "eye_black",
+        "coral_pink"
+      ],
+      "nodes": [
+        "prop_mailbox_fish",
+        "post_wood",
+        "fish_mailbox"
+      ],
+      "batch": "K"
+    },
+    {
+      "file": "public/assets/models/prop_hedge_2m.glb",
+      "vertices": 729,
+      "triangles": 822,
+      "min": [
+        -1.036,
+        0.0,
+        -0.36
+      ],
+      "max": [
+        1.055,
+        0.998,
+        0.38
+      ],
+      "size": [
+        2.091,
+        0.998,
+        0.74
+      ],
+      "bytes": 30124,
+      "materials": [
+        "leaf_dark",
+        "leaf_green",
+        "pale_pink"
+      ],
+      "nodes": [
+        "prop_hedge_2m",
+        "hedge_foliage",
+        "flower_dots"
+      ],
+      "batch": "K"
+    },
+    {
+      "file": "public/assets/models/prop_tulip_pots.glb",
+      "vertices": 1932,
+      "triangles": 1272,
+      "min": [
+        -0.465,
+        0.0,
+        -0.225
+      ],
+      "max": [
+        0.472,
+        0.64,
+        0.223
+      ],
+      "size": [
+        0.937,
+        0.64,
+        0.448
+      ],
+      "bytes": 67556,
+      "materials": [
+        "peach",
+        "wood_dark",
+        "leaf_dark",
+        "coral_pink",
+        "leaf_green",
+        "butter_yellow",
+        "pale_pink"
+      ],
+      "nodes": [
+        "prop_tulip_pots",
+        "terracotta_pots",
+        "tulips"
+      ],
+      "batch": "K"
+    },
+    {
+      "file": "public/assets/models/prop_pond_small.glb",
+      "vertices": 1387,
+      "triangles": 1242,
+      "min": [
+        -0.97,
+        -0.101,
+        -0.95
+      ],
+      "max": [
+        0.987,
+        0.376,
+        0.95
+      ],
+      "size": [
+        1.957,
+        0.477,
+        1.9
+      ],
+      "bytes": 53404,
+      "materials": [
+        "light_aqua",
+        "rock_warm",
+        "rock_gray",
+        "leaf_green",
+        "pale_pink",
+        "butter_yellow"
+      ],
+      "nodes": [
+        "prop_pond_small",
+        "pond_water",
+        "stone_ring",
+        "lily_pads_and_lotus"
+      ],
+      "batch": "K"
+    },
+    {
+      "file": "public/assets/models/prop_display_case.glb",
+      "vertices": 1198,
+      "triangles": 608,
+      "min": [
+        -0.5,
+        0.0,
+        -0.25
+      ],
+      "max": [
+        0.5,
+        1.202,
+        0.25
+      ],
+      "size": [
+        1.0,
+        1.202,
+        0.5
+      ],
+      "bytes": 45592,
+      "materials": [
+        "wood_dark",
+        "wood",
+        "wood_light",
+        "navy",
+        "peach",
+        "pale_pink",
+        "coral_pink",
+        "wall_white",
+        "light_aqua",
+        "sand",
+        "mint"
+      ],
+      "nodes": [
+        "prop_display_case",
+        "cabinet_wood",
+        "display_curios"
+      ],
+      "batch": "L"
+    },
+    {
+      "file": "public/assets/models/prop_globe_stand.glb",
+      "vertices": 1004,
+      "triangles": 1180,
+      "min": [
+        -0.321,
+        0.0,
+        -0.276
+      ],
+      "max": [
+        0.245,
+        1.021,
+        0.258
+      ],
+      "size": [
+        0.566,
+        1.021,
+        0.534
+      ],
+      "bytes": 43372,
+      "materials": [
+        "wood_dark",
+        "wood",
+        "wood_light",
+        "light_aqua",
+        "mint",
+        "sand"
+      ],
+      "nodes": [
+        "prop_globe_stand",
+        "stand_wood",
+        "pastel_globe"
+      ],
+      "batch": "L"
+    },
+    {
+      "file": "public/assets/models/prop_telescope.glb",
+      "vertices": 878,
+      "triangles": 556,
+      "min": [
+        -0.309,
+        -0.012,
+        -0.348
+      ],
+      "max": [
+        0.309,
+        1.541,
+        0.482
+      ],
+      "size": [
+        0.618,
+        1.553,
+        0.83
+      ],
+      "bytes": 31888,
+      "materials": [
+        "wood",
+        "wood_dark",
+        "butter_yellow",
+        "navy"
+      ],
+      "nodes": [
+        "prop_telescope",
+        "tripod_wood",
+        "scope_navy"
+      ],
+      "batch": "L"
+    },
+    {
+      "file": "public/assets/models/prop_bookcase_tall.glb",
+      "vertices": 2180,
+      "triangles": 876,
+      "min": [
+        -0.61,
+        0.0,
+        -0.21
+      ],
+      "max": [
+        0.61,
+        2.0,
+        0.21
+      ],
+      "size": [
+        1.22,
+        2.0,
+        0.42
+      ],
+      "bytes": 75388,
+      "materials": [
+        "wood_dark",
+        "wood",
+        "wood_light",
+        "navy",
+        "coral_pink",
+        "light_aqua",
+        "butter_yellow",
+        "mint",
+        "mid_blue",
+        "peach",
+        "tile_beige",
+        "leaf_dark",
+        "leaf_green",
+        "wall_white"
+      ],
+      "nodes": [
+        "prop_bookcase_tall",
+        "bookcase_wood",
+        "books_and_curios"
+      ],
+      "batch": "L"
+    },
+    {
+      "file": "public/assets/models/prop_armchair.glb",
+      "vertices": 1370,
+      "triangles": 624,
+      "min": [
+        -0.41,
+        0.0,
+        -0.37
+      ],
+      "max": [
+        0.41,
+        0.9,
+        0.39
+      ],
+      "size": [
+        0.82,
+        0.9,
+        0.76
+      ],
+      "bytes": 43172,
+      "materials": [
+        "wood_dark",
+        "light_aqua",
+        "peach"
+      ],
+      "nodes": [
+        "prop_armchair",
+        "legs_wood",
+        "chair_body",
+        "cushion_peach"
+      ],
+      "batch": "L"
+    },
+    {
+      "file": "public/assets/models/prop_rug_rect.glb",
+      "vertices": 900,
+      "triangles": 300,
+      "min": [
+        -1.0,
+        0.0,
+        -0.7
+      ],
+      "max": [
+        1.0,
+        0.026,
+        0.7
+      ],
+      "size": [
+        2.0,
+        0.026,
+        1.4
+      ],
+      "bytes": 28692,
+      "materials": [
+        "tile_beige",
+        "light_aqua",
+        "mid_blue",
+        "tile_beige_alt"
+      ],
+      "nodes": [
+        "prop_rug_rect",
+        "rug_woven",
+        "rug_fringe"
+      ],
+      "batch": "L"
+    },
+    {
+      "file": "public/assets/models/prop_lighthouse_big.glb",
+      "vertices": 2588,
+      "triangles": 1452,
+      "min": [
+        -1.0,
+        -0.03,
+        -1.0
+      ],
+      "max": [
+        1.0,
+        6.018,
+        1.0
+      ],
+      "size": [
+        2.0,
+        6.048,
+        2.0
+      ],
+      "bytes": 88220,
+      "materials": [
+        "rock_gray",
+        "rock_warm",
+        "wall_white",
+        "navy",
+        "wood_dark",
+        "wood",
+        "light_aqua",
+        "butter_yellow",
+        "teal_trim"
+      ],
+      "nodes": [
+        "prop_lighthouse_big",
+        "rock_base",
+        "tower_striped",
+        "lamp_room_and_roof"
+      ],
+      "batch": "N"
+    },
+    {
+      "file": "public/assets/models/prop_sailboat_small.glb",
+      "vertices": 492,
+      "triangles": 188,
+      "min": [
+        -0.76,
+        -0.1,
+        -1.32
+      ],
+      "max": [
+        0.76,
+        3.18,
+        1.38
+      ],
+      "size": [
+        1.52,
+        3.28,
+        2.7
+      ],
+      "bytes": 20536,
+      "materials": [
+        "navy",
+        "tile_beige",
+        "wood",
+        "wood_light",
+        "wood_dark",
+        "wall_white",
+        "coral_pink"
+      ],
+      "nodes": [
+        "prop_sailboat_small",
+        "sailboat_hull",
+        "mast_and_sails"
+      ],
+      "batch": "N"
+    },
+    {
+      "file": "public/assets/models/prop_buoy_floating.glb",
+      "vertices": 838,
+      "triangles": 484,
+      "min": [
+        -0.3,
+        0.0,
+        -0.3
+      ],
+      "max": [
+        0.3,
+        1.005,
+        0.3
+      ],
+      "size": [
+        0.6,
+        1.005,
+        0.6
+      ],
+      "bytes": 29864,
+      "materials": [
+        "coral_pink",
+        "wall_white",
+        "butter_yellow"
+      ],
+      "nodes": [
+        "prop_buoy_floating",
+        "buoy_body",
+        "top_beacon"
+      ],
+      "batch": "N"
+    },
+    {
+      "file": "public/assets/models/prop_rowboat_moored.glb",
+      "vertices": 638,
+      "triangles": 376,
+      "min": [
+        -0.5,
+        0.0,
+        -1.29
+      ],
+      "max": [
+        0.5,
+        0.48,
+        1.28
+      ],
+      "size": [
+        1.0,
+        0.48,
+        2.57
+      ],
+      "bytes": 24460,
+      "materials": [
+        "wood",
+        "wood_light",
+        "navy",
+        "sand"
+      ],
+      "nodes": [
+        "prop_rowboat_moored",
+        "rowboat_hull",
+        "oars_and_rope"
+      ],
+      "batch": "N"
+    },
+    {
+      "file": "public/assets/models/prop_rock_sea_cluster.glb",
+      "vertices": 790,
+      "triangles": 664,
+      "min": [
+        -0.954,
+        -0.087,
+        -0.862
+      ],
+      "max": [
+        1.02,
+        1.207,
+        0.88
+      ],
+      "size": [
+        1.974,
+        1.294,
+        1.742
+      ],
+      "bytes": 29720,
+      "materials": [
+        "rock_gray",
+        "rock_warm",
+        "pale_pink"
+      ],
+      "nodes": [
+        "prop_rock_sea_cluster",
+        "sea_rocks",
+        "starfish_pink"
+      ],
+      "batch": "N"
+    }
+  ]
+}
