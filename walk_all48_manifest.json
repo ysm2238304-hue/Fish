@@ -1,0 +1,451 @@
+{
+  "pack": "aquarium_walk_all48_master",
+  "total_frames": 48,
+  "characters_count": 24,
+  "anchor": [
+    0.5,
+    0.95
+  ],
+  "facing": "right_3_4",
+  "batches": [
+    "W1",
+    "W2",
+    "W3",
+    "W4",
+    "W5"
+  ],
+  "assets": [
+    {
+      "id": "keeper_01_walk_1",
+      "file": "public/assets/characters/keeper_01_walk_1.webp",
+      "width": 512,
+      "height": 512,
+      "baseline_y": 486,
+      "facing": "right",
+      "bytes": 23688
+    },
+    {
+      "id": "keeper_01_walk_2",
+      "file": "public/assets/characters/keeper_01_walk_2.webp",
+      "width": 512,
+      "height": 512,
+      "baseline_y": 480,
+      "facing": "right",
+      "bytes": 24134
+    },
+    {
+      "id": "keeper_02_walk_1",
+      "file": "public/assets/characters/keeper_02_walk_1.webp",
+      "width": 512,
+      "height": 512,
+      "baseline_y": 486,
+      "facing": "right",
+      "bytes": 27934
+    },
+    {
+      "id": "keeper_02_walk_2",
+      "file": "public/assets/characters/keeper_02_walk_2.webp",
+      "width": 512,
+      "height": 512,
+      "baseline_y": 480,
+      "facing": "right",
+      "bytes": 28786
+    },
+    {
+      "id": "keeper_03_walk_1",
+      "file": "public/assets/characters/keeper_03_walk_1.webp",
+      "width": 512,
+      "height": 512,
+      "baseline_y": 486,
+      "facing": "right",
+      "bytes": 27834
+    },
+    {
+      "id": "keeper_03_walk_2",
+      "file": "public/assets/characters/keeper_03_walk_2.webp",
+      "width": 512,
+      "height": 512,
+      "baseline_y": 480,
+      "facing": "right",
+      "bytes": 29042
+    },
+    {
+      "id": "keeper_04_walk_1",
+      "file": "public/assets/characters/keeper_04_walk_1.webp",
+      "width": 512,
+      "height": 512,
+      "baseline_y": 486,
+      "facing": "right",
+      "bytes": 36158
+    },
+    {
+      "id": "keeper_04_walk_2",
+      "file": "public/assets/characters/keeper_04_walk_2.webp",
+      "width": 512,
+      "height": 512,
+      "baseline_y": 480,
+      "facing": "right",
+      "bytes": 36018
+    },
+    {
+      "id": "keeper_05_walk_1",
+      "file": "public/assets/characters/keeper_05_walk_1.webp",
+      "width": 512,
+      "height": 512,
+      "baseline_y": 486,
+      "facing": "right",
+      "bytes": 25684
+    },
+    {
+      "id": "keeper_05_walk_2",
+      "file": "public/assets/characters/keeper_05_walk_2.webp",
+      "width": 512,
+      "height": 512,
+      "baseline_y": 480,
+      "facing": "right",
+      "bytes": 25894
+    },
+    {
+      "id": "keeper_06_walk_1",
+      "file": "public/assets/characters/keeper_06_walk_1.webp",
+      "width": 512,
+      "height": 512,
+      "baseline_y": 486,
+      "facing": "right",
+      "bytes": 26722
+    },
+    {
+      "id": "keeper_06_walk_2",
+      "file": "public/assets/characters/keeper_06_walk_2.webp",
+      "width": 512,
+      "height": 512,
+      "baseline_y": 480,
+      "facing": "right",
+      "bytes": 27784
+    },
+    {
+      "id": "keeper_07_walk_1",
+      "file": "public/assets/characters/keeper_07_walk_1.webp",
+      "width": 512,
+      "height": 512,
+      "baseline_y": 486,
+      "facing": "right",
+      "bytes": 34006
+    },
+    {
+      "id": "keeper_07_walk_2",
+      "file": "public/assets/characters/keeper_07_walk_2.webp",
+      "width": 512,
+      "height": 512,
+      "baseline_y": 480,
+      "facing": "right",
+      "bytes": 33922
+    },
+    {
+      "id": "keeper_08_walk_1",
+      "file": "public/assets/characters/keeper_08_walk_1.webp",
+      "width": 512,
+      "height": 512,
+      "baseline_y": 486,
+      "facing": "right",
+      "bytes": 27352
+    },
+    {
+      "id": "keeper_08_walk_2",
+      "file": "public/assets/characters/keeper_08_walk_2.webp",
+      "width": 512,
+      "height": 512,
+      "baseline_y": 480,
+      "facing": "right",
+      "bytes": 27214
+    },
+    {
+      "id": "keeper_01_outfit_diver_walk_1",
+      "file": "public/assets/characters/keeper_01_outfit_diver_walk_1.webp",
+      "width": 1024,
+      "height": 1024,
+      "baseline_y": 973,
+      "facing": "right",
+      "bytes": 69852
+    },
+    {
+      "id": "keeper_01_outfit_diver_walk_2",
+      "file": "public/assets/characters/keeper_01_outfit_diver_walk_2.webp",
+      "width": 1024,
+      "height": 1024,
+      "baseline_y": 961,
+      "facing": "right",
+      "bytes": 75848
+    },
+    {
+      "id": "keeper_01_outfit_festival_walk_1",
+      "file": "public/assets/characters/keeper_01_outfit_festival_walk_1.webp",
+      "width": 1024,
+      "height": 1024,
+      "baseline_y": 973,
+      "facing": "right",
+      "bytes": 73732
+    },
+    {
+      "id": "keeper_01_outfit_festival_walk_2",
+      "file": "public/assets/characters/keeper_01_outfit_festival_walk_2.webp",
+      "width": 1024,
+      "height": 1024,
+      "baseline_y": 961,
+      "facing": "right",
+      "bytes": 74866
+    },
+    {
+      "id": "keeper_01_outfit_pajamas_walk_1",
+      "file": "public/assets/characters/keeper_01_outfit_pajamas_walk_1.webp",
+      "width": 1024,
+      "height": 1024,
+      "baseline_y": 973,
+      "facing": "right",
+      "bytes": 76122
+    },
+    {
+      "id": "keeper_01_outfit_pajamas_walk_2",
+      "file": "public/assets/characters/keeper_01_outfit_pajamas_walk_2.webp",
+      "width": 1024,
+      "height": 1024,
+      "baseline_y": 961,
+      "facing": "right",
+      "bytes": 81500
+    },
+    {
+      "id": "keeper_01_outfit_raincoat_walk_1",
+      "file": "public/assets/characters/keeper_01_outfit_raincoat_walk_1.webp",
+      "width": 1024,
+      "height": 1024,
+      "baseline_y": 973,
+      "facing": "right",
+      "bytes": 82822
+    },
+    {
+      "id": "keeper_01_outfit_raincoat_walk_2",
+      "file": "public/assets/characters/keeper_01_outfit_raincoat_walk_2.webp",
+      "width": 1024,
+      "height": 1024,
+      "baseline_y": 961,
+      "facing": "right",
+      "bytes": 87330
+    },
+    {
+      "id": "keeper_01_outfit_sailor_walk_1",
+      "file": "public/assets/characters/keeper_01_outfit_sailor_walk_1.webp",
+      "width": 1024,
+      "height": 1024,
+      "baseline_y": 973,
+      "facing": "right",
+      "bytes": 66206
+    },
+    {
+      "id": "keeper_01_outfit_sailor_walk_2",
+      "file": "public/assets/characters/keeper_01_outfit_sailor_walk_2.webp",
+      "width": 1024,
+      "height": 1024,
+      "baseline_y": 961,
+      "facing": "right",
+      "bytes": 71028
+    },
+    {
+      "id": "keeper_01_outfit_winter_walk_1",
+      "file": "public/assets/characters/keeper_01_outfit_winter_walk_1.webp",
+      "width": 1024,
+      "height": 1024,
+      "baseline_y": 973,
+      "facing": "right",
+      "bytes": 76394
+    },
+    {
+      "id": "keeper_01_outfit_winter_walk_2",
+      "file": "public/assets/characters/keeper_01_outfit_winter_walk_2.webp",
+      "width": 1024,
+      "height": 1024,
+      "baseline_y": 961,
+      "facing": "right",
+      "bytes": 82960
+    },
+    {
+      "id": "customer_collector_walk_1",
+      "file": "public/assets/characters/customer_collector_walk_1.webp",
+      "width": 512,
+      "height": 512,
+      "baseline_y": 486,
+      "facing": "right",
+      "bytes": 23692
+    },
+    {
+      "id": "customer_collector_walk_2",
+      "file": "public/assets/characters/customer_collector_walk_2.webp",
+      "width": 512,
+      "height": 512,
+      "baseline_y": 480,
+      "facing": "right",
+      "bytes": 26574
+    },
+    {
+      "id": "customer_dessert_walk_1",
+      "file": "public/assets/characters/customer_dessert_walk_1.webp",
+      "width": 512,
+      "height": 512,
+      "baseline_y": 486,
+      "facing": "right",
+      "bytes": 35494
+    },
+    {
+      "id": "customer_dessert_walk_2",
+      "file": "public/assets/characters/customer_dessert_walk_2.webp",
+      "width": 512,
+      "height": 512,
+      "baseline_y": 480,
+      "facing": "right",
+      "bytes": 35510
+    },
+    {
+      "id": "customer_photographer_walk_1",
+      "file": "public/assets/characters/customer_photographer_walk_1.webp",
+      "width": 512,
+      "height": 512,
+      "baseline_y": 486,
+      "facing": "right",
+      "bytes": 25776
+    },
+    {
+      "id": "customer_photographer_walk_2",
+      "file": "public/assets/characters/customer_photographer_walk_2.webp",
+      "width": 512,
+      "height": 512,
+      "baseline_y": 480,
+      "facing": "right",
+      "bytes": 25908
+    },
+    {
+      "id": "customer_professor_walk_1",
+      "file": "public/assets/characters/customer_professor_walk_1.webp",
+      "width": 512,
+      "height": 512,
+      "baseline_y": 486,
+      "facing": "right",
+      "bytes": 25040
+    },
+    {
+      "id": "customer_professor_walk_2",
+      "file": "public/assets/characters/customer_professor_walk_2.webp",
+      "width": 512,
+      "height": 512,
+      "baseline_y": 480,
+      "facing": "right",
+      "bytes": 23864
+    },
+    {
+      "id": "customer_scaper_walk_1",
+      "file": "public/assets/characters/customer_scaper_walk_1.webp",
+      "width": 512,
+      "height": 512,
+      "baseline_y": 486,
+      "facing": "right",
+      "bytes": 25208
+    },
+    {
+      "id": "customer_scaper_walk_2",
+      "file": "public/assets/characters/customer_scaper_walk_2.webp",
+      "width": 512,
+      "height": 512,
+      "baseline_y": 480,
+      "facing": "right",
+      "bytes": 25850
+    },
+    {
+      "id": "visitor_boy_walk_1",
+      "file": "public/assets/characters/visitor_boy_walk_1.webp",
+      "width": 512,
+      "height": 512,
+      "baseline_y": 486,
+      "facing": "right",
+      "bytes": 30070
+    },
+    {
+      "id": "visitor_boy_walk_2",
+      "file": "public/assets/characters/visitor_boy_walk_2.webp",
+      "width": 512,
+      "height": 512,
+      "baseline_y": 480,
+      "facing": "right",
+      "bytes": 32706
+    },
+    {
+      "id": "visitor_grandma_walk_1",
+      "file": "public/assets/characters/visitor_grandma_walk_1.webp",
+      "width": 512,
+      "height": 512,
+      "baseline_y": 486,
+      "facing": "right",
+      "bytes": 29556
+    },
+    {
+      "id": "visitor_grandma_walk_2",
+      "file": "public/assets/characters/visitor_grandma_walk_2.webp",
+      "width": 512,
+      "height": 512,
+      "baseline_y": 480,
+      "facing": "right",
+      "bytes": 27944
+    },
+    {
+      "id": "visitor_schoolgirl_walk_1",
+      "file": "public/assets/characters/visitor_schoolgirl_walk_1.webp",
+      "width": 512,
+      "height": 512,
+      "baseline_y": 486,
+      "facing": "right",
+      "bytes": 37956
+    },
+    {
+      "id": "visitor_schoolgirl_walk_2",
+      "file": "public/assets/characters/visitor_schoolgirl_walk_2.webp",
+      "width": 512,
+      "height": 512,
+      "baseline_y": 480,
+      "facing": "right",
+      "bytes": 37240
+    },
+    {
+      "id": "visitor_tourist_walk_1",
+      "file": "public/assets/characters/visitor_tourist_walk_1.webp",
+      "width": 512,
+      "height": 512,
+      "baseline_y": 486,
+      "facing": "right",
+      "bytes": 31918
+    },
+    {
+      "id": "visitor_tourist_walk_2",
+      "file": "public/assets/characters/visitor_tourist_walk_2.webp",
+      "width": 512,
+      "height": 512,
+      "baseline_y": 480,
+      "facing": "right",
+      "bytes": 29932
+    },
+    {
+      "id": "visitor_worker_walk_1",
+      "file": "public/assets/characters/visitor_worker_walk_1.webp",
+      "width": 1024,
+      "height": 1024,
+      "baseline_y": 973,
+      "facing": "right",
+      "bytes": 75058
+    },
+    {
+      "id": "visitor_worker_walk_2",
+      "file": "public/assets/characters/visitor_worker_walk_2.webp",
+      "width": 1024,
+      "height": 1024,
+      "baseline_y": 961,
+      "facing": "right",
+      "bytes": 78710
+    }
+  ]
+}
