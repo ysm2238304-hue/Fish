@@ -45,8 +45,8 @@ describe('placements', () => {
 
 describe('lobby front wall', () => {
   const low = PLACEMENTS.filter((p) => p.file === 'kit_wall_low_6m.glb')
-  it('leaves two wings of low wall on the lobby front, with the middle 6 m open for the gate', () => {
-    expect(low.map((p) => p.x).sort((a, b) => a - b)).toEqual([-6, 6])
+  it('leaves one wing of low wall east of the gate on the lobby front (the tunnel closes the west side)', () => {
+    expect(low.map((p) => p.x).sort((a, b) => a - b)).toEqual([6])
     for (const p of low) expect(p.z).toBe(3)
   })
   it('stands the west wall at x = -9 from the plaza up to the corner', () => {
@@ -55,12 +55,12 @@ describe('lobby front wall', () => {
     for (const w of walls) expect(w.rotY).toBeCloseTo(Math.PI / 2, 9)
     expect(PLACEMENTS.some((x) => x.id === 'corner_sw2' && x.z === 21)).toBe(true)
   })
-  it('stops the keeper at a wing of the low wall, and still lets the keeper reach the front of the lobby', () => {
+  it('stops the keeper at the low wall, and still lets the keeper reach the front of the lobby', () => {
     const rects = obstacleRects()
-    expect(isFree({ x: -4, z: 2.95 }, rects, HALL_BOUNDS)).toBe(false)
-    expect(isFree({ x: -4, z: 2.4 }, rects, HALL_BOUNDS)).toBe(true)
+    expect(isFree({ x: 8, z: 2.95 }, rects, HALL_BOUNDS)).toBe(false)
+    expect(isFree({ x: 8, z: 2.4 }, rects, HALL_BOUNDS)).toBe(true)
     // the plaza now lies beyond the wall, so the wall is something to walk around, not the edge of the world
-    const path = findPath({ x: -4, z: 0 }, { x: -4, z: 2.4 }, rects, HALL_BOUNDS)
+    const path = findPath({ x: 8, z: 0 }, { x: 8, z: 2.4 }, rects, HALL_BOUNDS)
     expect(path.length).toBeGreaterThan(0)
     expect(path[path.length - 1].z).toBeCloseTo(2.4, 6)
   })
@@ -176,7 +176,7 @@ describe('plaza ground and edges', () => {
   it('drops the old west porthole wall, the SW corner and the wall in front of the gate', () => {
     const ids = PLACEMENTS.map((p) => p.id)
     for (const gone of ['wall_w2', 'corner_sw', 'low_wall_0', 'low_corner_se']) expect(ids, gone).not.toContain(gone)
-    expect(ids).toContain('low_wall_-6')
+    expect(ids).not.toContain('low_wall_-6')
     expect(ids).toContain('low_wall_6')
   })
   it('puts a railing along the south edge with a 6 m gap in the middle', () => {
@@ -201,5 +201,60 @@ describe('plaza ground and edges', () => {
       expect(path.length, `${to.x},${to.z}`).toBeGreaterThan(0)
       expect(path[path.length - 1]).toEqual(to)
     }
+  })
+})
+
+describe('main gate, steps and ocean tunnel', () => {
+  const rects = obstacleRects()
+  const at = (id: string) => PLACEMENTS.find((p) => p.id === id)!
+  it('stands the gate on the lobby front, facing south, between the two wings of low wall', () => {
+    expect(at('gate_main')).toMatchObject({ file: 'gate_aquarium_main.glb', x: 0, z: 3 })
+    expect(at('gate_main').rotY ?? 0).toBe(0)
+    expect(at('gate_booth').file).toBe('gate_ticket_booth.glb')
+    expect(at('steps_welcome').file).toBe('plaza_steps_wide_6m.glb')
+  })
+  it('blocks the two gate pillars but leaves the 3.1 m opening walkable', () => {
+    expect(isFree({ x: 2.3, z: 3 }, rects, HALL_BOUNDS)).toBe(false)
+    expect(isFree({ x: -2.3, z: 3 }, rects, HALL_BOUNDS)).toBe(false)
+    expect(isFree({ x: 0, z: 3 }, rects, HALL_BOUNDS)).toBe(true)
+    expect(isFree({ x: 1.2, z: 3 }, rects, HALL_BOUNDS)).toBe(true)
+  })
+  it('lets the keeper walk straight through the gate, and up the steps, but not through the steps planters', () => {
+    const path = findPath({ x: 0, z: 0 }, { x: 0, z: 9 }, rects, HALL_BOUNDS)
+    expect(path.length).toBeGreaterThan(0)
+    expect(path).toEqual([{ x: 0, z: 9 }]) // a straight line: nothing in the way, the gate is open
+    expect(isFree({ x: 0, z: 4.5 }, rects, HALL_BOUNDS)).toBe(true)
+    expect(isFree({ x: 2.5, z: 4.5 }, rects, HALL_BOUNDS)).toBe(false)
+    expect(isFree({ x: -2.5, z: 4.5 }, rects, HALL_BOUNDS)).toBe(false)
+  })
+  it('blocks the ticket booth', () => {
+    const b = at('gate_booth')
+    expect(isFree({ x: b.x, z: b.z }, rects, HALL_BOUNDS)).toBe(false)
+  })
+  it('puts the tunnel against the west edge facing east, with its back wall face at x = -9', () => {
+    const t = at('hall_tunnel')
+    expect(t.file).toBe('hall_ocean_tunnel.glb')
+    expect(t.rotY).toBeCloseTo(Math.PI / 2, 9)
+    expect(t.z).toBe(3)
+    expect(t.x - 3.17).toBeCloseTo(-9, 1)
+    expect(t.waterZone).toBe('coral')
+    expect(t.zone).toBeUndefined() // no fish yet
+  })
+  it('blocks the tunnel tank and basin but lets the keeper reach the tunnel front', () => {
+    expect(isFree({ x: -7, z: 3 }, rects, HALL_BOUNDS)).toBe(false)
+    expect(isFree({ x: -7, z: 7.5 }, rects, HALL_BOUNDS)).toBe(false)
+    const spot = hotspotById('tunnel')!
+    expect(spot.action.kind).toBe('say')
+    expect(isFree(spot.stand, rects, HALL_BOUNDS)).toBe(true)
+    const path = findPath(START, spot.stand, rects, HALL_BOUNDS)
+    expect(path[path.length - 1]).toEqual(spot.stand)
+  })
+  it('keeps the lobby props out of the tunnel', () => {
+    for (const id of ['sofa_lounge', 'side_table_lounge', 'floor_lamp_lounge', 'fern_w1', 'fern_w2', 'planter_a', 'bench_a']) {
+      const p = at(id)
+      const inTunnel = p.x < -5.0 && p.z > -3 && p.z < 9
+      expect(inTunnel, id).toBe(false)
+    }
+    for (const gone of ['frame_fish', 'frame_set', 'wall_lamp_a', 'wall_lamp_b']) expect(PLACEMENTS.some((p) => p.id === gone), gone).toBe(false)
   })
 })

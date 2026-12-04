@@ -73,7 +73,7 @@ function show(id: SceneId): void {
 /** The keeper did something in the 3D shop. */
 function onShopAction(action: HotspotAction): void {
   if (action.kind === 'shop') showShop.value = true
-  else {
+  else if (action.kind === 'tank') {
     pickZone(action.zone)
     show('tank2d')
   }

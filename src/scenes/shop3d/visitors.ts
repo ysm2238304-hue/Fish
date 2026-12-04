@@ -26,14 +26,14 @@ export const VISIT_SPOTS: readonly Point2[] = [
   { x: 0, z: -4.3 },
   { x: 6, z: -0.9 },
   { x: 3.3, z: -2.4 },
-  { x: -5, z: 0.6 },
+  { x: -3.8, z: 0.6 },
   { x: -1.6, z: 0.6 },
   { x: -3, z: 1.8 },
   { x: 10.4, z: -3.2 },
   { x: 10.4, z: -6.4 },
   { x: 7.9, z: 2.1 }, // snack cart
   { x: 13.4, z: -0.4 }, // photo board
-  { x: 1.6, z: 2.45 }, // whale fountain
+  { x: 1.6, z: 2.1 }, // whale fountain
   { x: 11.2, z: 0.3 }, // café table
   { x: 10.0, z: -6.7 }, // in front of the shop counter: where a visitor pays
 ]
@@ -41,8 +41,8 @@ export const VISIT_SPOTS: readonly Point2[] = [
 /** Index (into VISIT_SPOTS) of the counter. */
 export const SHOP_SPOT_INDEX = VISIT_SPOTS.length - 1
 
-/** Where the extra visitors of a rush walk in from (the west end of the lobby), and walk out to. */
-export const ENTRANCE: Point2 = { x: -7.6, z: 1.8 }
+/** Where the extra visitors of a rush walk in from (the street gap in the middle of the plaza's south edge), and walk out to. */
+export const ENTRANCE: Point2 = { x: 0, z: 20.2 }
 
 /** A rush starts when an order is handed in. */
 export const RUSH_MS = 3 * 60_000

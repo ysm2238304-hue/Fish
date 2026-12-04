@@ -25,6 +25,7 @@ import {
 } from './hall'
 import { disposeWorld, instantiate, loadWorld, waterVolumes } from './hallLoader'
 import { moveToward, type Point2, type Rect } from './layout'
+import { groundHeight } from './plaza'
 import { Bubbles, FishSwarm, ZONE_WATER, buildTankWater } from './tankWater'
 import { readyCoinsByZone } from '../../game/hints'
 import { outfitKey, outfitsFor } from '../../data/outfits'
@@ -262,17 +263,20 @@ export class Shop3DScene implements Scene {
       if (!src) continue // this file failed to load: the hall shows without it
       const obj = instantiate(src, p)
       scene.add(obj)
-      if (!p.zone) continue
+      const waterZone = p.zone ?? p.waterZone
+      if (!waterZone) continue
       const volumes = waterVolumes(T, obj).map((v) => v.box)
-      const kind = p.zone === 'deepsea' ? 'cylinder' : 'box'
-      const water = buildTankWater(T, volumes, p.zone, kind)
+      const kind = waterZone === 'deepsea' ? 'cylinder' : 'box'
+      const water = buildTankWater(T, volumes, waterZone, kind)
       scene.add(water)
       // the water throws a soft glow of its own colour into the room
-      const glow = new T.PointLight(ZONE_WATER[p.zone], 2.2, 4.5, 2)
+      const glow = new T.PointLight(ZONE_WATER[waterZone], 2.2, 4.5, 2)
       const mid = volumes.reduce((c, v) => c.add(v.getCenter(new T.Vector3())), new T.Vector3()).divideScalar(Math.max(1, volumes.length))
-      glow.position.set(mid.x, mid.y + 0.4, mid.z + 0.8)
+      const facing = p.rotY ?? 0 // the glow sits 0.8 m in front of the tank
+      glow.position.set(mid.x + Math.sin(facing) * 0.8, mid.y + 0.4, mid.z + Math.cos(facing) * 0.8)
       scene.add(glow)
       rt.bubbles.push(new Bubbles(T, water, volumes))
+      if (!p.zone) continue // water only: no fish live here yet
       const layer = new T.Group()
       scene.add(layer)
       const capacity = kind === 'cylinder' ? volumes.length : BIG_TANK_FISH
@@ -640,7 +644,8 @@ export class Shop3DScene implements Scene {
           moving = false
           const action = this.pending
           this.pending = null
-          if (action) {
+          if (action?.kind === 'say') this.hooks.say(action.text)
+          else if (action) {
             this.hooks.act(action)
             if (this.rt !== rt) return // the action switched scenes and this one was torn down
           }
@@ -648,7 +653,7 @@ export class Shop3DScene implements Scene {
       }
     }
     const bob = moving ? walkBob(this.walked) : { lift: 0, squash: 1 }
-    rt.keeper.root.position.set(this.pos.x, 0, this.pos.z)
+    rt.keeper.root.position.set(this.pos.x, groundHeight(this.pos.x, this.pos.z), this.pos.z)
     rt.keeper.setPose({ lift: bob.lift, squash: bob.squash, facing: this.facing })
     rt.keeperSprite.update(moving, this.walked)
     rt.penguinSprite.update(false, 0)
@@ -671,7 +676,7 @@ export class Shop3DScene implements Scene {
       v.emote.visible = showing && v.emote.material.map !== null
       if (showing) v.emote.position.set(v.state.pos.x, 1.7 + (1 - (v.emoteUntil - this.clock) / 2.5) * 0.25, v.state.pos.z)
       const bob = v.state.moving ? walkBob(v.state.walked) : { lift: 0, squash: 1 }
-      v.bb.root.position.set(v.state.pos.x, 0, v.state.pos.z)
+      v.bb.root.position.set(v.state.pos.x, groundHeight(v.state.pos.x, v.state.pos.z), v.state.pos.z)
       v.bb.setPose({ lift: bob.lift, squash: bob.squash, facing: v.state.facing })
       v.sprite.update(v.state.moving, v.state.walked)
     }

@@ -28,6 +28,8 @@ export interface Placement {
   hide?: string[]
   /** For exhibition rooms: which tank (water colour, fish) this room shows. */
   zone?: Zone
+  /** A model with water in it but no fish yet (the ocean tunnel): the water takes this zone's colour. */
+  waterZone?: Zone
   /** Floor area a solid prop covers before turning, centred at (cx, cz) from the model origin. Omit for things the keeper can walk through. */
   footprint?: { cx?: number; cz?: number; w: number; d: number }
 }
@@ -53,20 +55,26 @@ export const PLACEMENTS: readonly Placement[] = [
   { id: 'wall_w4', file: 'kit_wall_straight.glb', x: -9, z: 18, rotY: Math.PI / 2 },
   { id: 'corner_nw', file: 'kit_wall_corner.glb', x: -9, z: -9 },
   { id: 'corner_sw2', file: 'kit_wall_corner.glb', x: -9, z: 21 },
-  // the low wall along the lobby front: two wings, the gate stands between them
-  ...[-6, 6].map((x) => ({ id: `low_wall_${x}`, file: 'kit_wall_low_6m.glb', x, z: 3, footprint: { w: 6, d: 0.38 } })),
+  // the low wall along the lobby front: one wing east of the gate (west of the gate the ocean tunnel stands, with a walkway between it and the gate pillar)
+  ...[6].map((x) => ({ id: `low_wall_${x}`, file: 'kit_wall_low_6m.glb', x, z: 3, footprint: { w: 6, d: 0.38 } })),
+  // the main gate between the wings, the ticket booth and the welcome steps in front of it
+  { id: 'gate_main', file: 'gate_aquarium_main.glb', x: 0, z: 3 },
+  { id: 'gate_booth', file: 'gate_ticket_booth.glb', x: 5.4, z: 4.7, footprint: { w: 2.0, d: 1.4 } },
+  { id: 'steps_welcome', file: 'plaza_steps_wide_6m.glb', x: 0, z: 4.5 },
+  // the ocean tunnel fills the west edge from z=-3 to 9 (its back wall outer face at x = -9; the front is 3.17 + 0.98 m deep)
+  { id: 'hall_tunnel', file: 'hall_ocean_tunnel.glb', x: -5.83, z: 3, rotY: Math.PI / 2, waterZone: 'coral', footprint: { cz: -1.225, w: 12, d: 3.89 } },
   // the plaza south of the lobby, and the coast column
   ...PLAZA_CELLS.map((c) => ({ id: `plaza_${c.ground}_${c.x}_${c.z}`, file: GROUND_FILES[c.ground], x: c.x, z: c.z, rotY: c.rotY || undefined })),
   // the south edge: a low railing with a 6 m gap in the middle for the street
   ...[-8, -6, -4, 4, 6, 8, 10, 12, 14, 16, 18].map((x) => ({ id: `rail_south_${x}`, file: 'kit_railing_straight.glb', x, z: 20.55 })),
   // things to see and sit on in the lobby
   { id: 'stairs_jelly', file: 'kit_stairs.glb', x: 6, z: -1.84, scaleY: 0.44 / 1.28 },
-  { id: 'bench_a', file: 'prop_bench.glb', x: -5, z: -0.6, rotY: Math.PI, footprint: { w: 1.4, d: 0.48 } },
+  { id: 'bench_a', file: 'prop_bench.glb', x: -3.8, z: -0.6, rotY: Math.PI, footprint: { w: 1.4, d: 0.48 } },
   { id: 'bench_b', file: 'prop_bench.glb', x: -1.6, z: -0.6, rotY: Math.PI, footprint: { w: 1.4, d: 0.48 } },
   { id: 'sign_coral', file: 'prop_info_sign.glb', x: -6, z: -3.5, footprint: { w: 0.5, d: 0.34 } },
   { id: 'sign_forest', file: 'prop_info_sign.glb', x: 0, z: -3.5, footprint: { w: 0.5, d: 0.34 } },
-  { id: 'fern_w1', file: 'prop_fern_tall.glb', x: -8.2, z: 2.2, footprint: { w: 0.6, d: 0.6 } },
-  { id: 'fern_w2', file: 'prop_fern_tall.glb', x: -8.2, z: -2.4, footprint: { w: 0.6, d: 0.6 } },
+  { id: 'fern_w1', file: 'prop_fern_tall.glb', x: -3.9, z: 8.6, footprint: { w: 0.6, d: 0.6 } },
+  { id: 'fern_w2', file: 'prop_fern_tall.glb', x: -3.9, z: -2.4, footprint: { w: 0.6, d: 0.6 } },
   // the open strip in front of the shop and a few more plants in the lobby
   { id: 'annex_fern_a', file: 'prop_fern_tall.glb', x: 13.3, z: -4.3, footprint: { w: 0.6, d: 0.6 } },
   { id: 'annex_fern_b', file: 'prop_fern_tall.glb', x: 13.4, z: 2.0, footprint: { w: 0.6, d: 0.6 } },
@@ -79,14 +87,14 @@ export const PLACEMENTS: readonly Placement[] = [
   // E1/E2: the lobby gets a centrepiece, planters, a snack cart and a lounge corner
   { id: 'rug_lobby', file: 'prop_rug_round.glb', x: 1.6, z: 0.9 },
   { id: 'fountain_whale', file: 'prop_whale_fountain.glb', x: 1.6, z: 0.9, footprint: { w: 1.8, d: 1.8 } },
-  { id: 'planter_a', file: 'prop_planter_long.glb', x: -5.8, z: 2.4, footprint: { w: 2.0, d: 0.55 } },
+  { id: 'planter_a', file: 'prop_planter_long.glb', x: -3.6, z: 2.4, footprint: { w: 2.0, d: 0.55 } },
   { id: 'planter_b', file: 'prop_planter_long.glb', x: 5.2, z: 2.4, footprint: { w: 2.0, d: 0.55 } },
   { id: 'snack_cart', file: 'prop_snack_cart.glb', x: 7.9, z: 1.1, footprint: { w: 1.4, d: 0.8 } },
-  { id: 'sofa_lounge', file: 'prop_sofa_two.glb', x: -8.0, z: 0.5, rotY: Math.PI / 2, footprint: { w: 1.6, d: 0.77 } },
-  { id: 'side_table_lounge', file: 'prop_side_table.glb', x: -8.2, z: 1.6, footprint: { w: 0.5, d: 0.5 } },
-  { id: 'floor_lamp_lounge', file: 'prop_floor_lamp.glb', x: -8.3, z: -0.9, footprint: { w: 0.4, d: 0.4 } },
+  { id: 'sofa_lounge', file: 'prop_sofa_two.glb', x: -3.7, z: 6.5, rotY: -Math.PI / 2, footprint: { w: 1.6, d: 0.77 } },
+  { id: 'side_table_lounge', file: 'prop_side_table.glb', x: -3.7, z: 7.9, footprint: { w: 0.5, d: 0.5 } },
+  { id: 'floor_lamp_lounge', file: 'prop_floor_lamp.glb', x: -3.7, z: 5.2, footprint: { w: 0.4, d: 0.4 } },
   { id: 'floor_lamp_east', file: 'prop_floor_lamp.glb', x: 8.5, z: -0.6, footprint: { w: 0.4, d: 0.4 } },
-  { id: 'bin_lobby', file: 'prop_trash_bin.glb', x: -3.3, z: -0.6, footprint: { w: 0.46, d: 0.46 } },
+  { id: 'bin_lobby', file: 'prop_trash_bin.glb', x: -2.6, z: -0.6, footprint: { w: 0.46, d: 0.46 } },
   { id: 'bin_annex', file: 'prop_trash_bin.glb', x: 10.0, z: 1.9, footprint: { w: 0.46, d: 0.46 } },
   { id: 'signpost', file: 'prop_signpost_arrows.glb', x: 3.9, z: 1.5, footprint: { w: 0.7, d: 0.28 } },
   // F5: a theme beside each room
@@ -97,11 +105,6 @@ export const PLACEMENTS: readonly Placement[] = [
   { id: 'net_stand', file: 'prop_net_stand.glb', x: 2.0, z: -3.6, footprint: { w: 0.7, d: 0.5 } },
   { id: 'step_stool', file: 'prop_step_stool.glb', x: 4.3, z: -3.0, footprint: { w: 0.6, d: 0.44 } },
   { id: 'crystals', file: 'prop_glow_crystals.glb', x: 8.1, z: -2.7, footprint: { w: 0.94, d: 0.88 } },
-  // F1: pictures and lamps on the lobby's west wall (the inner face is at x = -8.85)
-  { id: 'frame_fish', file: 'deco_frame_fish.glb', x: -8.85, y: 1.7, z: -1.9, rotY: Math.PI / 2 },
-  { id: 'frame_set', file: 'deco_frame_small_set.glb', x: -8.85, y: 1.7, z: 1.9, rotY: Math.PI / 2 },
-  { id: 'wall_lamp_a', file: 'deco_wall_lamp.glb', x: -8.85, y: 2.1, z: -0.95, rotY: Math.PI / 2 },
-  { id: 'wall_lamp_b', file: 'deco_wall_lamp.glb', x: -8.85, y: 2.1, z: 0.95, rotY: Math.PI / 2 },
   // the open strip in front of the shop: lawn, a path, a café corner, a photo spot
   { id: 'annex_path', file: 'kit_path_curve.glb', x: 12, z: -2 },
   { id: 'annex_tree', file: 'prop_tree_round.glb', x: 14.3, z: -3.7, footprint: { w: 0.5, d: 0.5 } },
@@ -125,7 +128,15 @@ export const PLACEMENTS: readonly Placement[] = [
 ]
 
 /** Solid things that have no model of their own: the shop room's tall west wall and the sea. */
-const EXTRA_OBSTACLES: readonly Rect[] = [{ minX: 8.9, maxX: 9.2, minZ: -9.2, maxZ: -5.0 }, SEA]
+const EXTRA_OBSTACLES: readonly Rect[] = [
+  { minX: 8.9, maxX: 9.2, minZ: -9.2, maxZ: -5.0 },
+  SEA,
+  // the gate's pillars (the opening between them is 3.1 m wide) and the planters at the ends of the steps
+  { minX: 1.57, maxX: 3.02, minZ: 2.53, maxZ: 3.47 },
+  { minX: -3.02, maxX: -1.57, minZ: 2.53, maxZ: 3.47 },
+  { minX: 2.02, maxX: 3.01, minZ: 3.59, maxZ: 5.41 },
+  { minX: -3.01, maxX: -2.02, minZ: 3.59, maxZ: 5.41 },
+]
 
 /** Every distinct model file the hall needs. */
 export const WORLD_FILES: string[] = [...new Set(PLACEMENTS.map((p) => p.file))]
@@ -151,7 +162,7 @@ export function obstacleRects(): Rect[] {
   return rects
 }
 
-export type HotspotAction = { kind: 'shop' } | { kind: 'tank'; zone: Zone }
+export type HotspotAction = { kind: 'shop' } | { kind: 'tank'; zone: Zone } | { kind: 'say'; text: string }
 
 /** Something in the hall the player can tap. Add an entry here (and handle its action) to add an interaction. */
 export interface Hotspot {
@@ -174,6 +185,14 @@ export const HOTSPOTS: readonly Hotspot[] = [
     stand: { x: 10.2, z: -7.7 },
     hit: { x: 10.2, y: 0.7, z: -8.6, w: 1.7, h: 1.4, d: 0.95 },
     labelAt: { x: 10.2, y: 1.9, z: -8.6 },
+  },
+  {
+    id: 'tunnel',
+    label: '海底隧道',
+    action: { kind: 'say', text: '海底隧道整修中，之後會開放！' },
+    stand: { x: -4.2, z: 3 },
+    hit: { x: -7.0, y: 1.3, z: 3, w: 3.8, h: 2.6, d: 11 },
+    labelAt: { x: -7.0, y: 3.4, z: 3 },
   },
   {
     id: 'tank_coral',
