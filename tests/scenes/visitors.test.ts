@@ -173,3 +173,61 @@ describe('market visit spots', () => {
     for (const q of VISIT_SPOTS) expect(q.x).toBeLessThan(15)
   })
 })
+
+import { CHARM_CAP, type PlacedFurniture } from '../../src/data/furniture'
+import { VISITOR_COUNT, charmLevel, seatSpots, tipCooldownMs, visitorCount } from '../../src/scenes/shop3d/visitors'
+
+describe('charm effects', () => {
+  it('charmLevel caps at CHARM_CAP and never goes below 0', () => {
+    expect(CHARM_CAP).toBe(60)
+    expect(charmLevel(25)).toBe(25)
+    expect(charmLevel(500)).toBe(CHARM_CAP)
+    expect(charmLevel(-3)).toBe(0)
+  })
+  it('visitorCount is 5 at charm 0 and 9 at the cap', () => {
+    expect(VISITOR_COUNT).toBe(5)
+    expect(visitorCount(0)).toBe(5)
+    expect(visitorCount(14)).toBe(5)
+    expect(visitorCount(15)).toBe(6)
+    expect(visitorCount(CHARM_CAP)).toBe(9)
+    expect(visitorCount(10_000)).toBe(9)
+  })
+  it('tipCooldownMs is 180000 at charm 0 and 108000 at the cap and never lower', () => {
+    expect(tipCooldownMs(0)).toBe(TIP_COOLDOWN_MS)
+    expect(tipCooldownMs(CHARM_CAP)).toBe(108_000)
+    expect(tipCooldownMs(9999)).toBe(108_000)
+    expect(tipCooldownMs(30)).toBe(144_000)
+  })
+  it('tipDue follows the charm-shortened cooldown', () => {
+    expect(tipDue(120_000, 0)).toBe(false)
+    expect(tipDue(120_000, 0, CHARM_CAP)).toBe(true)
+  })
+  it('saleAmount adds at most 2 and keeps the old values at charm 0', () => {
+    expect(saleAmount(false)).toBe(2)
+    expect(saleAmount(true)).toBe(4)
+    expect(saleAmount(false, 29)).toBe(2)
+    expect(saleAmount(false, 30)).toBe(3)
+    expect(saleAmount(true, CHARM_CAP)).toBe(6)
+    expect(saleAmount(false, 10_000)).toBe(4)
+  })
+})
+
+describe('seatSpots', () => {
+  const at = (itemId: string, x: number, z: number, rot: 0 | 1 | 2 | 3): PlacedFurniture => ({ uid: `${itemId}${rot}`, itemId, x, z, rot })
+  it('puts one spot in front of each seat of a bench, facing its rotation', () => {
+    const spots = seatSpots([at('prop_bench', 0, 10, 0)])
+    expect(spots).toHaveLength(2)
+    for (const s of spots) expect(s.z).toBeGreaterThan(10.24) // in front (+z), clear of the 0.48 m deep seat
+    expect(spots.map((s) => s.x).sort((a, b) => a - b)).toEqual([-0.35, 0.35])
+    const east = seatSpots([at('prop_bench', 0, 10, 1)])
+    for (const s of east) expect(s.x).toBeGreaterThan(0.24) // a quarter turn faces +x
+    const north = seatSpots([at('prop_bench', 0, 10, 2)])
+    for (const s of north) expect(s.z).toBeLessThan(9.76)
+  })
+  it('gives pieces without seats nothing, and a spot for every seat of a bigger table', () => {
+    expect(seatSpots([at('prop_fountain_small', 0, 10, 0)])).toEqual([])
+    expect(seatSpots([at('prop_picnic_table', 0, 10, 0)])).toHaveLength(4)
+    expect(seatSpots([at('prop_cafe_chair', 0, 10, 0)])).toHaveLength(1)
+    expect(seatSpots([])).toEqual([])
+  })
+})

@@ -1,3 +1,4 @@
+import { CHARM_CAP, furnitureById, type PlacedFurniture } from '../../data/furniture'
 import { moveToward, type Point2 } from './layout'
 import { facingAfter } from './walk'
 
@@ -85,6 +86,23 @@ export function rushActive(orderDoneAt: Record<string, number>, nowMs: number): 
   return last > 0 && nowMs >= last && nowMs < last + RUSH_MS
 }
 
+/** Visitors strolling about when the hall has no charm; each 15 charm brings one more (up to 4 more). */
+export const VISITOR_COUNT = 5
+
+/** The charm that counts: the hall's furniture, capped. */
+export function charmLevel(charm: number): number {
+  return Math.min(CHARM_CAP, Math.max(0, charm))
+}
+
+export function visitorCount(charm: number): number {
+  return VISITOR_COUNT + Math.floor(charmLevel(charm) / 15)
+}
+
+/** Tips come up to 40% faster at full charm (never faster than that). */
+export function tipCooldownMs(charm: number): number {
+  return TIP_COOLDOWN_MS * (1 - (0.4 * charmLevel(charm)) / CHARM_CAP)
+}
+
 /** A visitor at the counter buys something at most this often (2 coins), and more often and for more in a rush. */
 export const SALE_COOLDOWN_MS = 120_000
 export const SALE_COOLDOWN_RUSH_MS = 20_000
@@ -93,8 +111,8 @@ export function saleDue(nowMs: number, lastSaleMs: number, rush: boolean): boole
   return nowMs - lastSaleMs >= (rush ? SALE_COOLDOWN_RUSH_MS : SALE_COOLDOWN_MS)
 }
 
-export function saleAmount(rush: boolean): number {
-  return rush ? 4 : 2
+export function saleAmount(rush: boolean, charm: number = 0): number {
+  return (rush ? 4 : 2) + Math.floor(charmLevel(charm) / 30)
 }
 
 /** Indexes (into VISIT_SPOTS) of the spots in front of a tank: a visitor looking at the fish there may leave a tip. */
@@ -103,8 +121,8 @@ export const TIP_SPOT_INDEXES: readonly number[] = [0, 1, 2, 13, 14, 17, 18]
 export const TIP_COOLDOWN_MS = 180_000
 
 /** Is a tip allowed now, given when the last one was left? */
-export function tipDue(nowMs: number, lastTipMs: number): boolean {
-  return nowMs - lastTipMs >= TIP_COOLDOWN_MS
+export function tipDue(nowMs: number, lastTipMs: number, charm: number = 0): boolean {
+  return nowMs - lastTipMs >= tipCooldownMs(charm)
 }
 
 /** What a visitor may show above their head when they stop to look. */
@@ -150,4 +168,26 @@ export function stepVisitor(v: Visitor, dtMs: number, speed: number, ctl: Visito
   const route = step.arrived ? v.route.slice(1) : v.route
   if (route.length === 0) return { ...v, pos: step.pos, route, walked, facing, moving: false, waitMs: ctl.idle() }
   return { ...v, pos: step.pos, route, walked, facing, moving: dt > 0 }
+}
+
+/** How far in front of a seat a visitor stands, measured from the edge of the piece. */
+const SEAT_STANCE = 0.5
+
+/** Where visitors stop to use the seats of placed furniture: one spot in front of each seat, on the side the piece faces. */
+export function seatSpots(placed: readonly PlacedFurniture[]): Point2[] {
+  const out: Point2[] = []
+  const round = (v: number) => Math.round(v * 1e6) / 1e6
+  for (const p of placed) {
+    const def = furnitureById(p.itemId)
+    if (!def?.seats || !def.footprint) continue
+    const angle = (p.rot * Math.PI) / 2
+    const cos = Math.cos(angle)
+    const sin = Math.sin(angle)
+    const front = def.footprint.d / 2 + SEAT_STANCE
+    for (let i = 0; i < def.seats; i++) {
+      const lx = ((i + 0.5) / def.seats - 0.5) * def.footprint.w
+      out.push({ x: round(p.x + lx * cos + front * sin), z: round(p.z - lx * sin + front * cos) })
+    }
+  }
+  return out
 }

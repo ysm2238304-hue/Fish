@@ -28,10 +28,12 @@ import { disposeWorld, instantiate, loadWorld, waterVolumes } from './hallLoader
 import { moveToward, type Point2, type Rect } from './layout'
 import { groundHeight } from './plaza'
 import { Bubbles, FishSwarm, ZONE_WATER, buildTankWater } from './tankWater'
+import { CHARM_CAP } from '../../data/furniture'
+import { charmOf } from '../../game/furniture'
 import { readyCoinsByZone } from '../../game/hints'
 import { outfitKey, outfitsFor } from '../../data/outfits'
 import {
-  EMOTES, ENTRANCE, RUSH_EXTRA, SHOP_SPOT_INDEX, TIP_SPOT_INDEXES, VISITOR_FILES, VISIT_SPOTS, visitSpots,
+  EMOTES, ENTRANCE, RUSH_EXTRA, SHOP_SPOT_INDEX, TIP_SPOT_INDEXES, VISITOR_COUNT, VISITOR_FILES, VISIT_SPOTS, charmLevel, visitSpots, visitorCount,
   createVisitor, rushActive, saleAmount, saleDue, stepVisitor, tipDue, type Visitor, type VisitorControl,
 } from './visitors'
 import { facingAfter, findPath, walkBob } from './walk'
@@ -53,7 +55,6 @@ const KEEPER_HEIGHT = { full: 1.25, legacy: 0.95 }
 const PENGUIN_HEIGHT = { full: 1.25, legacy: 0.85 }
 const PENGUIN_AT: Point2 = { x: 11.3, z: -8.4 }
 const BIG_TANK_FISH = 6
-const VISITOR_COUNT = 5
 const VISITOR_SPEED = 1.3
 const VISITOR_HEIGHT = { full: 1.25, legacy: 0.9 }
 const DEFAULT_KEEPER = 'keeper_01'
@@ -74,7 +75,7 @@ interface Runtime {
   swarms: { zone: Zone; swarm: FishSwarm }[]
   bubbles: Bubbles[]
   labels: Map<string, { set(text: string): void; text: string }>
-  visitors: { state: Visitor; bb: Billboard; sprite: CharacterSprite; emote: THREE_NS.Sprite; emoteUntil: number; extra: boolean; active: boolean; leaving: boolean }[]
+  visitors: { state: Visitor; bb: Billboard; sprite: CharacterSprite; emote: THREE_NS.Sprite; emoteUntil: number; extra: boolean; charmRank: number; active: boolean; leaving: boolean }[]
   visitorControl: VisitorControl
   textures: Map<string, THREE_NS.Texture>
   world: Map<string, THREE_NS.Object3D>
@@ -321,10 +322,14 @@ export class Shop3DScene implements Scene {
     // visitors strolling about
     // (the extra ones only come in during a rush)
     const shuffled = [...VISITOR_FILES].sort(() => Math.random() - 0.5)
-    const files = Array.from({ length: VISITOR_COUNT + RUSH_EXTRA }, (_, i) => shuffled[i % shuffled.length])
+    // (base visitors always walk; a charming hall draws up to 4 more; an order's rush brings the last 5)
+    const charmMax = visitorCount(CHARM_CAP) - VISITOR_COUNT
+    const files = Array.from({ length: VISITOR_COUNT + charmMax + RUSH_EXTRA }, (_, i) => shuffled[i % shuffled.length])
     files.forEach((file, i) => {
-      const extra = i >= VISITOR_COUNT
-      const start = extra ? ENTRANCE : VISIT_SPOTS[Math.floor(Math.random() * VISIT_SPOTS.length)] // (base spots only: the market may be closed)
+      const extra = i >= VISITOR_COUNT + charmMax
+      const charmRank = i >= VISITOR_COUNT && !extra ? i - VISITOR_COUNT + 1 : 0
+      const wait = extra || charmRank > 0
+      const start = wait ? ENTRANCE : VISIT_SPOTS[Math.floor(Math.random() * VISIT_SPOTS.length)] // (base spots only: the market may be closed)
       const bb = createBillboard(T, { tint: WARM, shadow: 0.25 })
       bb.root.position.set(start.x, 0, start.z)
       rt.billboards.push(bb)
@@ -336,8 +341,8 @@ export class Shop3DScene implements Scene {
       emote.scale.set(0.34, 0.34, 1)
       emote.renderOrder = 11
       scene.add(emote)
-      bb.root.visible = !extra
-      rt.visitors.push({ state: createVisitor(`v${i}`, file, start, extra ? 0 : Math.random() * 3000), bb, sprite, emote, emoteUntil: 0, extra, active: !extra, leaving: false })
+      bb.root.visible = !wait
+      rt.visitors.push({ state: createVisitor(`v${i}`, file, start, wait ? 0 : Math.random() * 3000), bb, sprite, emote, emoteUntil: 0, extra, charmRank, active: !wait, leaving: false })
     })
     rt.penguinSprite.setKey('helper_penguin')
 
@@ -414,6 +419,31 @@ export class Shop3DScene implements Scene {
     if (rush) this.hooks.say('委託完成，遊客結隊入館參觀 🎉')
   }
 
+  /** The more charming the hall, the more visitors stroll in; they walk in at the entrance, and walk out again when the charm drops. */
+  private syncCharm(rt: Runtime): void {
+    const want = visitorCount(this.charm()) - VISITOR_COUNT
+    let k = 0
+    for (const v of rt.visitors) {
+      if (v.charmRank === 0) continue
+      if (v.charmRank <= want && v.active && v.leaving) {
+        v.leaving = false // the charm came back while it was on its way out
+      } else if (v.charmRank <= want && !v.active) {
+        v.active = true
+        v.leaving = false
+        v.state = createVisitor(v.state.id, v.state.file, ENTRANCE, 400 * k++)
+        v.bb.root.visible = true
+      } else if (v.charmRank > want && v.active && !v.leaving) {
+        v.leaving = true
+        v.state = { ...v.state, route: findPath(v.state.pos, ENTRANCE, rt.obstacles, HALL_BOUNDS), waitMs: 0 }
+      }
+    }
+  }
+
+  /** The hall's charm, from its furniture, capped. */
+  private charm(): number {
+    return charmLevel(charmOf(this.game.save))
+  }
+
   /** A visitor stopped somewhere: show how they feel, and in front of a tank they sometimes leave a tip. */
   private visitorArrived(rt: Runtime, v: Runtime['visitors'][number]): void {
     const emoji = EMOTES[Math.floor(Math.random() * EMOTES.length)]
@@ -427,7 +457,7 @@ export class Shop3DScene implements Scene {
       const at = Date.now()
       if (saleDue(at, this.lastSaleAt, this.rush)) {
         this.lastSaleAt = at
-        const pay = saleAmount(this.rush)
+        const pay = saleAmount(this.rush, this.charm())
         this.game.apply((save) => ({ ...save, player: { ...save.player, coins: save.player.coins + pay } }))
         this.hooks.say(`有遊客在商店買了紀念品，付了 ${pay} 枚金幣 🪙`)
       }
@@ -435,7 +465,7 @@ export class Shop3DScene implements Scene {
     }
     if (here < 0 || !TIP_SPOT_INDEXES.includes(here) || this.game.save.fish.length === 0) return
     const now = Date.now()
-    if (!tipDue(now, this.lastTipAt)) return
+    if (!tipDue(now, this.lastTipAt, this.charm())) return
     this.lastTipAt = now
     this.game.apply((save) => ({ ...save, player: { ...save.player, coins: save.player.coins + 2 } }))
     this.hooks.say('有訪客看魚看得很開心，留下 2 枚金幣 🪙')
@@ -705,6 +735,7 @@ export class Shop3DScene implements Scene {
     rt.penguinSprite.update(false, 0)
 
     this.syncRush(rt)
+    this.syncCharm(rt)
     for (const v of rt.visitors) {
       if (!v.active) continue
       const wasMoving = v.state.moving

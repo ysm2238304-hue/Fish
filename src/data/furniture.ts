@@ -39,6 +39,9 @@ export interface PlacedFurniture {
   zone?: Zone
 }
 
+/** The hall's charm stops counting here, so no pile of furniture can break the economy. */
+export const CHARM_CAP = 60
+
 /** The most pieces that may stand in the hall at once. */
 export const MAX_FURNITURE = 60
 
