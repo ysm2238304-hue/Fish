@@ -1,6 +1,6 @@
 import type * as THREE_NS from 'three'
 import type { Billboard } from './billboard'
-import { charFiles, legacyFile, walkFrame } from './characters'
+import { FEET_INSET, charFiles, legacyFile, walkFrame } from './characters'
 
 export type TextureLoader = (file: string, onReady: (t: THREE_NS.Texture) => void, onError?: () => void) => void
 
@@ -67,6 +67,6 @@ export class CharacterSprite {
     }
     if (!tex || tex === this.shown) return
     this.shown = tex
-    this.bb.setTexture(tex, full ? this.heights.full : this.heights.legacy)
+    this.bb.setTexture(tex, full ? this.heights.full : this.heights.legacy, full ? FEET_INSET : 0)
   }
 }

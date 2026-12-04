@@ -1,13 +1,17 @@
 import { moveToward, type Point2 } from './layout'
 import { facingAfter } from './walk'
 
-/** Pictures used for visitors walking around the hall (customers from the 2D game). */
+/** Characters (under public/assets/characters) that walk around the hall as visitors. */
 export const VISITOR_FILES: string[] = [
   'customer_collector.webp',
   'customer_dessert.webp',
   'customer_photographer.webp',
   'customer_professor.webp',
   'customer_scaper.webp',
+  'visitor_boy.webp',
+  'visitor_grandma.webp',
+  'visitor_schoolgirl.webp',
+  'visitor_tourist.webp',
 ]
 
 /** Places visitors like to stop: in front of each room, by the benches, near the shop. All must be in the open. */

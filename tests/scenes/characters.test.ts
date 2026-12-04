@@ -4,13 +4,13 @@ import { charFiles, legacyFile, walkFrame, WALK_FRAMES, STEP_METRES } from '../.
 describe('charFiles', () => {
   it('names the standing picture and the walking frames of a character', () => {
     const f = charFiles('keeper_01')
-    expect(f.idle).toBe('chars/keeper_01/idle.webp')
-    expect(f.walk).toEqual(['chars/keeper_01/walk_1.webp', 'chars/keeper_01/walk_2.webp'])
+    expect(f.idle).toBe('characters/keeper_01.webp')
+    expect(f.walk).toEqual(['characters/keeper_01_walk_1.webp', 'characters/keeper_01_walk_2.webp'])
     expect(f.walk).toHaveLength(WALK_FRAMES)
   })
   it('works for customers and the penguin helper', () => {
-    expect(charFiles('customer_dessert').idle).toBe('chars/customer_dessert/idle.webp')
-    expect(charFiles('helper_penguin').idle).toBe('chars/helper_penguin/idle.webp')
+    expect(charFiles('customer_dessert').idle).toBe('characters/customer_dessert.webp')
+    expect(charFiles('helper_penguin').idle).toBe('characters/helper_penguin.webp')
   })
 })
 

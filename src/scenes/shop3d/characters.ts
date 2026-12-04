@@ -10,14 +10,17 @@ export interface CharFiles {
   walk: string[]
 }
 
+/** A full-body picture is a square canvas; the figure fills 85% of it and its feet are at 95% of the height. */
+export const FEET_INSET = 0.05
+
 /**
- * Where a character's full-body pictures live (under public/assets): `chars/<key>/idle.webp`,
- * `walk_1.webp`, `walk_2.webp`. Any of them may be missing; the hall then falls back.
+ * Where a character's full-body pictures live (under public/assets): `characters/<key>.webp` standing, and
+ * optionally `characters/<key>_walk_1.webp`, `_walk_2.webp` for walking. Any may be missing; the hall then falls back.
  */
 export function charFiles(key: string): CharFiles {
   return {
-    idle: `chars/${key}/idle.webp`,
-    walk: Array.from({ length: WALK_FRAMES }, (_, i) => `chars/${key}/walk_${i + 1}.webp`),
+    idle: `characters/${key}.webp`,
+    walk: Array.from({ length: WALK_FRAMES }, (_, i) => `characters/${key}_walk_${i + 1}.webp`),
   }
 }
 

@@ -2,19 +2,13 @@
 
 遊戲裡的人物是「站立的 2D 圖」放在 3D 展館裡。**程式已經準備好了**：只要把圖放進指定位置，下次打開頁面就會自動換上；缺哪張就用舊的半身頭像代替，不會壞。
 
-## 一、要交的檔案
+> **狀態（2026-12-04）：18 張站姿圖已交付並接進遊戲**（館長 8、顧客 5、企鵝老闆、訪客 4：男孩、奶奶、女學生、觀光客），放在 `public/assets/characters/<代號>.webp`，腳底在畫布 95% 高度、人物佔 85% 高。**走路圖是選配**：之後想補，就加 `characters/<代號>_walk_1.webp`、`_walk_2.webp`（右腳在前、左腳在前），程式會自動使用；沒有時走路用彈跳加翻轉。
 
-每位角色 3 張，放在 `public/assets/chars/<角色代號>/`（存成 WebP 或先給我 PNG 我來轉）：
+## 一、檔案命名
 
-| 檔名 | 內容 |
-|---|---|
-| `idle.webp` | 站立不動 |
-| `walk_1.webp` | 走路：右腳在前 |
-| `walk_2.webp` | 走路：左腳在前 |
-
-角色代號：館長 `keeper_01` … `keeper_08`（順序與創角畫面的頭像相同）、顧客 `customer_collector`（星夜斗篷收藏家）、`customer_dessert`（甜點雙馬尾女孩）、`customer_photographer`（貝雷帽攝影師）、`customer_professor`（白髮教授）、`customer_scaper`（園藝水草師）、小企鵝老闆 `helper_penguin`。
-
-只有 `idle` 也可以先放（走路時會用站立圖加彈跳）；3 張齊全走起來最好看。
+- 站姿（已完成）：`public/assets/characters/<代號>.webp`
+- 走路（選配）：`public/assets/characters/<代號>_walk_1.webp`、`<代號>_walk_2.webp`
+- 代號：館長 `keeper_01`…`keeper_08`、顧客 `customer_collector`／`customer_dessert`／`customer_photographer`／`customer_professor`／`customer_scaper`、`helper_penguin`、訪客 `visitor_boy`／`visitor_grandma`／`visitor_schoolgirl`／`visitor_tourist`。
 
 ## 二、圖的規格（很重要，程式靠這些來擺放）
 

@@ -19,7 +19,7 @@ export interface Billboard {
   /** Put this where the feet are (bottom centre of the picture). */
   root: THREE_NS.Group
   /** Show a picture `heightMetres` tall (before the camera stretch). Stays invisible until this is called. */
-  setTexture(tex: THREE_NS.Texture, heightMetres: number): void
+  setTexture(tex: THREE_NS.Texture, heightMetres: number, feetInset?: number): void
   /** `lift` metres up, `squash` scales the height, `facing` 1 = picture as drawn, -1 = mirrored. */
   setPose(pose: { lift: number; squash: number; facing: 1 | -1 }): void
   dispose(): void
@@ -70,13 +70,16 @@ export function createBillboard(T: THREE, opts: BillboardOptions = {}): Billboar
   let height = 1
   let facing: 1 | -1 = 1
   let squash = 1
+  let inset = 0
   const apply = () => {
     plane.scale.set(width * facing, height * BILLBOARD_STRETCH * squash, 1)
+    plane.position.y = -inset * plane.scale.y // the feet, not the picture's bottom edge, stand on the floor
   }
 
   return {
     root,
-    setTexture(tex, h) {
+    setTexture(tex, h, feetInset = 0) {
+      inset = feetInset
       const img = tex.image as { width: number; height: number }
       mat.map = tex
       mat.needsUpdate = true

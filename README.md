@@ -24,7 +24,7 @@
 - 模型在 `public/assets/models/`（單位公尺、Y 軸朝上、原點在底部中央、朝向 +Z）；要換模型就覆蓋同名檔案。3D 程式碼只在進入 3D 分頁時才載入；單一模型載入失敗時展館只會少那一件。
 - 展館擺設都寫在 `src/scenes/shop3d/hall.ts` 的 `PLACEMENTS`（檔名、位置、旋轉、要隱藏的子節點、佔地範圍）；要加一件東西就加一行。展間模型裡名為 `water_volume*` 的空節點決定水體範圍。
 - 可互動的東西登記在同檔的 `HOTSPOTS`（點擊範圍、標籤、動作、館長站的位置）；新增動作種類就在 `HotspotAction` 加一種，並在 `src/App.vue` 的 `onShopAction` 處理。
-- 人物全身圖放 `public/assets/chars/<角色>/idle.webp`、`walk_1.webp`、`walk_2.webp`（規格見 `docs/art-prompts/characters-25d.md`），缺的會自動用舊半身頭像代替。
+- 人物全身站姿圖在 `public/assets/characters/<代號>.webp`（規格見 `docs/art-prompts/characters-25d.md`）；選配的走路圖 `<代號>_walk_1.webp`、`_walk_2.webp` 放同一個資料夾會自動使用。創角與標題列仍用半身頭像 `public/assets/keeper_0X.webp`。
 - 人物（館長、老闆）與魚是 2.5D：垂直站立的 2D 圖加腳下影子、走路彈跳與左右翻轉，不使用 3D 人物模型。
 
 ## 調整數值

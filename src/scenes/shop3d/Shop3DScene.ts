@@ -42,13 +42,13 @@ export interface Shop3DHooks {
 }
 
 const WALK_SPEED = 2.6 // metres per second
-const KEEPER_HEIGHT = { full: 1.15, legacy: 0.95 }
-const PENGUIN_HEIGHT = { full: 1.0, legacy: 0.85 }
+const KEEPER_HEIGHT = { full: 1.25, legacy: 0.95 }
+const PENGUIN_HEIGHT = { full: 1.25, legacy: 0.85 }
 const PENGUIN_AT: Point2 = { x: 11.3, z: -8.4 }
 const BIG_TANK_FISH = 6
-const VISITOR_COUNT = 3
+const VISITOR_COUNT = 5
 const VISITOR_SPEED = 1.3
-const VISITOR_HEIGHT = { full: 1.1, legacy: 0.9 }
+const VISITOR_HEIGHT = { full: 1.25, legacy: 0.9 }
 const DEFAULT_KEEPER = 'keeper_01'
 const TAP_SLOP_PX = 8
 const WARM = 0xfff1e2 // multiplied into the 2D characters so they sit in the room's light
