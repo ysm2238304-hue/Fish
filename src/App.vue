@@ -153,7 +153,7 @@ onBeforeUnmount(() => {
       </button>
     </nav>
     <main ref="container" class="stage"></main>
-    <ToolBar v-if="active === 'tank2d'" :tool="tool" :inventory="inventory" :zone="zone" @pick="pickTool" @photo="takePhoto" @shop="showShop = true" />
+    <ToolBar v-if="active === 'tank2d'" :tool="tool" :inventory="inventory" :zone="zone" @pick="pickTool" @photo="takePhoto" />
     <p v-if="toast" class="toast" role="status">{{ toast }}</p>
     <ShopSheet v-if="showShop" :game="game" @close="showShop = false" @changed="refresh" />
     <section v-if="showBackup" class="sheet" role="dialog" aria-label="存檔備份">

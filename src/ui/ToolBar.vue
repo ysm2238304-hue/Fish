@@ -6,7 +6,7 @@ import type { Zone } from '../data/types'
 import type { ToolState } from '../scenes/tank2d/interact'
 
 const props = defineProps<{ tool: ToolState; inventory: Record<string, number>; zone: Zone }>()
-const emit = defineEmits<{ pick: [ToolState]; photo: []; shop: [] }>()
+const emit = defineEmits<{ pick: [ToolState]; photo: [] }>()
 
 const stock = (id: string) => props.inventory[id] ?? 0
 const firstFood = computed(() => FOODS.find((f) => stock(f.id) > 0)?.id ?? FOODS[0].id)
@@ -46,21 +46,28 @@ const feedId = computed(() => (props.tool.tool === 'feed' ? props.tool.foodId : 
       <button type="button" @click="emit('photo')">
         <img :src="assetUrl('icon_tool_camera.webp')" alt="" /><span>拍照</span>
       </button>
-      <button type="button" @click="emit('shop')">
-        <img :src="assetUrl('icon_coin.webp')" alt="" /><span>商店</span>
-      </button>
     </div>
   </footer>
 </template>
 
 <style scoped>
 .toolbar {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
   padding: 0.4rem 0.5rem calc(0.4rem + env(safe-area-inset-bottom));
   background: var(--paper);
   border-top: 1px solid var(--water-deep);
+}
+.foods {
+  /* floats over the bottom of the tank so showing or hiding it never resizes the tank */
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  padding: 0.3rem 0.5rem;
+  background: rgba(246, 251, 253, 0.92);
 }
 .tools,
 .foods {
