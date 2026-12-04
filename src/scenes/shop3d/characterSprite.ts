@@ -55,6 +55,11 @@ export class CharacterSprite {
     }, () => loadLegacy([key, ...fallbacks]))
   }
 
+  /** True once every walking picture of this character has loaded (they then show the steps themselves). */
+  hasWalkFrames(): boolean {
+    return this.walk.length > 0 && this.walk.every((t) => t !== null)
+  }
+
   /** Pick the picture for now. Call every frame; the billboard is only touched when the picture changes. */
   update(moving: boolean, walkedMetres: number): void {
     const full = this.idle !== null

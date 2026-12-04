@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { Rect } from '../../src/scenes/shop3d/layout'
-import { KEEPER_RADIUS, facingAfter, findPath, isFree, nearestFree, unreachable, walkBob } from '../../src/scenes/shop3d/walk'
+import { KEEPER_RADIUS, facingAfter, findPath, isFree, nearestFree, settle, unreachable, walkBob, walkPose } from '../../src/scenes/shop3d/walk'
 
 const BOUNDS: Rect = { minX: -2.45, maxX: 2.45, minZ: -1.9, maxZ: 1.95 }
 const BOX: Rect = { minX: -0.3, maxX: 0.3, minZ: -0.3, maxZ: 0.3 }
@@ -131,5 +131,64 @@ describe('facingAfter', () => {
     expect(facingAfter(1, 0.005)).toBe(1)
     expect(facingAfter(-1, -0.01)).toBe(-1)
     expect(facingAfter(1, 0)).toBe(1)
+  })
+})
+
+describe('walkPose', () => {
+  it('is completely still at zero strength', () => {
+    expect(walkPose(0.37, 0, false)).toEqual({ lift: 0, squash: 1, roll: 0, shadow: 1 })
+  })
+  it('stays within bounds over a long walk at full strength', () => {
+    for (let w = 0; w < 3; w += 0.07) {
+      const p = walkPose(w, 1, false)
+      expect(p.lift).toBeGreaterThanOrEqual(0)
+      expect(p.lift).toBeLessThanOrEqual(0.09 + 1e-9)
+      expect(p.squash).toBeGreaterThanOrEqual(0.94 - 1e-9)
+      expect(p.squash).toBeLessThanOrEqual(1)
+      expect(p.shadow).toBeGreaterThanOrEqual(0.85 - 1e-9)
+      expect(p.shadow).toBeLessThanOrEqual(1)
+      expect(Math.abs(p.roll)).toBeLessThanOrEqual(0.09 + 1e-9)
+    }
+  })
+  it('leans one way on one step and the other way on the next, and the shadow shrinks as the feet lift', () => {
+    expect(walkPose(0.25, 1, false).roll).toBeGreaterThan(0.08)
+    expect(walkPose(0.75, 1, false).roll).toBeLessThan(-0.08)
+    expect(walkPose(0.25, 1, false).shadow).toBeLessThan(walkPose(0.5, 1, false).shadow)
+  })
+  it('sways less for a character with walking pictures, which already show the steps', () => {
+    let framed = 0
+    let plain = 0
+    for (let w = 0; w < 2; w += 0.05) {
+      framed = Math.max(framed, Math.abs(walkPose(w, 1, true).roll))
+      plain = Math.max(plain, Math.abs(walkPose(w, 1, false).roll))
+    }
+    expect(framed).toBeGreaterThan(0)
+    expect(framed).toBeLessThan(plain)
+  })
+  it('leans into the way it walks: right when facing right, left when facing left, and not at all at rest', () => {
+    expect(walkPose(0, 1, false, 1).roll).toBeCloseTo(-0.04, 9)
+    expect(walkPose(0, 1, false, -1).roll).toBeCloseTo(0.04, 9)
+    expect(walkPose(0, 1, false, 0).roll).toBeCloseTo(0, 9)
+    expect(walkPose(0.3, 0, false, 1)).toEqual({ lift: 0, squash: 1, roll: 0, shadow: 1 })
+  })
+  it('scales with strength', () => {
+    expect(Math.abs(walkPose(0.25, 0.5, false).roll)).toBeCloseTo(Math.abs(walkPose(0.25, 1, false).roll) / 2, 9)
+  })
+})
+
+describe('settle', () => {
+  it('builds up while walking and dies away once stopped', () => {
+    const first = settle(0, true, 120)
+    expect(first).toBeGreaterThan(0.5)
+    expect(first).toBeLessThan(0.75)
+    let a = 0
+    for (let t = 0; t < 1000; t += 16) a = settle(a, true, 16)
+    expect(a).toBeGreaterThan(0.99)
+    for (let t = 0; t < 1000; t += 16) a = settle(a, false, 16)
+    expect(a).toBeLessThan(0.01)
+  })
+  it('does nothing without time passing', () => {
+    expect(settle(0.4, true, 0)).toBe(0.4)
+    expect(settle(0.4, false, 0)).toBe(0.4)
   })
 })

@@ -20,8 +20,8 @@ export interface Billboard {
   root: THREE_NS.Group
   /** Show a picture `heightMetres` tall (before the camera stretch). Stays invisible until this is called. */
   setTexture(tex: THREE_NS.Texture, heightMetres: number, feetInset?: number): void
-  /** `lift` metres up, `squash` scales the height, `facing` 1 = picture as drawn, -1 = mirrored. */
-  setPose(pose: { lift: number; squash: number; facing: 1 | -1 }): void
+  /** `lift` metres up, `squash` scales the height, `facing` 1 = picture as drawn, -1 = mirrored, `roll` leans it sideways about the feet (radians), `shadow` scales the floor shadow. */
+  setPose(pose: { lift: number; squash: number; facing: 1 | -1; roll?: number; shadow?: number }): void
   dispose(): void
 }
 
@@ -47,6 +47,7 @@ export function createBillboard(T: THREE, opts: BillboardOptions = {}): Billboar
   let shadowGeo: THREE_NS.BufferGeometry | null = null
   let shadowMat: THREE_NS.MeshBasicMaterial | null = null
   let shadowTex: THREE_NS.Texture | null = null
+  let shadowMesh: THREE_NS.Mesh | null = null
   if ((opts.shadow ?? 0) > 0) {
     const c = document.createElement('canvas')
     c.width = c.height = 64
@@ -64,6 +65,7 @@ export function createBillboard(T: THREE, opts: BillboardOptions = {}): Billboar
     shadow.position.y = 0.012
     shadow.renderOrder = 1
     root.add(shadow)
+    shadowMesh = shadow
   }
 
   let width = 1
@@ -90,6 +92,8 @@ export function createBillboard(T: THREE, opts: BillboardOptions = {}): Billboar
     },
     setPose(p) {
       lifter.position.y = p.lift
+      lifter.rotation.z = p.roll ?? 0
+      shadowMesh?.scale.setScalar(p.shadow ?? 1)
       facing = p.facing
       squash = p.squash
       apply()

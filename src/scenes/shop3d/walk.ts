@@ -253,6 +253,45 @@ export function walkBob(walkedMetres: number): { lift: number; squash: number } 
   return { lift: BOB_HEIGHT * s, squash: 1 - 0.04 * s }
 }
 
+const STEP_METRES = 0.5 // one step (the body rises and falls once)
+const LIFT = 0.09
+const ROLL = 0.09 // radians (about 5 degrees): the body rocks from foot to foot
+const ROLL_FRAMED = 0.035 // characters with walking pictures already show the steps
+const LEAN = 0.04 // radians: leaning into the way they walk
+
+export interface WalkPose {
+  lift: number
+  squash: number
+  /** Lean to the side, radians, about the feet. */
+  roll: number
+  /** Scale of the shadow under the feet (it shrinks while the body is up). */
+  shadow: number
+}
+
+/**
+ * The walking motion of a character that has walked `walkedMetres`: a hop on every step, a rock from side to side
+ * from step to step, a squash on landing and a shadow that follows the feet. `amp` (0..1) is how much of it to show,
+ * so it eases in and out (see `settle`); at 0 the character stands perfectly still. `facing` (1 right, -1 left) adds a
+ * small lean the way they are heading.
+ */
+export function walkPose(walkedMetres: number, amp: number, framed: boolean, facing: 1 | -1 | 0 = 0): WalkPose {
+  const hop = Math.abs(Math.sin((Math.PI * walkedMetres) / STEP_METRES))
+  const rock = Math.sin((2 * Math.PI * walkedMetres) / (2 * STEP_METRES))
+  return {
+    lift: LIFT * hop * amp + 0,
+    squash: 1 - 0.06 * hop * amp,
+    roll: ((framed ? ROLL_FRAMED : ROLL) * rock - facing * LEAN) * amp + 0,
+    shadow: 1 - 0.15 * hop * amp,
+  }
+}
+
+/** The strength of the walking motion moves towards 1 while walking and 0 while standing (time constant 120 ms). */
+export function settle(amp: number, moving: boolean, dtMs: number): number {
+  if (!(dtMs > 0)) return amp
+  const k = 1 - Math.exp(-dtMs / 120)
+  return amp + ((moving ? 1 : 0) - amp) * k
+}
+
 /** Which way the picture faces after moving `dx` sideways (1 = right, −1 = left); tiny moves keep the old facing. */
 export function facingAfter(current: 1 | -1, dx: number): 1 | -1 {
   if (Math.abs(dx) < 0.02) return current

@@ -49,7 +49,7 @@ import {
   EMOTES, ENTRANCE, RUSH_EXTRA, SHOP_SPOT_INDEX, TIP_SPOT_INDEXES, VISITOR_COUNT, VISITOR_FILES, VISIT_SPOTS, charmLevel, seatSpots, visitSpots, visitorCount,
   createVisitor, rushActive, saleAmount, saleDue, stepVisitor, tipDue, type Visitor, type VisitorControl,
 } from './visitors'
-import { facingAfter, findPath, isFree, walkBob } from './walk'
+import { facingAfter, findPath, isFree, settle, walkPose } from './walk'
 
 type THREE = typeof THREE_NS
 
@@ -92,7 +92,7 @@ interface Runtime {
   swarms: { zone: Zone; swarm: FishSwarm }[]
   bubbles: Bubbles[]
   labels: Map<string, { set(text: string): void; text: string }>
-  visitors: { state: Visitor; bb: Billboard; sprite: CharacterSprite; emote: THREE_NS.Sprite; emoteUntil: number; extra: boolean; charmRank: number; active: boolean; leaving: boolean }[]
+  visitors: { amp: number; state: Visitor; bb: Billboard; sprite: CharacterSprite; emote: THREE_NS.Sprite; emoteUntil: number; extra: boolean; charmRank: number; active: boolean; leaving: boolean }[]
   visitorControl: VisitorControl
   textures: Map<string, THREE_NS.Texture>
   world: Map<string, THREE_NS.Object3D>
@@ -142,6 +142,8 @@ export class Shop3DScene implements Scene {
   private route: Point2[] = []
   private pending: HotspotAction | null = null
   private walked = 0
+  /** How much of the walking motion the keeper shows now (eases in and out). */
+  private keeperAmp = 0
   private facing: 1 | -1 = 1
   private avatarShown: string | null = null
   private camTarget: Point2 = { ...INITIAL_TARGET }
@@ -575,7 +577,7 @@ export class Shop3DScene implements Scene {
       emote.renderOrder = 11
       scene.add(emote)
       bb.root.visible = !wait
-      rt.visitors.push({ state: createVisitor(`v${i}`, file, start, wait ? 0 : Math.random() * 3000), bb, sprite, emote, emoteUntil: 0, extra, charmRank, active: !wait, leaving: false })
+      rt.visitors.push({ amp: 0, state: createVisitor(`v${i}`, file, start, wait ? 0 : Math.random() * 3000), bb, sprite, emote, emoteUntil: 0, extra, charmRank, active: !wait, leaving: false })
     })
     rt.penguinSprite.setKey('helper_penguin')
 
@@ -1150,9 +1152,9 @@ export class Shop3DScene implements Scene {
       }
     }
     this.driveCamera(rt, dt, moving)
-    const bob = moving ? walkBob(this.walked) : { lift: 0, squash: 1 }
+    this.keeperAmp = settle(this.keeperAmp, moving, dt)
     rt.keeper.root.position.set(this.pos.x, groundHeight(this.pos.x, this.pos.z), this.pos.z)
-    rt.keeper.setPose({ lift: bob.lift, squash: bob.squash, facing: this.facing })
+    rt.keeper.setPose({ ...walkPose(this.walked, this.keeperAmp, rt.keeperSprite.hasWalkFrames(), this.facing), facing: this.facing })
     rt.keeperSprite.update(moving, this.walked)
     rt.penguinSprite.update(false, 0)
 
@@ -1174,9 +1176,9 @@ export class Shop3DScene implements Scene {
       const showing = this.clock < v.emoteUntil
       v.emote.visible = showing && v.emote.material.map !== null
       if (showing) v.emote.position.set(v.state.pos.x, 1.7 + (1 - (v.emoteUntil - this.clock) / 2.5) * 0.25, v.state.pos.z)
-      const bob = v.state.moving ? walkBob(v.state.walked) : { lift: 0, squash: 1 }
+      v.amp = settle(v.amp, v.state.moving, dt)
       v.bb.root.position.set(v.state.pos.x, groundHeight(v.state.pos.x, v.state.pos.z), v.state.pos.z)
-      v.bb.setPose({ lift: bob.lift, squash: bob.squash, facing: v.state.facing })
+      v.bb.setPose({ ...walkPose(v.state.walked, v.amp, v.sprite.hasWalkFrames(), v.state.facing), facing: v.state.facing })
       v.sprite.update(v.state.moving, v.state.walked)
     }
     for (const s of rt.swarms) s.swarm.update(this.clock)
