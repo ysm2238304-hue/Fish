@@ -1,9 +1,22 @@
 # 水族館
 
-雙人連線 3D 療癒水族館的網頁遊戲。目前完成的是**框架**：專案骨架、100 種魚的資料與圖、模擬與離線結算、存檔、場景切換、風格設定，以及一個會游動的 2D 魚缸。3D 館、雙人連線、商店等之後的階段尚未實作。
+雙人連線 3D 療癒水族館的網頁遊戲。目前可以玩的是**第一階段的 2D 魚缸**：三種魚缸（淡水、珊瑚礁、深海）、進貨商店、餵食、摸魚收金幣、擦缸、拍立得照片、裝飾擺放。3D 館、雙人連線、創角、配種等之後的階段尚未實作。
 
 設計文件：`docs/superpowers/specs/2026-12-04-aquarium-game-design.md`
-實作計畫：`docs/superpowers/plans/2026-12-04-aquarium-framework.md`
+實作計畫：`docs/superpowers/plans/2026-12-04-aquarium-framework.md`（框架）、`docs/superpowers/plans/2026-12-04-phase1-play.md`（第一階段玩法）
+
+## 怎麼玩
+
+- 成魚會產生金幣，累積在魚身上（最多 8 小時的量）。用「摸摸收幣」點魚來收；離線也會累積，不會被扣。
+- 魚會餓，「餵食」選飼料後點魚。魚缸會慢慢變髒（綠色疊層，12 小時全髒），髒了產幣減半，用「擦缸」在缸上拖動刷乾淨。
+- 「商店」可以買魚、飼料、裝飾，也可以賣魚。聯姻限定魚不能買。
+- 「裝飾」選一件後點魚缸擺放，點已擺好的可收回。每個缸最多 12 件。
+- 「拍照」會下載一張拍立得 PNG。
+
+## 調整數值
+
+- 金幣、價格、產幣速度：`src/data/economy.ts`；髒污與金幣池上限：`src/sim/config.ts`。
+- 飼料與裝飾清單、名稱、價格：`src/data/items.ts`。
 
 ## 指令
 
@@ -20,7 +33,7 @@ npm run preview    # 預覽建置結果，開啟 http://localhost:4173/Fish/
 - 魚圖放在 `public/assets/fish/`，共 100 張 512×512 透明 WebP。
 - 魚種清單來源是 `docs/fish-art/species_manifest_100.json`。修改清單後執行 `npm run build:species`，會重新產生 `src/data/species.json`。
 - 新增或替換魚圖時，檔名要和清單裡的 `file` 欄一致。圖載入失敗時，畫面會改用程式畫的色塊魚。
-- 其他美術素材（背景、裝飾、圖示、人物等）的生圖提示詞在 `docs/art-prompts/`。
+- 其他美術素材放在 `public/assets/`，生圖提示詞在 `docs/art-prompts/`。`polaroid_hole.png` 是由拍立得相框推導出來的遮罩，若更換相框圖要重新產生。
 
 ## 存檔
 

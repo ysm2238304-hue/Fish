@@ -98,8 +98,7 @@ async function doImport(): Promise<void> {
   if (!window.confirm('匯入會覆蓋目前的進度，確定嗎？')) return
   try {
     await importSaveCode(code, props.game, props.store, Date.now())
-    name.value = props.game.save.player.name
-    coins.value = props.game.save.player.coins
+    refresh()
     exportCode.value = exportSaveCode(props.game, Date.now())
     importText.value = ''
     message.value = '已匯入，進度已更新。'
