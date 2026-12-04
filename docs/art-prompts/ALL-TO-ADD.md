@@ -164,6 +164,83 @@ Make these props as separate .glb files. Cute pastel aquarium-lobby style, chunk
 3. kit_railing_corner (700 tris), 0.9 x 0.9 x 0.91 m: a 90 degree corner for the existing kit_railing_straight: same posts, rails and panels, so the two connect (the straight one is 2.02 m long, 0.09 m thick, 0.91 m tall).
 ```
 
+## 四之四、I～N 批：給家具商店與市集的新商品（選配，一批最多 6 件）
+
+> **目前的方案不需要它們**：P2（家具商店）和 P3（展示缸）要的模型都已交付。這幾批是讓商店「貨架更豐富」、市集和海岸更像樣，做越多越好玩，但可以一批一批慢慢來。
+> **建議順序：M 市集攤位 → I 海洋主題 → J 休閒座椅 → K 庭園 → L 室內與展示 → N 海景。**
+> 共通規格同「二」；下面每批開頭的括號是該批的補充規則，每件的尺寸是 寬 x 深 x 高（公尺）。
+
+### M 批：海洋市集攤位（東邊海岸市集解鎖後使用）
+
+```
+(same rules as E1; props: origin at the bottom center, +Z is the front where the customer stands. No text anywhere: use small flat icons (a fish, a shell, a cup) on boards.)
+1. stall_fish_market (3500 tris), 2.4 x 1.4 x 2.4 m: a market stall with four wood posts, a navy and white striped scalloped awning, a wood counter at the front with a shallow ice tray holding five flat stylized fish shapes in aqua, coral pink and butter yellow, and a small hanging scale.
+2. stall_souvenir (3500 tris), 2.4 x 1.4 x 2.4 m: same frame with a coral pink and white striped awning, two wood shelves behind the counter with seashells, small round plush animals (a penguin, a whale, a jellyfish) and little glass-free jars of sand.
+3. stall_drinks (3000 tris), 2.0 x 1.2 x 2.3 m: a compact drink stall with a mint and white striped awning, a wood counter with three big opaque jars (peach, mint, light aqua) with wooden lids and a stack of cups, and a small round menu board with icons.
+4. prop_market_signboard (900 tris), 0.9 x 0.4 x 1.5 m: an A-frame sidewalk board in wood with a navy board panel showing a flat fish icon and two small seashell icons.
+5. prop_fish_baskets (1000 tris), 1.0 x 0.7 x 0.5 m: three woven baskets of different heights, one with flat stylized fish, one with shells, one with a leaf-green plant.
+6. prop_balloon_bunch (900 tris), 0.5 x 0.5 x 1.8 m: five solid pastel balloons (aqua, coral pink, butter yellow, mint, peach) on thin strings tied to a small stone weight.
+```
+
+### I 批：海洋主題擺飾
+
+```
+(same rules as E1; props: origin at the bottom center. Cute, chunky, smooth shapes.)
+1. prop_ship_wheel_stand (1200 tris), 0.9 x 0.5 x 1.3 m: a wooden ship steering wheel with eight spokes mounted on a short wood post with a stone base, a coil of navy rope around the post.
+2. prop_whale_statue (2500 tris), 1.6 x 0.8 x 1.2 m: a smiling mid-blue whale sculpture arching up from a round stone base with wave relief, a small cream belly, no water spout.
+3. prop_lighthouse_mini (2200 tris), 0.9 x 0.9 x 2.6 m: a small striped lighthouse in white and navy bands with a butter yellow opaque lamp room and a teal roof, on a round rock base.
+4. prop_shell_chair (1800 tris), 1.0 x 0.9 x 1.1 m: a giant open scallop shell used as an armchair, pale pink shell with a peach cushion, small pearl beads on the rim.
+5. prop_coral_sculpture (2200 tris), 1.1 x 0.8 x 1.5 m: a tall decorative coral cluster with branching arms in coral pink and pale pink on a rock warm base, no leaves.
+6. prop_penguin_statue (1800 tris), 0.7 x 0.6 x 1.0 m: a cute chubby penguin statue in navy and white standing on a small round stone plinth, matching a round-bodied mascot look.
+```
+
+### J 批：休閒座椅與野餐
+
+```
+(same rules as E1; props: origin at the bottom center. The seat pieces face +Z.)
+1. prop_deck_chair (1500 tris), 0.7 x 1.3 x 0.95 m: a folding wooden deck chair with a navy and white striped canvas seat, reclined.
+2. prop_hammock_stand (2000 tris), 2.6 x 0.8 x 1.3 m: a wooden A-frame hammock stand with a coral pink and cream striped hammock sagging between the posts.
+3. prop_stool_round (700 tris), 0.4 x 0.4 x 0.45 m: a round wooden stool with a mint cushion.
+4. prop_picnic_set (1200 tris), 1.8 x 1.4 x 0.35 m: a flat checkered picnic blanket in pale pink and cream with a wicker basket, two opaque cups and a plate of sandwiches on it (a low walkable piece: keep everything under 0.35 m).
+5. prop_tea_table_set (1500 tris), 1.0 x 1.0 x 0.8 m: a small round table with a teapot, two cups and a cake stand, with two tiny stools tucked under it.
+6. prop_bench_curved (1800 tris), 2.2 x 0.9 x 0.85 m: a gently curved three-seat wooden bench with a navy back rail, leg shapes in wood dark.
+```
+
+### K 批：庭園
+
+```
+(same rules as E1; props: origin at the bottom center.)
+1. prop_arch_flower (2500 tris), 2.0 x 0.6 x 2.4 m: a wooden garden arch (two posts and a curved top) wrapped with leaf-green vines and pale pink and butter yellow flower blobs.
+2. prop_birdbath (1200 tris), 0.8 x 0.8 x 1.0 m: a stone bird bath on a short pedestal with a solid opaque light aqua water disc and one small round bird (cream and navy).
+3. prop_mailbox_fish (900 tris), 0.4 x 0.4 x 1.2 m: a wood post holding a mailbox shaped like a smiling fish in mid blue with a coral pink flag.
+4. prop_hedge_2m (1200 tris), 2.0 x 0.7 x 1.0 m: a trimmed rounded hedge in leaf green and leaf dark with tiny pale pink flower dots.
+5. prop_tulip_pots (1500 tris), 1.0 x 0.5 x 0.6 m: three terracotta-colored pots of different heights (peach) holding tulips in coral pink, butter yellow and pale pink.
+6. prop_pond_small (2000 tris), 1.8 x 1.8 x 0.3 m: a small garden pond: a ring of rock gray stones around a SOLID opaque light aqua surface (top at 0.12 m) with three leaf-green lily pad discs and one pale pink flower.
+```
+
+### L 批：室內與展示
+
+```
+(same rules as E1; props: origin at the bottom center. Open fronts, no glass.)
+1. prop_display_case (2000 tris), 1.0 x 0.5 x 1.2 m: an open-front wooden display cabinet with three shelves holding seashells, a starfish and a small sand jar, a navy top trim.
+2. prop_globe_stand (1500 tris), 0.6 x 0.6 x 1.0 m: a pastel world globe (aqua oceans, mint and sand land, no text or lines of writing) in a wooden ring stand.
+3. prop_telescope (1200 tris), 0.7 x 0.7 x 1.5 m: a telescope on a wooden tripod, body in navy with butter yellow rings.
+4. prop_bookcase_tall (2200 tris), 1.2 x 0.4 x 2.0 m: a tall wooden bookcase with colorful book spines in palette colors, a seashell, a small plant and a tiny ship in a bottle (opaque).
+5. prop_armchair (1800 tris), 0.8 x 0.8 x 0.9 m: a cozy rounded armchair in pale aqua with a peach cushion and wood legs.
+6. prop_rug_rect (700 tris), 2.0 x 1.4 x 0.03 m: a flat rectangular rug with a wave pattern in light aqua, cream and mid blue and a fringe (walkable, keep it under 0.03 m high).
+```
+
+### N 批：海景（放在東邊海面與岸邊，不能走上去）
+
+```
+(same rules as E1; props: origin at the waterline center (bottom at y=0). The sea is a flat surface at y=0 and is NOT part of these files. Sizes are larger, these are scenery.)
+1. prop_lighthouse_big (3500 tris), 2.0 x 2.0 x 6.0 m: a tall lighthouse in white and navy bands with a teal roof, a butter yellow opaque lamp room, a small balcony ring, standing on a round rock base.
+2. prop_sailboat_small (2500 tris), 2.6 x 3.0 x 3.2 m: a cute small sailboat with a cream hull and a navy stripe, a mast with a white sail and a small coral pink flag. The hull bottom sits at y=-0.1.
+3. prop_buoy_floating (800 tris), 0.6 x 0.6 x 1.0 m: a floating channel buoy in coral pink and white bands with a small butter yellow top light.
+4. prop_rowboat_moored (1800 tris), 1.0 x 2.6 x 0.5 m: a little wooden rowboat in wood and wood light with a navy trim and two oars resting inside, a coil of rope at the bow.
+5. prop_rock_sea_cluster (1800 tris), 2.0 x 2.0 x 1.2 m: a cluster of three smooth rocks in rock gray and rock warm sticking up out of the sea with a pale pink starfish on the biggest one.
+```
+
 ## 五、模型交付後我怎麼驗收
 
 尺寸、原點、面數、材質與朝向都會檢查；原點不對、朝向相反、面數超標的我會請你重做，**尺寸偏差、位置微調我自己處理**。
@@ -174,6 +251,7 @@ Make these props as separate .glb files. Cute pastel aquarium-lobby style, chunk
 
 - [x] 已放進展館：花槽 ×2、鯨魚噴水池、地毯、小吃推車、沙發、邊桌、立燈 ×2、垃圾桶 ×2、路標、礁岩、寶箱、浮木、飼料桶、魚網架、踏台、水晶、西牆的兩幅畫與兩盞壁燈、商店前空地的小徑草地、樹、灌木、路燈、咖啡桌椅、拍照立牌、花圃
 - [ ] 檔案已在 `public/assets/models/`、還沒擺進去（等位置或之後再用）：野餐桌、矮柵欄、小噴泉、海報板、低書櫃、展示台、踏石、小木橋、船錨、雨水桶、咖啡椅（已用 2 張）、橫幅、救生圈、壁架、燈籠串、水母吊飾、三角旗、木地板與草地地磚（草地已用在彎路磚）
+- [ ] 選配、待交付：I～N 批 35 件（見四之四）
 - [x] 2026-12-04 交付（V15，尚待驗收）：G 批展示缸 4 件、H 批 7 件（含地磚、廊架、咖啡傘、欄杆轉角、繩樁）
 - [x] V12 已交付（廣場）：大門、售票亭、迎賓階梯、羅盤磚、波浪磚、海岸步道磚（還沒擺進展館，P1 會用）
 - [x] 訪客 6 位（含走路圖）已加入遊客池
