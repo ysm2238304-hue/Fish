@@ -38,7 +38,7 @@ export interface Placement {
 }
 
 /** The shop room sits at the east end of the north row; furniture positions are given relative to its centre. */
-const SHOP = { x: 11.6, z: -7.1 }
+export const SHOP = { x: 11.6, z: -7.1 }
 const inShop = (lx: number, lz: number) => ({ x: SHOP.x + lx, z: SHOP.z + lz })
 
 const HIDE_FLOOR = ['floor_slab']
