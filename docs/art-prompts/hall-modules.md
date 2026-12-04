@@ -29,6 +29,8 @@ OUTPUT: one .glb per piece, named exactly as given, plus one manifest JSON listi
 
 ## 三、模組清單
 
+> **狀態（2026-12-04）：A、B、C 三批 18 件已全部交付並驗收通過**（尺寸、原點、面數、材質、`water_volume` 皆符合；各房間自帶的 `floor_slab` 由程式隱藏，改用 `kit_floor_lobby`）。還缺的件在第九節 D 批。
+
 格子規格：一格 **6 m × 6 m**，一格的中心在原點。牆壓在格子的邊線上（牆的中心線在邊上，厚 0.3 m），所以相鄰兩格的牆可以共用。門洞固定在邊的正中央，寬 1.8 m、高 2.4 m、上緣拱形，這樣任何兩個房間都能接起來。現有的商店房間（5.14 × 4.14 m）維持原樣，由程式放進某一格，不用重做。
 
 | 批 | 檔名 | 大小（公尺） | 面數上限 | 說明 |
@@ -121,3 +123,28 @@ Build these nine files. Rooms use a 6 m x 6 m cell centered at the origin with f
 - 展館以 6 m 格子排列，鏡頭可以拖曳和縮放，每個展間點擊後切到對應的 2D 魚缸。
 - 房間布局寫成資料（哪一格放哪個模組、哪面牆開門），加房間只要加一行。
 - 魚與遊客用 2D 立繪，不需要 3D 模型。
+
+## 九、D 批提示詞（還缺的件）
+
+A、B、C 批都做完了，現在只缺「大廳邊界的矮牆」：整座展館的前方與右側不能蓋 3 公尺高的牆（鏡頭從前右上方看，會被擋住），但需要有矮牆把大廳圈起來，概念圖的大廳邊緣就是這樣。另外有一件可選的舷窗牆。
+
+在共通規格後面貼上（圖片參考請附概念圖）：
+
+```
+Build these four files. Same rules as before: meters, Y up, +Z front, origin at the bottom center, flat colors only from the palette, one root node named like the file with named child nodes, no glass, no water, no text, single-sided materials, and a manifest JSON at the end. Wall cap strips are always the light-brown 'wood' color.
+
+1) kit_wall_low_6m.glb — a LOW partition wall, 6.0 m long along X, 0.34 m thick centered on z=0, only 0.9 m high, standing on y=0. Same look as kit_wall_straight scaled down: cream-white wall surface with a rounded top, a navy blue band across the lower 0.35 m (slightly proud by 1 cm) and a thin wood cap strip on top. Both long faces identical. Max 1000 triangles. Nodes: "wall_main", "band_blue", "cap_wood".
+
+2) kit_wall_low_3m.glb — exactly the same as kit_wall_low_6m but 3.0 m long (used in pairs to leave gaps for walkways). Max 700 triangles. Same node names.
+
+3) kit_wall_low_corner.glb — a corner post 0.34 m x 0.34 m, 0.9 m high, same white body, navy band and wood cap as the low walls, with rounded vertical edges. Max 400 triangles. Nodes: "post_main", "band_blue", "cap_wood".
+
+4) kit_wall_porthole.glb — a full-height wall piece like kit_wall_straight (6.0 m long, 0.34 m thick, 3.0 m high, white with a navy lower band and a wood cap) with one big round porthole 1.2 m in diameter centered at x=0, y=1.7, cut all the way through, framed by a teal ring 8 cm thick with 8 small round bolts, window left completely EMPTY (no glass). The navy band continues under the porthole. Max 3000 triangles. Nodes: "wall_main", "band_blue", "cap_wood", "porthole_ring", "porthole_bolts".
+```
+
+### 可選的加強（不急，也可以完全不做）
+
+- **森林缸展間的植物偏小**：`hall_forest` 裡的植物只有拳頭大，缸看起來有點空。可以請 Gemini 重做一版「植物放大 2 倍、數量加到 15 株以上、加幾根垂下來的藤蔓」。
+- **海洋隧道的拱肋偏細**：`hall_ocean_tunnel` 的隧道拱肋只有一條細線，可以要求「拱肋加粗到 0.12 m 並每 0.8 m 一道」。
+
+這兩件我先用現有的版本接上遊戲，之後覺得需要再補。
