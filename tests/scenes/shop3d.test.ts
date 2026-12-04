@@ -2,11 +2,15 @@ import { describe, it, expect } from 'vitest'
 import {
   FLOOR,
   HOTSPOTS,
+  PROPS,
+  START,
   cameraDistance,
   clampToFloor,
   hotspotById,
   moveToward,
+  obstacleRects,
 } from '../../src/scenes/shop3d/layout'
+import { findPath, isFree } from '../../src/scenes/shop3d/walk'
 import { ZONES } from '../../src/data/types'
 
 describe('clampToFloor', () => {
@@ -70,11 +74,46 @@ describe('HOTSPOTS', () => {
     expect([...tanks].sort()).toEqual([...ZONES].sort())
     expect(new Set(HOTSPOTS.map((h) => h.id)).size).toBe(HOTSPOTS.length)
   })
-  it('lets the keeper stand somewhere on the floor for every hotspot', () => {
-    for (const h of HOTSPOTS) expect(clampToFloor(h.stand)).toEqual(h.stand)
+  it('lets the keeper stand somewhere on the floor, clear of furniture, for every hotspot', () => {
+    for (const h of HOTSPOTS) {
+      expect(clampToFloor(h.stand)).toEqual(h.stand)
+      expect(isFree(h.stand, obstacleRects())).toBe(true)
+    }
+  })
+  it('lets the keeper walk from the start to every hotspot', () => {
+    for (const h of HOTSPOTS) {
+      const path = findPath(START, h.stand, obstacleRects())
+      expect(path.length, h.id).toBeGreaterThan(0)
+      expect(path[path.length - 1]).toEqual(h.stand)
+    }
   })
   it('finds a hotspot by id', () => {
     expect(hotspotById('counter')?.action.kind).toBe('shop')
     expect(hotspotById('nope')).toBeUndefined()
+  })
+})
+
+describe('PROPS', () => {
+  it('has unique ids and leaves the ceiling lamp out', () => {
+    expect(new Set(PROPS.map((p) => p.id)).size).toBe(PROPS.length)
+    expect(PROPS.some((p) => p.file.includes('lamp'))).toBe(false)
+  })
+  it('puts every hotspot prop in the list', () => {
+    for (const h of HOTSPOTS) expect(PROPS.some((p) => p.id === h.id), h.id).toBe(true)
+  })
+  it('keeps every obstacle inside the room and starts the keeper in the open', () => {
+    for (const r of obstacleRects()) {
+      expect(r.minX).toBeGreaterThanOrEqual(-2.57)
+      expect(r.maxX).toBeLessThanOrEqual(2.57)
+      expect(r.minZ).toBeGreaterThanOrEqual(-2.07)
+      expect(r.maxZ).toBeLessThanOrEqual(2.07)
+    }
+    expect(isFree(START, obstacleRects())).toBe(true)
+  })
+  it('swaps width and depth for a prop turned a quarter turn', () => {
+    const shelf = PROPS.find((p) => p.id === 'shelf')!
+    const r = obstacleRects().find((_, i) => PROPS.filter((q) => q.obstacle !== false)[i].id === 'shelf')!
+    expect(r.maxX - r.minX).toBeCloseTo(shelf.size.d, 6)
+    expect(r.maxZ - r.minZ).toBeCloseTo(shelf.size.w, 6)
   })
 })
