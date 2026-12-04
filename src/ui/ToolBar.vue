@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { assetUrl } from '../data/assets'
-import { DECOR, FOODS } from '../data/items'
+import { DECOR, FOODS as ALL_FOODS, foodAbout } from '../data/items'
 import type { Zone } from '../data/types'
 import type { ToolState } from '../scenes/tank2d/interact'
 
@@ -9,7 +9,9 @@ const props = defineProps<{ tool: ToolState; inventory: Record<string, number>; 
 const emit = defineEmits<{ pick: [ToolState]; photo: [] }>()
 
 const stock = (id: string) => props.inventory[id] ?? 0
-const firstFood = computed(() => FOODS.find((f) => stock(f.id) > 0)?.id ?? FOODS[0].id)
+/** Everything for sale, and a secret mix once the player has made one. */
+const FOODS = computed(() => ALL_FOODS.filter((f) => f.forSale !== false || stock(f.id) > 0))
+const firstFood = computed(() => FOODS.value.find((f) => stock(f.id) > 0)?.id ?? FOODS.value[0].id)
 const ownedDecor = computed(() => DECOR.filter((d) => d.zone === props.zone && stock(d.id) > 0))
 const decorId = computed(() => (props.tool.tool === 'decor' ? props.tool.itemId : null))
 const feedId = computed(() => (props.tool.tool === 'feed' ? props.tool.foodId : firstFood.value))
@@ -18,7 +20,7 @@ const feedId = computed(() => (props.tool.tool === 'feed' ? props.tool.foodId : 
 <template>
   <footer class="toolbar">
     <div v-if="tool.tool === 'feed'" class="foods" role="group" aria-label="飼料">
-      <button v-for="f in FOODS" :key="f.id" type="button" :class="{ on: feedId === f.id, empty: stock(f.id) === 0 }" :aria-pressed="feedId === f.id" @click="emit('pick', { tool: 'feed', foodId: f.id })">
+      <button v-for="f in FOODS" :key="f.id" type="button" :title="foodAbout(f)" :class="{ on: feedId === f.id, empty: stock(f.id) === 0 }" :aria-pressed="feedId === f.id" @click="emit('pick', { tool: 'feed', foodId: f.id })">
         <img :src="assetUrl(f.icon)" alt="" />{{ f.zh }} ×{{ stock(f.id) }}
       </button>
       <span v-if="FOODS.every((f) => stock(f.id) === 0)" class="hint">沒有飼料了，去商店買吧</span>

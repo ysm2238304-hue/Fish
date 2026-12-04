@@ -2,11 +2,11 @@
 import { computed, ref } from 'vue'
 import { assetUrl } from '../data/assets'
 import { fishPrice, sellPrice } from '../data/economy'
-import { DECOR, FOODS, GADGETS, MEDICINES, PEARLS } from '../data/items'
+import { DECOR, FOODS, GADGETS, MEDICINES, PEARLS, RECIPES, foodAbout, getItem } from '../data/items'
 import { SPECIES } from '../data/species'
 import { ZONES, type Species, type Zone } from '../data/types'
 import type { Game } from '../game/game'
-import { buyFish, buyItem, sellFish, sellPearl } from '../game/economy'
+import { buyFish, buyItem, craft, sellFish, sellPearl } from '../game/economy'
 import { describeEconomyError, newFishId } from '../game/shopActions'
 import { ZONE_LABELS } from '../scenes/tank2d/layout'
 import type { SaveData } from '../storage/types'
@@ -14,8 +14,8 @@ import type { SaveData } from '../storage/types'
 const props = defineProps<{ game: Game }>()
 const emit = defineEmits<{ close: []; changed: [] }>()
 
-type Tab = 'fish' | 'food' | 'decor' | 'sell'
-const TABS: Array<[Tab, string]> = [['fish', '魚'], ['food', '補給'], ['decor', '裝飾'], ['sell', '賣出']]
+type Tab = 'fish' | 'food' | 'recipe' | 'decor' | 'sell'
+const TABS: Array<[Tab, string]> = [['fish', '魚'], ['food', '補給'], ['recipe', '秘方'], ['decor', '裝飾'], ['sell', '賣出']]
 const STAGE_LABELS = { egg: '魚卵', fry: '幼魚', juvenile: '成長期', adult: '成魚' } as const
 
 const tab = ref<Tab>('fish')
@@ -53,6 +53,9 @@ function run(action: (save: SaveData) => SaveData, ok: string): void {
 
 const buySpecies = (s: Species) => run((save) => buyFish(save, s.id, newFishId(Date.now())), `買了 ${s.zh}！`)
 const buyThing = (id: string, zh: string) => run((save) => buyItem(save, id), `買了 ${zh}`)
+const sellable = FOODS.filter((f) => f.forSale !== false)
+const nameOf = (id: string) => getItem(id)?.zh ?? PEARLS.find((p) => p.id === id)?.zh ?? id
+const make = (id: string, zh: string) => run((save) => craft(save, id), `合成了 ${zh}`)
 const sellOnePearl = (id: string, zh: string, price: number) => run((save) => sellPearl(save, id), `賣出 ${zh}，得到 ${price} 幣`)
 const sell = (id: string, zh: string, price: number) => run((save) => sellFish(save, id), `賣出 ${zh}，得到 ${price} 幣`)
 </script>
@@ -93,12 +96,25 @@ const sell = (id: string, zh: string, price: number) => run((save) => sellFish(s
             <small>持有 {{ owned(m.id) }}</small>
             <button type="button" @click="buyThing(m.id, m.zh)">{{ m.price }} 幣</button>
           </article>
-          <article v-for="f in FOODS" :key="f.id" class="card">
+          <article v-for="f in sellable" :key="f.id" class="card">
             <img :src="assetUrl(f.icon)" :alt="f.zh" />
             <strong>{{ f.zh }}</strong>
-            <small>持有 {{ owned(f.id) }}</small>
+            <small>{{ foodAbout(f) }}（持有 {{ owned(f.id) }}）</small>
             <button type="button" @click="buyThing(f.id, f.zh)">{{ f.price }} 幣</button>
           </article>
+        </template>
+        <template v-else-if="tab === 'recipe'">
+          <article v-for="r in RECIPES" :key="r.id" class="card">
+            <img :src="assetUrl(FOODS.find((f) => f.id === r.makes)?.icon ?? 'icon_food_star.webp')" :alt="r.zh" />
+            <strong>{{ r.zh }}</strong>
+            <small>{{ r.about }}</small>
+            <small>
+              材料：<template v-for="(n, id) in r.needs" :key="id">{{ nameOf(String(id)) }} {{ owned(String(id)) }}/{{ n }}　</template>
+              成品持有 {{ owned(r.makes) }}
+            </small>
+            <button type="button" :disabled="Object.entries(r.needs).some(([id, n]) => owned(id) < n)" @click="make(r.id, r.zh)">合成</button>
+          </article>
+          <p class="empty">材料：亮鱗粉、果凍球在「補給」買，珍珠由成魚產出（點魚收幣時一起收）。</p>
         </template>
         <template v-else-if="tab === 'decor'">
           <article v-for="d in decorHere" :key="d.id" class="card">

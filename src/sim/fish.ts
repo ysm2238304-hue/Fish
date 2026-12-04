@@ -16,18 +16,24 @@ export interface FishState {
   coinPool: number
   /** Pearls this fish has made that the player has not collected yet (fractions kept). */
   pearlPool: number
+  /** A temporary coin boost from special food, or null. */
+  shine: { mult: number; until: number } | null
+  /** Until when this fish makes pearls twice as fast, or null. */
+  pearlUntil: number | null
 }
 
 const NEXT: Record<Exclude<Stage, 'adult'>, Stage> = { egg: 'fry', fry: 'juvenile', juvenile: 'adult' }
 
 export function createFish(id: string, speciesId: number, stage: Stage = 'egg'): FishState {
-  return { id, speciesId, stage, stageElapsedMs: 0, ageMs: 0, satiety: 100, intimacy: 0, sickUntil: null, coinPool: 0, pearlPool: 0 }
+  return { id, speciesId, stage, stageElapsedMs: 0, ageMs: 0, satiety: 100, intimacy: 0, sickUntil: null, coinPool: 0, pearlPool: 0, shine: null, pearlUntil: null }
 }
 
 /** Advance one fish. coinPerMs is how many coins an adult earns per millisecond (0 means none). */
-export function tickFish(fish: FishState, elapsedMs: number, now: number, coinPerMs = 0): FishState {
+export function tickFish(fish: FishState, elapsedMs: number, now: number, baseCoinPerMs = 0): FishState {
   const elapsed = Math.max(0, elapsedMs)
   if (elapsed === 0) return { ...fish }
+  const coinPerMs = fish.shine && now < fish.shine.until ? baseCoinPerMs * fish.shine.mult : baseCoinPerMs
+  const pearlSpeed = fish.pearlUntil !== null && now < fish.pearlUntil ? 2 : 1
 
   let stage = fish.stage
   let stageElapsed = fish.stageElapsedMs
@@ -57,8 +63,8 @@ export function tickFish(fish: FishState, elapsedMs: number, now: number, coinPe
   const grown = Math.min(cap, fish.coinPool + paidMs * coinPerMs)
   const coinPool = Math.round(Math.max(fish.coinPool, grown) * 1e6) / 1e6
   const pearlPool =
-    coinPerMs > 0
-      ? Math.round(Math.max(fish.pearlPool, Math.min(SIM_CONFIG.pearlPoolCap, fish.pearlPool + paidMs / SIM_CONFIG.pearlEveryMs)) * 1e6) / 1e6
+    baseCoinPerMs > 0
+      ? Math.round(Math.max(fish.pearlPool, Math.min(SIM_CONFIG.pearlPoolCap, fish.pearlPool + (paidMs * pearlSpeed) / SIM_CONFIG.pearlEveryMs)) * 1e6) / 1e6
       : fish.pearlPool
   // A starving fish is sick and its recovery timer restarts; a fed one recovers once the timer runs out.
   let sickUntil = fish.sickUntil
@@ -66,6 +72,19 @@ export function tickFish(fish: FishState, elapsedMs: number, now: number, coinPe
   else if (sickUntil !== null && now >= sickUntil) sickUntil = null
 
   return { ...fish, stage, stageElapsedMs: stageElapsed, ageMs: fish.ageMs + elapsed, satiety, sickUntil, coinPool, pearlPool }
+}
+
+/** Push a young fish forward by this much growth time, without touching hunger or age. */
+export function growBy(fish: FishState, ms: number): FishState {
+  let stage = fish.stage
+  let elapsed = fish.stageElapsedMs + Math.max(0, ms)
+  while (stage !== 'adult') {
+    const need = SIM_CONFIG.stageMs[stage]
+    if (elapsed < need) break
+    elapsed -= need
+    stage = NEXT[stage]
+  }
+  return stage === fish.stage && elapsed === fish.stageElapsedMs ? fish : { ...fish, stage, stageElapsedMs: stage === 'adult' ? 0 : elapsed }
 }
 
 export function feed(fish: FishState, amount = 40): FishState {

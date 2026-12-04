@@ -234,7 +234,7 @@ export class Tank2DScene implements Scene {
 
   private feedFishAt(id: string, foodId: string, at: { x: number; y: number }): void {
     try {
-      this.game.apply((s) => feedFish(s, id, foodId))
+      this.game.apply((s) => feedFish(s, id, foodId, Date.now()))
     } catch (e) {
       this.hooks.say(describeEconomyError(e))
       return

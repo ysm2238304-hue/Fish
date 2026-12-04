@@ -16,8 +16,13 @@ function parseFish(raw: unknown, i: number): FishState {
   if (sickUntil !== null && !isNum(sickUntil)) throw corrupt(`fish[${i}].sickUntil`)
   if (raw.coinPool !== undefined && !isNum(raw.coinPool)) throw corrupt(`fish[${i}].coinPool`)
   if (raw.pearlPool !== undefined && !isNum(raw.pearlPool)) throw corrupt(`fish[${i}].pearlPool`)
+  const shine = raw.shine ?? null
+  if (shine !== null && (!isObj(shine) || !isNum(shine.mult) || !isNum(shine.until))) throw corrupt(`fish[${i}].shine`)
+  if (raw.pearlUntil !== undefined && raw.pearlUntil !== null && !isNum(raw.pearlUntil)) throw corrupt(`fish[${i}].pearlUntil`)
   return {
     ...(raw as unknown as FishState),
+    shine: shine === null ? null : { mult: (shine as { mult: number }).mult, until: (shine as { until: number }).until },
+    pearlUntil: (raw.pearlUntil as number | null | undefined) ?? null,
     coinPool: raw.coinPool === undefined ? 0 : (raw.coinPool as number),
     pearlPool: raw.pearlPool === undefined ? 0 : (raw.pearlPool as number),
   }

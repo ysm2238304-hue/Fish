@@ -1,9 +1,9 @@
 import { fishPrice, sellPrice } from '../data/economy'
-import { PEARLS, pearlIdFor, AUTO_COLLECTOR_ID, AUTO_FEEDER_ID, AUTO_FEED_BELOW, AUTO_SCRAPER_ID, AUTO_SCRAPE_CAP, FOODS, getItem, isDecor, isFood, isGadget, MAX_DECOR_PER_ZONE } from '../data/items'
+import { RECIPES, PEARLS, pearlIdFor, AUTO_COLLECTOR_ID, AUTO_FEEDER_ID, AUTO_FEED_BELOW, AUTO_SCRAPER_ID, AUTO_SCRAPE_CAP, FOODS, getItem, isDecor, isFood, isGadget, MAX_DECOR_PER_ZONE } from '../data/items'
 import { SPECIES } from '../data/species'
 import type { Zone } from '../data/types'
 import { SIM_CONFIG } from '../sim/config'
-import { createFish, feed } from '../sim/fish'
+import { createFish, feed, growBy } from '../sim/fish'
 import type { SaveData } from '../storage/types'
 
 export type EconomyErrorCode = 'poor' | 'not-for-sale' | 'no-stock' | 'not-found' | 'full' | 'full-stomach' | 'not-sick' | 'owned' | 'not-done' | 'claimed'
@@ -61,15 +61,41 @@ export function buyItem(save: SaveData, itemId: string): SaveData {
   return withInventory(withCoins(save, save.player.coins - item.price), itemId, 1)
 }
 
-export function feedFish(save: SaveData, fishId: string, foodId: string): SaveData {
+const zoneOfSpecies = (speciesId: number) => SPECIES.find((s) => s.id === speciesId)?.zone
+
+export function feedFish(save: SaveData, fishId: string, foodId: string, now: number = Date.now()): SaveData {
   const food = getItem(foodId)
   if (!food || !isFood(food)) throw new EconomyError('not-found')
   const target = save.fish.find((f) => f.id === fishId)
   if (!target) throw new EconomyError('not-found')
   if ((save.inventory[foodId] ?? 0) < 1) throw new EconomyError('no-stock')
+  const effect = food.effect
+  if (effect?.kind === 'vitality') {
+    const zone = zoneOfSpecies(target.speciesId)
+    const sameTank = (f: SaveData['fish'][number]) => zoneOfSpecies(f.speciesId) === zone
+    if (save.fish.filter(sameTank).every((f) => f.satiety >= 95)) throw new EconomyError('full-stomach')
+    const filled = { ...save, fish: save.fish.map((f) => (sameTank(f) ? { ...f, satiety: 100 } : f)) }
+    return withInventory(mapFish(filled, fishId, (f) => ({ ...f, intimacy: f.intimacy + 1 })), foodId, -1)
+  }
   if (target.satiety >= 95) throw new EconomyError('full-stomach')
-  const fed = mapFish(save, fishId, (f) => ({ ...feed(f, food.satiety), intimacy: f.intimacy + 1 }))
+  const fed = mapFish(save, fishId, (f) => {
+    let out = { ...feed(f, food.satiety), intimacy: f.intimacy + 1 }
+    if (effect?.kind === 'grow') out = growBy(out, effect.ms)
+    else if (effect?.kind === 'shine') out = { ...out, shine: { mult: Math.max(effect.mult, f.shine && now < f.shine.until ? f.shine.mult : 0), until: now + effect.ms } }
+    else if (effect?.kind === 'pearl') out = { ...out, pearlUntil: now + effect.ms }
+    return out
+  })
   return withInventory(fed, foodId, -1)
+}
+
+/** Make a secret mix from its recipe: the ingredients are used up. */
+export function craft(save: SaveData, recipeId: string): SaveData {
+  const recipe = RECIPES.find((r) => r.id === recipeId)
+  if (!recipe) throw new EconomyError('not-found')
+  for (const [id, n] of Object.entries(recipe.needs)) if ((save.inventory[id] ?? 0) < n) throw new EconomyError('no-stock')
+  let out = save
+  for (const [id, n] of Object.entries(recipe.needs)) out = withInventory(out, id, -n)
+  return withInventory(out, recipe.makes, 1)
 }
 
 /**
@@ -78,7 +104,7 @@ export function feedFish(save: SaveData, fishId: string, foodId: string): SaveDa
  */
 export function autoFeed(save: SaveData): SaveData {
   if ((save.inventory[AUTO_FEEDER_ID] ?? 0) < 1) return save
-  const foods = [...FOODS].sort((a, b) => a.price - b.price)
+  const foods = FOODS.filter((f) => f.auto).sort((a, b) => a.price - b.price)
   let out = save
   for (const fish of save.fish) {
     if (fish.stage === 'egg' || fish.satiety >= AUTO_FEED_BELOW) continue
@@ -88,8 +114,6 @@ export function autoFeed(save: SaveData): SaveData {
   }
   return out
 }
-
-const zoneOfSpecies = (speciesId: number) => SPECIES.find((s) => s.id === speciesId)?.zone
 
 /** Take the whole pearls out of these fish and into the inventory, each in the colour of its tank. */
 function gatherPearls(save: SaveData, only?: string): SaveData {
