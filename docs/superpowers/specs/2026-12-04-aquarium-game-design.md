@@ -36,10 +36,10 @@
 - **Vue 3 + Vite + TypeScript**；因企劃使用 Vue 3 與 Three.js，採用建置工具（取代先前「無建置步驟」的想法）。
 - **渲染**：2D 用 Canvas 2D；3D 用 Three.js（階段二才實作）。兩者互斥運行。
 - **模擬層**（成長、飢餓、離線結算、配種）寫成與介面無關的純 TypeScript，用 **Vitest** 測試。
-- **資料驅動**：魚種與參數放 JSON；100 種魚清單由 `docs/fish-art/prompts.csv` 轉成 `species.json`。
+- **資料驅動**：魚種與參數放 JSON；100 種魚清單由 `species_manifest_100.json`（使用者提供，含 zone、kind、`anim_type`）轉成 `species.json`。
 - **存檔**：定義存檔介面，先實作本機（localStorage／IndexedDB）版本，雲端（Supabase 或 Firebase）版本之後接同一介面；存檔帶版本號並可匯出。
 - **部署**：GitHub Pages（子路徑 `/Fish/`），以 GitHub Actions 建置。
-- **魚圖**：由使用者以 `docs/fish-art/prompts.md` 的提示詞生成；放入 `public/assets/fish/`，檔名依 CSV 的 `file` 欄。圖未到之前，以程式繪製的簡易魚暫代，抽換不需改程式。
+- **魚圖**：100 張 512×512 透明 WebP 已由使用者完成（動作類型：swim、bottom、upright、jelly、glass_stick），放入 `public/assets/fish/`，檔名依清單的 `file` 欄。個別圖載入失敗時退回程式繪製的簡易魚。
 - **離線結算**：成長與產出照常累積；飢餓與生病以安全下限處理，不直接致死。
 
 ## 6. 框架範圍（本次交付）

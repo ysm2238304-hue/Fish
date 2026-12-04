@@ -6,7 +6,7 @@
 
 **Architecture:** 純 TypeScript 的模擬層（不碰 DOM）加資料層、存檔層，與 Vue 3 介面、Canvas 場景層分離。場景由 SceneManager 管理，保證同時只有一個場景在運行。3D 館、雲端存檔、配種等只留型別與插槽，不實作。
 
-**Tech Stack:** Vue 3、Vite、TypeScript、Vitest、csv-parse（僅建置腳本）、tsx、GitHub Actions + Pages。Node 22。
+**Tech Stack:** Vue 3、Vite、TypeScript、Vitest、tsx（僅建置腳本）、GitHub Actions + Pages。Node 22。
 
 **Spec:** `docs/superpowers/specs/2026-12-04-aquarium-game-design.md`（第 5、6 節）
 
@@ -15,7 +15,7 @@
 - Vue 3 + Vite + TypeScript；測試用 Vitest；Vite `base` 必須是 `/Fish/`（GitHub Pages 子路徑）。
 - 不引入 three.js、Supabase、Firebase 或任何 UI 框架套件；本計畫不實作 3D、雙人連線、配種、飼料、自動化道具、訂單、人物紙娃娃。
 - `src/sim/**` 與 `src/storage/**`、`src/data/**` 不得 import `vue`、`document`、`window`（可注入的介面除外）。
-- 魚圖放 `public/assets/fish/`，檔名取自 `docs/fish-art/prompts.csv` 的 `file` 欄；圖不存在時用程式繪製占位魚，抽換不改程式。
+- 魚圖（100 張，512×512 透明 WebP，已由使用者做好並放在 `origin/main` 的 `art/fish/`）放進 `public/assets/fish/`，檔名取自 `species_manifest_100.json` 的 `file` 欄（去掉 `art/fish/` 前綴）；個別圖載入失敗時退回程式繪製的占位魚。魚種資料的唯一來源是這份清單，不再使用 `docs/fish-art/prompts.csv`。
 - 存檔必帶版本號 `version`，可匯出為代碼字串；離線不得讓魚死亡。
 - 2D 與 3D 場景互斥運行：切換時先 `stop()` 與 `unmount()` 舊場景，再 `mount()` 與 `start()` 新場景。
 - 介面文字一律繁體中文。
@@ -37,8 +37,10 @@
 package.json  tsconfig.json  vite.config.ts  index.html  .gitignore  README.md
 .github/workflows/deploy.yml
 public/assets/fish/.gitkeep
-scripts/species-from-csv.ts      CSV 文字 → Species[]（可被測試 import）
-scripts/build-species.ts         CLI：讀 CSV，寫 src/data/species.json
+scripts/species-from-manifest.ts 清單 JSON → Species[]（可被測試 import）
+scripts/build-species.ts         CLI：讀清單，寫 src/data/species.json
+docs/fish-art/                   species_manifest_100.json、prompts_v2.csv/.md、previews/（自 main 帶入）
+public/assets/fish/              100 張魚圖（自 main 的 art/fish 移入）
 src/data/types.ts  species.json  species.ts
 src/sim/config.ts  time.ts  fish.ts  offline.ts
 src/storage/types.ts  migrate.ts  saveCode.ts  localStore.ts
@@ -63,39 +65,43 @@ tests/**  與 src 對應
 - Produces: npm scripts `dev`、`build`（`vue-tsc --noEmit && vite build`）、`preview`、`test`（`vitest run`）、`build:species`（`tsx scripts/build-species.ts`）；Vite `base: '/Fish/'`；Vitest `environment: 'node'`。
 
 - [ ] **Step 1: 寫失敗測試** `tests/env.test.ts`：`expect(import.meta.env.BASE_URL).toBe('/Fish/')`。
-- [ ] **Step 2: 建立專案檔並安裝依賴** — `npm install vue && npm install -D vite @vitejs/plugin-vue typescript vue-tsc vitest csv-parse tsx`。`tsconfig.json` 開啟 `strict`、`resolveJsonModule`，include `src`、`scripts`、`tests`。`.gitignore` 含 `node_modules`、`dist`。`App.vue` 先只顯示標題。
+- [ ] **Step 2: 建立專案檔並安裝依賴** — `npm install vue && npm install -D vite @vitejs/plugin-vue typescript vue-tsc vitest tsx`。`tsconfig.json` 開啟 `strict`、`resolveJsonModule`，include `src`、`scripts`、`tests`。`.gitignore` 含 `node_modules`、`dist`。`App.vue` 先只顯示標題。
 - [ ] **Step 3: 寫部署流程** `.github/workflows/deploy.yml`：push 到 `main` 時執行 checkout、setup-node 22、`npm ci`、`npm test`、`npm run build`，再用 `actions/upload-pages-artifact` 與 `actions/deploy-pages` 發布 `dist`。
 - [ ] **Step 4: 驗證** — Run: `npm test && npm run build`；Expected: 測試 PASS、`dist/index.html` 存在且內含 `/Fish/assets/`。
 - [ ] **Step 5: Commit** — `git add -A && git commit -m "chore: scaffold Vite Vue TS project with Pages deploy"`
 
 ---
 
-### Task 2: 魚種資料（100 種）
+### Task 2: 魚種資料與魚圖（100 種）
 
 **Files:**
-- Create: `scripts/species-from-csv.ts`, `scripts/build-species.ts`, `src/data/types.ts`, `src/data/species.json`（產出）, `src/data/species.ts`
+- Create: `scripts/species-from-manifest.ts`, `scripts/build-species.ts`, `src/data/types.ts`, `src/data/species.json`（產出）, `src/data/species.ts`
+- Bring in from `origin/main`: `art/fish/*.webp` → `public/assets/fish/`；`species_manifest_100.json`、`prompts_v2.csv`、`prompts_v2.md` → `docs/fish-art/`；`previews/` → `docs/fish-art/previews/`；刪除舊的 `docs/fish-art/prompts.csv` 與 `prompts.md`
 - Test: `tests/data/species.test.ts`
 
 **Interfaces:**
 - Produces（`src/data/types.ts`）：
   `type Zone = 'freshwater' | 'coral' | 'deepsea'`；
   `type SpeciesKind = 'original' | 'bred' | 'couple'`；
-  `type Pose = 'swim' | 'crawl' | 'upright' | 'float' | 'jelly' | 'top'`；
-  `interface Species { id: number; zone: Zone; kind: SpeciesKind; zh: string; en: string; file: string; pose: Pose }`
-- Produces（`scripts/species-from-csv.ts`）：`speciesFromCsv(csvText: string): Species[]`
+  `type AnimType = 'swim' | 'bottom' | 'upright' | 'jelly' | 'glass_stick'`；
+  `interface Species { id: number; zone: Zone; kind: SpeciesKind; zh: string; en: string; file: string; anim: AnimType }`
+- Produces（`scripts/species-from-manifest.ts`）：`speciesFromManifest(json: unknown): Species[]`（讀 `items`；`file` 去掉 `art/fish/` 前綴；中文 zone 對應：`淡水雨林草缸`→freshwater、`熱帶珊瑚海水缸`→coral、`夢幻深海冷水缸`→deepsea；中文 kind 對應：`原種`→original、`秘方／育種品系` 與 `稀有發光品系`→bred、`雙人聯姻限定`→couple；`anim_type` 直接對應 `anim`；遇到未知值拋錯）
 - Produces（`src/data/species.ts`）：`SPECIES: readonly Species[]`；`getSpecies(id: number): Species`（未知 id 拋 `Error('Unknown species id: <id>')`）；`speciesByZone(zone: Zone): Species[]`；`validateSpecies(list: unknown): Species[]`（欄位型別錯、id 重複、`file` 不以 `.webp` 結尾則拋錯）；`spriteUrl(s: Species): string`（`${import.meta.env.BASE_URL}assets/fish/${s.file}`）
 
-- [ ] **Step 1: 寫失敗測試** `tests/data/species.test.ts`，斷言：
-  - `speciesFromCsv(讀取 docs/fish-art/prompts.csv)` 長度 100，id 為 1 到 100 且唯一（CSV 開頭有 BOM、提示詞含逗號與引號，必須正確解析）。
-  - 各 zone 數量：freshwater 35、coral 35、deepsea 30；各 kind 數量：original 56、bred 24、couple 20。
-  - id 1 → `{zh:'孔雀魚', zone:'freshwater', kind:'original', pose:'swim', file:'001_guppy.webp'}`；id 8 pose 為 `crawl`；id 41 為 `upright`；id 54 為 `top`；id 71 為 `jelly`；id 74 為 `float`。
-  - 中文 kind 對應：`原種`→original、`秘方／育種品系` 與 `稀有發光品系`→bred、`雙人聯姻限定`→couple；pose 由提示詞內的片語判斷（`swimming horizontally`→swim、`crawling along`→crawl、`floating upright`→upright、`floating gently`→float、`bell on top`→jelly、`top-down`→top）。
-  - `speciesFromCsv(...)` 的結果與已提交的 `src/data/species.json` 深度相等（資料未過期）。
-  - `getSpecies(999)` 拋錯；`validateSpecies` 對重複 id 拋錯。
-- [ ] **Step 2: Run** `npx vitest run tests/data` — Expected: FAIL（模組不存在）。
-- [ ] **Step 3: 實作** `speciesFromCsv`（用 `csv-parse/sync`，`bom: true`）、`build-species.ts`（寫出縮排 2 格的 JSON）、`species.ts`。
-- [ ] **Step 4: 產生資料** — Run: `npm run build:species`；再 Run: `npx vitest run tests/data`；Expected: PASS。
-- [ ] **Step 5: Commit** — `git add -A && git commit -m "feat(data): species table for 100 fish generated from art prompts csv"`
+- [ ] **Step 1: 帶入資產** — Run: `git fetch origin main && git checkout origin/main -- art species_manifest_100.json prompts_v2.csv prompts_v2.md previews`，再 `mkdir -p public/assets/fish docs/fish-art && git mv art/fish/*.webp public/assets/fish/`，把清單、v2 提示詞與 previews 移到 `docs/fish-art/`，`git rm docs/fish-art/prompts.csv docs/fish-art/prompts.md`，移除空的 `art/`；刪除 `public/assets/fish/.gitkeep`。Expected: `ls public/assets/fish | wc -l` 為 100。
+- [ ] **Step 2: 寫失敗測試** `tests/data/species.test.ts`，斷言：
+  - `speciesFromManifest(讀取 docs/fish-art/species_manifest_100.json)` 長度 100，id 為 1 到 100 且唯一。
+  - 各 zone 數量：freshwater 35、coral 35、deepsea 30；各 kind 數量：original 56、bred 24、couple 20；各 anim 數量：swim 64、bottom 16、upright 10、jelly 8、glass_stick 2。
+  - id 1 為 `{zh:'孔雀魚', zone:'freshwater', kind:'original', anim:'swim', file:'001_guppy.webp'}`；id 8 anim 為 `bottom`；id 41、74 為 `upright`；id 54、70 為 `glass_stick`；id 71 為 `jelly`；id 76 為 `swim`。
+  - 以新清單為準的更名：id 12 的 `zh` 為 `黑球魚`；id 19 的 `file` 為 `019_boesemani_rainbowfish.webp`；id 72 的 `zh` 為 `太平洋海刺水母`、`file` 為 `072_pacific_sea_nettle.webp`。
+  - `speciesFromManifest(...)` 的結果與已提交的 `src/data/species.json` 深度相等（資料未過期）。
+  - **每個 `Species.file` 都真的存在於 `public/assets/fish/`**（用 `fs.existsSync`），且該資料夾內沒有清單以外的多餘 `.webp`。
+  - 魚圖尺寸皆為 512×512：讀每個 WebP 檔頭取寬高（支援 `VP8 `、`VP8L`、`VP8X` 三種），全部相等於 512。
+  - `getSpecies(999)` 拋錯；`validateSpecies` 對重複 id 拋錯；`speciesFromManifest` 遇到未知 `anim_type` 拋錯。
+- [ ] **Step 3: Run** `npx vitest run tests/data` — Expected: FAIL（模組不存在）。
+- [ ] **Step 4: 實作** `speciesFromManifest`、`build-species.ts`（寫出縮排 2 格的 JSON）、`species.ts`。
+- [ ] **Step 5: 產生資料** — Run: `npm run build:species`；再 Run: `npx vitest run tests/data`；Expected: PASS。
+- [ ] **Step 6: Commit** — `git add -A && git commit -m "feat(data): species table and 100 fish sprites from manifest"`
 
 ---
 
@@ -215,7 +221,7 @@ tests/**  與 src 對應
 - Produces（`types.ts`）：`type SceneId = 'tank2d' | 'aquarium3d'`；`interface Scene { readonly id: SceneId; mount(container: HTMLElement): void; start(): void; stop(): void; unmount(): void }`
 - Produces（`sceneManager.ts`）：`class SceneManager { constructor(container: HTMLElement, factories: Record<SceneId, () => Scene>); switchTo(id: SceneId): void; active(): SceneId | null; dispose(): void }`；切換同一場景為 no-op；`dispose` 會 `stop` 並 `unmount` 目前場景
 - Produces（`motion.ts`）：`interface Swimmer { x: number; y: number; vx: number }`；`swimStep(s: Swimmer, dtMs: number, bounds: { w: number; h: number }): Swimmer`（以 `x += vx * dtMs / 1000` 移動；碰到 `x <= 0` 或 `x >= bounds.w` 時夾住並反轉 `vx`；`y` 夾在 0 到 `bounds.h`）
-- Produces（`placeholderFish.ts`）：`placeholderHue(speciesId: number): number`（`(speciesId * 47) % 360`）；`drawPlaceholderFish(ctx: CanvasRenderingContext2D, species: Species, x: number, y: number, scale: number, facing: 1 | -1): void`（橢圓身體加三角尾，色相取自 `placeholderHue`；爬行與水母等 pose 同樣用此圖形，框架階段不區分）
+- Produces（`placeholderFish.ts`）：`placeholderHue(speciesId: number): number`（`(speciesId * 47) % 360`）；`drawPlaceholderFish(ctx: CanvasRenderingContext2D, species: Species, x: number, y: number, scale: number, facing: 1 | -1): void`（橢圓身體加三角尾，色相取自 `placeholderHue`；只在魚圖載入失敗時使用，不依 `anim` 區分）
 - Produces（`Tank2DScene.ts`）：`class Tank2DScene implements Scene { constructor(game: Game) }`；`id` 為 `'tank2d'`
 
 - [ ] **Step 1: 寫失敗測試**，斷言：
@@ -223,7 +229,7 @@ tests/**  與 src 對應
   - `swimStep`：在右邊界向右移動後 `vx` 反向且 `x === bounds.w`；在左邊界同理；`y` 超出會被夾住；正常移動 `x` 增加量為 `vx * dt / 1000`。
   - `placeholderHue(1) === 47`、`placeholderHue(100)` 在 `[0, 360)`，且同一 id 結果相同、不同 id（1 與 2）結果不同。
 - [ ] **Step 2: Run** `npx vitest run tests/scenes` — Expected: FAIL。
-- [ ] **Step 3: 實作** `SceneManager`、`motion`、`placeholderFish`。`Tank2DScene`：`mount` 建立填滿容器的 canvas 並監聽尺寸；`start` 用 `requestAnimationFrame` 迴圈，對 `game.save.fish` 每條魚維護 `Swimmer`（初始位置與速度由魚 id 雜湊決定），每幀 `swimStep` 並以 `drawPlaceholderFish` 繪製（幼魚縮放依 `stageProgress`，蛋畫成小圓點）；`stop` 取消動畫迴圈；`unmount` 移除 canvas 與監聽。另外嘗試以 `spriteUrl` 載入圖片，載入失敗就維持占位繪製（失敗結果要記住，不重複請求）。`Aquarium3DScene` 的 `mount` 只放一段文字「3D 水族館（第二階段實作）」。
+- [ ] **Step 3: 實作** `SceneManager`、`motion`、`placeholderFish`。`Tank2DScene`：`mount` 建立填滿容器的 canvas 並監聽尺寸；`start` 用 `requestAnimationFrame` 迴圈，對 `game.save.fish` 每條魚維護 `Swimmer`（初始位置與速度由魚 id 雜湊決定），每幀 `swimStep` 並以 `drawPlaceholderFish` 繪製（幼魚縮放依 `stageProgress`，蛋畫成小圓點）；`stop` 取消動畫迴圈；`unmount` 移除 canvas 與監聽。每條魚以 `spriteUrl` 載入 512×512 透明 WebP 並繪製（圖朝右，向左游時水平翻轉；同一物種的圖共用一次載入）；載入失敗就改畫占位魚，失敗結果要記住，不重複請求。框架階段所有 `anim` 先用同一種水平游動，不實作爬行、直立、水母的專屬動作。`Aquarium3DScene` 的 `mount` 只放一段文字「3D 水族館（第二階段實作）」。
 - [ ] **Step 4: Run** `npx vitest run tests/scenes` — Expected: PASS。
 - [ ] **Step 5: Commit** — `git add -A && git commit -m "feat(scenes): scene manager and placeholder 2D tank"`
 
@@ -242,7 +248,7 @@ tests/**  與 src 對應
 - [ ] **Step 2: 實作 `App.vue`**：頂部列顯示館名與金幣；兩個分頁按鈕（「2D 魚缸」「3D 水族館」）呼叫 `SceneManager.switchTo`；場景容器填滿其餘空間，直式與橫式皆可用；`onMounted` 切到 `tank2d` 並每秒呼叫 `game.tick(Date.now())`；`onBeforeUnmount` 清除計時並 `dispose`。
 - [ ] **Step 3: 寫 `README.md`**（繁體中文）：指令 `npm run dev`、`npm test`、`npm run build`；魚圖放 `public/assets/fish/` 並沿用 CSV 檔名；更新 CSV 後執行 `npm run build:species`；Pages 需在倉庫設定開啟。
 - [ ] **Step 4: 全部驗證** — Run: `npm test && npm run build`；Expected: 全部 PASS、build 成功。
-- [ ] **Step 5: 瀏覽器驗證** — Run: `npm run build && npx vite preview --port 4173 &`，再用預裝的 Playwright（`require('playwright')`，`chromium.launch()`）開啟 `http://localhost:4173/Fish/`，視窗 390×844 與 1280×720 各截一張圖到 scratchpad；Expected：頁面無 console error、有 canvas、畫面有 3 條會移動的占位魚（隔 1 秒兩張截圖的魚位置不同）；點「3D 水族館」後 canvas 消失並出現占位文字，再點回「2D 魚缸」魚缸恢復。
+- [ ] **Step 5: 瀏覽器驗證** — Run: `npm run build && npx vite preview --port 4173 &`，再用預裝的 Playwright（`require('playwright')`，`chromium.launch()`）開啟 `http://localhost:4173/Fish/`，視窗 390×844 與 1280×720 各截一張圖到 scratchpad；Expected：頁面無 console error、有 canvas、畫面有 3 條會移動的魚且使用真正的魚圖而不是占位橢圓（可在頁面內確認孔雀魚圖片 `naturalWidth` 為 512，隔 1 秒兩張截圖的魚位置不同）；點「3D 水族館」後 canvas 消失並出現占位文字，再點回「2D 魚缸」魚缸恢復。
 - [ ] **Step 6: Commit 並推送** — `git add -A && git commit -m "feat(app): UI shell wiring scenes, game and autosave" && git push -u origin claude/magical-lovelace-l0m47o`
 
 ---
