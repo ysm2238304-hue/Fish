@@ -16,6 +16,8 @@ import ShopSheet from './ui/ShopSheet.vue'
 import CharacterSheet from './ui/CharacterSheet.vue'
 import { assetUrl } from './data/assets'
 import ToolBar from './ui/ToolBar.vue'
+import ShortcutsSheet from './ui/ShortcutsSheet.vue'
+import { shortcutFor } from './ui/shortcuts'
 import BuildBar from './ui/BuildBar.vue'
 import type { Ground } from './scenes/shop3d/plaza'
 import { charmOf } from './game/furniture'
@@ -44,6 +46,7 @@ const zone = ref<Zone>('freshwater')
 const showShop = ref(false)
 const showMemorial = ref(false)
 const showOrders = ref(false)
+const showHelp = ref(false)
 const stars = ref(starsFor(props.game.save.reputation))
 const orderReady = ref(0)
 let starsShown = stars.value
@@ -222,7 +225,32 @@ async function doImport(): Promise<void> {
   }
 }
 
+/** Page-level keys: switch view, open a sheet, close one. The 3D hall handles its own keys (W A S D E F, arrows). */
+function onShortcut(ev: KeyboardEvent): void {
+  if (ev.ctrlKey || ev.metaKey || ev.altKey) return
+  const el = ev.target as HTMLElement | null
+  const typing = !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT')
+  const overlay = showShop.value || showMemorial.value || showOrders.value || showBackup.value || showCharacter.value || showHelp.value
+  const action = shortcutFor(ev.key, { typing, overlay, scene: active.value, building: build.value !== null })
+  if (!action) return
+  if (action === 'close') {
+    if (showHelp.value) showHelp.value = false
+    else if (showShop.value) showShop.value = false
+    else if (showOrders.value) showOrders.value = false
+    else if (showMemorial.value) showMemorial.value = false
+    else if (showBackup.value) showBackup.value = false
+    else if (showCharacter.value && props.game.save.player.avatar !== null) showCharacter.value = false // the first-run pick cannot be skipped
+  } else if (action === 'tank2d' || action === 'aquarium3d') show(action)
+  else if (action === 'build') startBuild(null)
+  else if (action === 'orders') showOrders.value = true
+  else if (action === 'memorial') showMemorial.value = true
+  else if (action === 'backup') openBackup()
+  else showHelp.value = !showHelp.value
+  ev.preventDefault()
+}
+
 onMounted(() => {
+  window.addEventListener('keydown', onShortcut)
   if (!container.value) return
   manager = new SceneManager(container.value, {
     tank2d: () => {
@@ -241,6 +269,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onShortcut)
   window.clearInterval(timer)
   window.clearTimeout(toastTimer)
   manager?.dispose()
@@ -261,12 +290,13 @@ onBeforeUnmount(() => {
       </span>
       <span v-if="care > 0" class="care" role="status">{{ care }} 條魚需要照顧</span>
       <nav class="tabs">
-        <button type="button" :class="{ on: active === 'tank2d' }" :aria-pressed="active === 'tank2d'" @click="show('tank2d')">2D 魚缸</button>
-        <button type="button" :class="{ on: active === 'aquarium3d' }" :aria-pressed="active === 'aquarium3d'" @click="show('aquarium3d')">3D 水族館</button>
-        <button v-if="active === 'aquarium3d' && !build" type="button" @click="startBuild(null)">佈置</button>
-        <button type="button" @click="showOrders = true">委託<span v-if="orderReady > 0" class="dot">{{ orderReady }}</span></button>
-        <button type="button" @click="showMemorial = true">紀念冊</button>
-        <button type="button" @click="openBackup">存檔</button>
+        <button type="button" title="快捷鍵 1" :class="{ on: active === 'tank2d' }" :aria-pressed="active === 'tank2d'" @click="show('tank2d')">2D 魚缸</button>
+        <button type="button" title="快捷鍵 2" :class="{ on: active === 'aquarium3d' }" :aria-pressed="active === 'aquarium3d'" @click="show('aquarium3d')">3D 水族館</button>
+        <button v-if="active === 'aquarium3d' && !build" type="button" title="快捷鍵 B" @click="startBuild(null)">佈置</button>
+        <button type="button" title="快捷鍵 O" @click="showOrders = true">委託<span v-if="orderReady > 0" class="dot">{{ orderReady }}</span></button>
+        <button type="button" title="快捷鍵 M" @click="showMemorial = true">紀念冊</button>
+        <button type="button" title="快捷鍵 K" @click="openBackup">存檔</button>
+        <button type="button" title="快捷鍵 ?" aria-label="快捷鍵說明" @click="showHelp = true">⌨</button>
       </nav>
     </header>
     <div v-if="saveStatus.failed" class="warn" role="alert">
@@ -284,6 +314,7 @@ onBeforeUnmount(() => {
     <p v-if="nearLabel && active === 'aquarium3d' && !build" class="near" aria-live="polite"><kbd>E</kbd> 互動：{{ nearLabel }}</p>
     <CharacterSheet v-if="showCharacter" :game="game" :required="props.game.save.player.avatar === null" @done="showCharacter = false; refresh()" @close="showCharacter = false" />
     <OrdersSheet v-if="showOrders" :game="game" @close="showOrders = false" @changed="refresh" />
+    <ShortcutsSheet v-if="showHelp" @close="showHelp = false" />
     <MemorialSheet v-if="showMemorial" :game="game" @close="showMemorial = false" />
     <ShopSheet v-if="showShop" :game="game" @close="showShop = false" @changed="refresh" @build="startBuild" />
     <BuildBar v-if="build" :item-id="build.itemId" :tile="build.tile" :zone="buildZone" :stock="stock" :charm="charm" :placed="placedCount" @pick="startBuild" @organize="startBuild(null)" @tile="startTile" @zone="pickBuildZone" @done="endBuild" />

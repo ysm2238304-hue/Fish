@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CAM_DIR, CAM_LIMITS, HALL_BOUNDS, INITIAL_TARGET, SKIRT_MARGIN, START, clampDist, clampTarget, followStep, keyPanDelta, keyWalkDelta, labelScale, viewFootprint } from '../../src/scenes/shop3d/hall'
+import { CAM_DIR, CAM_LIMITS, HALL_BOUNDS, INITIAL_TARGET, SKIRT_MARGIN, START, clampDist, clampTarget, followStep, keyPanDelta, keyWalkDelta, labelScale, viewFootprint, zoomStep } from '../../src/scenes/shop3d/hall'
 
 const len = (p: { x: number; z: number }) => Math.hypot(p.x, p.z)
 const dot = (a: { x: number; z: number }, b: { x: number; z: number }) => (a.x * b.x + a.z * b.z) / (len(a) * len(b))
@@ -105,5 +105,17 @@ describe('keyWalkDelta', () => {
     const a = keyWalkDelta({ x: -1, y: -1 }, 1, 1000)
     const b = keyPanDelta({ x: -1, y: -1 }, 10, 1000)
     expect(dot(a, b)).toBeCloseTo(1, 9)
+  })
+})
+
+describe('zoomStep', () => {
+  it('+ moves in and - moves out by the same factor', () => {
+    expect(zoomStep(10, 1)).toBeCloseTo(8.5, 9)
+    expect(zoomStep(10, -1)).toBeCloseTo(10 / 0.85, 9)
+    expect(zoomStep(zoomStep(10, 1), -1)).toBeCloseTo(10, 9)
+  })
+  it('never goes past the zoom limits', () => {
+    expect(zoomStep(CAM_LIMITS.minDist, 1)).toBe(CAM_LIMITS.minDist)
+    expect(zoomStep(CAM_LIMITS.maxDist, -1)).toBe(CAM_LIMITS.maxDist)
   })
 })

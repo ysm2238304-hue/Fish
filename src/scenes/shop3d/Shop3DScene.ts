@@ -23,6 +23,7 @@ import {
   followStep,
   keyPanDelta,
   keyWalkDelta,
+  zoomStep,
   nearestHotspot,
   labelScale,
   hotspotById,
@@ -403,6 +404,10 @@ export class Shop3DScene implements Scene {
     if (!this.running || document.querySelector('[role="dialog"]')) return
     if (key === 'f') {
       this.follow = true
+      return
+    }
+    if (key === '+' || key === '=' || key === '-' || key === '_') {
+      this.camDist = zoomStep(this.camDist, key === '+' || key === '=' ? 1 : -1)
       return
     }
     if (key === 'e' || (key === ' ' && target?.tagName !== 'BUTTON')) {

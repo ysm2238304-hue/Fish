@@ -387,6 +387,11 @@ export function clampDist(d: number): number {
   return Math.min(CAM_LIMITS.maxDist, Math.max(CAM_LIMITS.minDist, d))
 }
 
+/** One press of + (`dir` 1, closer) or - (`dir` -1, farther). */
+export function zoomStep(dist: number, dir: 1 | -1): number {
+  return clampDist(dir === 1 ? dist * 0.85 : dist / 0.85)
+}
+
 /**
  * How far the camera target moves (world metres) when the map is dragged by (dxPx, dyPx).
  * Dragging right moves the target left; dragging down moves it away from the camera (the ground
