@@ -7,7 +7,9 @@ import type { SaveStore } from './storage/types'
 import { SceneManager } from './scenes/sceneManager'
 import { Tank2DScene } from './scenes/tank2d/Tank2DScene'
 import { Aquarium3DScene } from './scenes/aquarium3d/Aquarium3DScene'
+import { ZONE_LABELS } from './scenes/tank2d/layout'
 import type { SceneId } from './scenes/types'
+import { ZONES, type Zone } from './data/types'
 
 const props = defineProps<{ game: Game; store: SaveStore; saveStatus: { failed: boolean } }>()
 
@@ -19,12 +21,32 @@ const showBackup = ref(false)
 const exportCode = ref('')
 const importText = ref('')
 const message = ref('')
+const zone = ref<Zone>('freshwater')
+const toast = ref('')
+let toastTimer = 0
+let tank: Tank2DScene | null = null
 let manager: SceneManager | null = null
 let timer = 0
 
 function show(id: SceneId): void {
   manager?.switchTo(id)
   active.value = id
+}
+
+function say(text: string): void {
+  toast.value = text
+  window.clearTimeout(toastTimer)
+  toastTimer = window.setTimeout(() => (toast.value = ''), 2500)
+}
+
+function refresh(): void {
+  name.value = props.game.save.player.name
+  coins.value = props.game.save.player.coins
+}
+
+function pickZone(z: Zone): void {
+  zone.value = z
+  tank?.setZone(z)
 }
 
 function openBackup(): void {
@@ -64,19 +86,23 @@ async function doImport(): Promise<void> {
 onMounted(() => {
   if (!container.value) return
   manager = new SceneManager(container.value, {
-    tank2d: () => new Tank2DScene(props.game),
+    tank2d: () => {
+      tank = new Tank2DScene(props.game, { changed: refresh, say })
+      tank.setZone(zone.value)
+      return tank
+    },
     aquarium3d: () => new Aquarium3DScene(),
   })
   show('tank2d')
   timer = window.setInterval(() => {
     props.game.tick(Date.now())
-    name.value = props.game.save.player.name
-    coins.value = props.game.save.player.coins
+    refresh()
   }, 1000)
 })
 
 onBeforeUnmount(() => {
   window.clearInterval(timer)
+  window.clearTimeout(toastTimer)
   manager?.dispose()
 })
 </script>
@@ -95,7 +121,13 @@ onBeforeUnmount(() => {
     <div v-if="saveStatus.failed" class="warn" role="alert">
       ⚠ 目前無法儲存進度（瀏覽器的儲存空間被封鎖或已滿）。關閉頁面後進度可能會消失，請到「存檔」複製備份代碼。
     </div>
+    <nav v-if="active === 'tank2d'" class="zones" aria-label="魚缸">
+      <button v-for="z in ZONES" :key="z" type="button" :class="{ on: zone === z }" :aria-pressed="zone === z" @click="pickZone(z)">
+        {{ ZONE_LABELS[z] }}
+      </button>
+    </nav>
     <main ref="container" class="stage"></main>
+    <p v-if="toast" class="toast" role="status">{{ toast }}</p>
     <section v-if="showBackup" class="sheet" role="dialog" aria-label="存檔備份">
       <div class="sheet-body">
         <h2>存檔備份</h2>
@@ -168,6 +200,40 @@ body {
   background: var(--accent);
   border-color: var(--accent);
   color: #fff;
+}
+.zones {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.4rem 0.75rem;
+  background: var(--paper);
+}
+.zones button {
+  flex: 1;
+  border: 1px solid var(--water-deep);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 0.3rem 0.5rem;
+  font: inherit;
+  cursor: pointer;
+}
+.zones button.on {
+  background: var(--water-deep);
+  color: #fff;
+}
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 5.5rem;
+  transform: translateX(-50%);
+  margin: 0;
+  max-width: 90vw;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  background: rgba(36, 68, 92, 0.92);
+  color: #fff;
+  font-size: 0.9rem;
+  pointer-events: none;
 }
 .stage {
   flex: 1;
