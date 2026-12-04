@@ -19,6 +19,9 @@ import {
   WORLD_FILES,
   clampDist,
   clampTarget,
+  followStep,
+  keyPanDelta,
+  labelScale,
   hotspotById,
   obstacleRects,
   panDelta,
@@ -110,6 +113,8 @@ interface Runtime {
   /** The ground tile standing on each re-tilable plaza cell (key "x,z"). */
   tiles: Map<string, { obj: THREE_NS.Object3D; ground: Ground }>
   /** The water, bubbles and fish of each placed display tank, by furniture uid. */
+  /** The name tags floating over the hotspots (resized with the camera distance). */
+  labelSprites: THREE_NS.Sprite[]
   tankRigs: Map<string, { zone: Zone; water: THREE_NS.Group; layer: THREE_NS.Group; bubbles: Bubbles; swarm: FishSwarm }>
   /** The ocean tunnel's water: where it is, and which zone's colour it wears now (null until first built). */
   tunnel: { volumes: THREE_NS.Box3[]; glowAt: THREE_NS.Vector3; glow: THREE_NS.PointLight | null; zone: Zone | null }
@@ -141,6 +146,9 @@ export class Shop3DScene implements Scene {
   private avatarShown: string | null = null
   private camTarget: Point2 = { ...INITIAL_TARGET }
   private camDist: number = CAM_LIMITS.initialDist
+  /** The camera trails the keeper while this is on; dragging the map or the keys turn it off, a tap to walk (or F) turns it back on. */
+  private follow = true
+  private keysHeld = new Set<string>()
   private sized = false
   private pointers = new Map<number, Point2>()
   private downAt: Point2 | null = null
@@ -162,11 +170,15 @@ export class Shop3DScene implements Scene {
     container.appendChild(host)
     this.host = host
     if (import.meta.env.DEV) (window as unknown as { __hall?: Shop3DScene }).__hall = this // for screenshots while developing
+    window.addEventListener('keydown', this.onCamKey)
+    window.addEventListener('keyup', this.onCamKey)
+    window.addEventListener('blur', this.onBlur)
     void this.init().catch((e) => this.fail(e))
   }
 
   /** Look at a point of the hall from a distance (the camera direction stays fixed). */
   focus(target: Point2, dist: number = this.camDist): void {
+    this.follow = false // the camera stays where it was told to look
     this.camTarget = clampTarget(target)
     this.camDist = clampDist(dist)
   }
@@ -193,6 +205,9 @@ export class Shop3DScene implements Scene {
 
   unmount(): void {
     this.disposed = true
+    window.removeEventListener('keydown', this.onCamKey)
+    window.removeEventListener('keyup', this.onCamKey)
+    window.removeEventListener('blur', this.onBlur)
     this.stopBuild()
     this.stop()
     this.observer?.disconnect()
@@ -358,6 +373,31 @@ export class Shop3DScene implements Scene {
     if (this.build?.key(ev)) ev.preventDefault()
   }
 
+  /** W A S D and the arrow keys pan the camera while held; F makes it follow the keeper again. */
+  private onCamKey = (ev: KeyboardEvent): void => {
+    const target = ev.target as HTMLElement | null
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return
+    const key = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key
+    if (ev.type === 'keyup') {
+      this.keysHeld.delete(key)
+      return
+    }
+    if (!this.running) return
+    if (key === 'f') {
+      this.follow = true
+      return
+    }
+    if (['w', 'a', 's', 'd', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(key)) {
+      this.keysHeld.add(key)
+      if (key.startsWith('Arrow')) ev.preventDefault()
+    }
+  }
+
+  private onBlur = (): void => {
+    this.keysHeld.clear()
+  }
+
   private onContext = (ev: Event): void => {
     if (this.build) ev.preventDefault() // right click puts a piece away, not a browser menu
   }
@@ -443,6 +483,7 @@ export class Shop3DScene implements Scene {
       furnitureFailed: new Set(),
       tiles: new Map(),
       tankRigs: new Map(),
+      labelSprites: [],
       tunnel: { volumes: [], glowAt: new T.Vector3(), glow: null, zone: null },
       Loader: GLTFLoader,
       sun,
@@ -595,6 +636,7 @@ export class Shop3DScene implements Scene {
     s.scale.set(1.8, 1.8 * (72 / 320), 1)
     s.position.set(at.x, at.y, at.z)
     s.renderOrder = 10
+    rt.labelSprites.push(s)
     return s
   }
 
@@ -994,6 +1036,7 @@ export class Shop3DScene implements Scene {
     // while building, left-drag belongs to placing: the camera pans with the right or middle button (or a finger)
     if (this.build && ev.pointerType !== 'touch' && (ev.buttons & 6) === 0) return
     const rect = rt.renderer.domElement.getBoundingClientRect()
+    this.follow = false
     const d = panDelta(next.x - prev.x, next.z - prev.z, rect.height, this.camDist, CAM_FOV)
     this.camTarget = clampTarget({ x: this.camTarget.x + d.x, z: this.camTarget.z + d.z })
   }
@@ -1040,6 +1083,7 @@ export class Shop3DScene implements Scene {
     const rt = this.rt
     if (!rt) return
     const route = findPath(this.pos, p, rt.obstacles, HALL_BOUNDS)
+    this.follow = true
     this.pending = null
     this.route = route
     if (route.length === 0) {
@@ -1047,6 +1091,24 @@ export class Shop3DScene implements Scene {
       return
     }
     this.pending = action
+  }
+
+  /** Keys pan the camera; otherwise it trails the walking keeper (not while building). Name tags grow as it pulls back. */
+  private driveCamera(rt: Runtime, dt: number, keeperMoving: boolean): void {
+    const k = this.keysHeld
+    const dir = {
+      x: ((k.has('d') || k.has('ArrowRight') ? 1 : 0) - (k.has('a') || k.has('ArrowLeft') ? 1 : 0)) as -1 | 0 | 1,
+      y: ((k.has('s') || k.has('ArrowDown') ? 1 : 0) - (k.has('w') || k.has('ArrowUp') ? 1 : 0)) as -1 | 0 | 1,
+    }
+    if (dir.x !== 0 || dir.y !== 0) {
+      this.follow = false
+      const d = keyPanDelta(dir, this.camDist, dt)
+      this.camTarget = clampTarget({ x: this.camTarget.x + d.x, z: this.camTarget.z + d.z })
+    } else if (this.follow && !this.build && keeperMoving) {
+      this.camTarget = clampTarget(followStep(this.camTarget, this.pos, dt))
+    }
+    const scale = labelScale(this.camDist)
+    for (const s of rt.labelSprites) s.scale.set(1.8 * scale, 1.8 * scale * (72 / 320), 1)
   }
 
   private kick(): void {
@@ -1087,6 +1149,7 @@ export class Shop3DScene implements Scene {
         }
       }
     }
+    this.driveCamera(rt, dt, moving)
     const bob = moving ? walkBob(this.walked) : { lift: 0, squash: 1 }
     rt.keeper.root.position.set(this.pos.x, groundHeight(this.pos.x, this.pos.z), this.pos.z)
     rt.keeper.setPose({ lift: bob.lift, squash: bob.squash, facing: this.facing })

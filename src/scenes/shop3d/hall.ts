@@ -327,8 +327,9 @@ export const START: Point2 = { x: 9.4, z: -2.0 }
 /** The camera looks from this direction (towards the target), always. Only its target and distance change. */
 export const CAM_DIR = { x: 0.55, y: 0.8, z: 1 }
 export const CAM_FOV = 35
-export const CAM_LIMITS = { minDist: 7, maxDist: 40, initialDist: 11.5 }
-export const INITIAL_TARGET: Point2 = { x: 7.5, z: -4.2 }
+export const CAM_LIMITS = { minDist: 6, maxDist: 24, initialDist: 10 }
+/** The camera opens on the keeper. */
+export const INITIAL_TARGET: Point2 = START
 
 const TARGET_AREA: Rect = {
   minX: HALL_BOUNDS.minX - 1,
@@ -373,4 +374,32 @@ export function panDelta(dxPx: number, dyPx: number, viewHeightPx: number, dist:
     x: -rx * dxPx * mpp + vx * forward + 0,
     z: -rz * dxPx * mpp + vz * forward + 0,
   }
+}
+
+/** The camera target eases towards `goal` (the keeper): about two thirds of the way in 260 ms, whatever the frame rate. */
+export function followStep(current: Point2, goal: Point2, dtMs: number): Point2 {
+  if (!(dtMs > 0)) return current
+  const k = 1 - Math.exp(-dtMs / 260)
+  return { x: current.x + (goal.x - current.x) * k, z: current.z + (goal.z - current.z) * k }
+}
+
+/**
+ * How far the camera target moves while keys are held for `dtMs`: `dir.y = -1` is screen-up (W, up arrow: along the
+ * way the camera looks), `dir.x = 1` is screen-right. 0.9 of the camera distance per second, never faster on a diagonal.
+ */
+export function keyPanDelta(dir: { x: -1 | 0 | 1; y: -1 | 0 | 1 }, dist: number, dtMs: number): Point2 {
+  const norm = Math.hypot(dir.x, dir.y)
+  if (norm === 0) return { x: 0, z: 0 }
+  const n = Math.hypot(CAM_DIR.x, CAM_DIR.z)
+  const look = { x: -CAM_DIR.x / n, z: -CAM_DIR.z / n }
+  const right = { x: -look.z, z: look.x }
+  const step = (0.9 * dist * dtMs) / 1000 / norm
+  const fwd = -dir.y * step
+  const side = dir.x * step
+  return { x: look.x * fwd + right.x * side, z: look.z * fwd + right.z * side }
+}
+
+/** Name tags grow a little as the camera pulls back (up to 1.6x), so they stay readable. */
+export function labelScale(dist: number): number {
+  return Math.min(1.6, Math.max(1, dist / 11.5))
 }
