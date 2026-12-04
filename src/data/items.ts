@@ -44,8 +44,15 @@ export const AUTO_FEEDER_ID = 'auto_feeder'
 /** The auto feeder gives a serving to any hatched fish below this satiety. */
 export const AUTO_FEED_BELOW = 35
 
+export const AUTO_COLLECTOR_ID = 'auto_collector'
+export const AUTO_SCRAPER_ID = 'auto_scraper'
+/** With the auto scraper a tank never gets dirtier than this (fish keep earning full coins below 70). */
+export const AUTO_SCRAPE_CAP = 40
+
 export const GADGETS: readonly GadgetItem[] = [
   { id: AUTO_FEEDER_ID, zh: '自動餵食器', icon: 'icon_food_basic.webp', price: 250, about: '魚餓了會自己從庫存拿飼料吃，先用便宜的', gadget: true },
+  { id: AUTO_COLLECTOR_ID, zh: '自動收幣機', icon: 'icon_coin.webp', price: 400, about: '魚賺到的金幣自動進錢包，不用一隻隻摸', gadget: true },
+  { id: AUTO_SCRAPER_ID, zh: '自動擦缸機', icon: 'icon_tool_scraper.webp', price: 300, about: '魚缸不會髒到影響產幣', gadget: true },
 ]
 
 export const FOODS: readonly FoodItem[] = [

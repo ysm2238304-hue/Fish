@@ -1,5 +1,5 @@
 import { fishPrice, sellPrice } from '../data/economy'
-import { AUTO_FEEDER_ID, AUTO_FEED_BELOW, FOODS, getItem, isDecor, isFood, isGadget, MAX_DECOR_PER_ZONE } from '../data/items'
+import { AUTO_COLLECTOR_ID, AUTO_FEEDER_ID, AUTO_FEED_BELOW, AUTO_SCRAPER_ID, AUTO_SCRAPE_CAP, FOODS, getItem, isDecor, isFood, isGadget, MAX_DECOR_PER_ZONE } from '../data/items'
 import { SPECIES } from '../data/species'
 import type { Zone } from '../data/types'
 import { SIM_CONFIG } from '../sim/config'
@@ -87,6 +87,23 @@ export function autoFeed(save: SaveData): SaveData {
     out = feedFish(out, fish.id, food.id)
   }
   return out
+}
+
+/** What the auto collector does: all whole coins the fish have earned go into the purse. */
+export function autoCollect(save: SaveData): SaveData {
+  if ((save.inventory[AUTO_COLLECTOR_ID] ?? 0) < 1) return save
+  const gained = save.fish.reduce((sum, f) => sum + Math.floor(f.coinPool), 0)
+  if (gained === 0) return save
+  const fish = save.fish.map((f) => ({ ...f, coinPool: Math.round((f.coinPool - Math.floor(f.coinPool)) * 1e6) / 1e6 }))
+  return withCoins({ ...save, fish }, save.player.coins + gained)
+}
+
+/** What the auto scraper does: no tank gets dirtier than the cap. */
+export function autoScrape(save: SaveData): SaveData {
+  if ((save.inventory[AUTO_SCRAPER_ID] ?? 0) < 1) return save
+  if (Object.values(save.dirt).every((d) => d <= AUTO_SCRAPE_CAP)) return save
+  const dirt = Object.fromEntries(Object.entries(save.dirt).map(([z, d]) => [z, Math.min(d, AUTO_SCRAPE_CAP)])) as SaveData['dirt']
+  return { ...save, dirt }
 }
 
 /** Use a first-aid potion on a sick fish. */

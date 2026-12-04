@@ -77,3 +77,44 @@ describe('Game.tick with the feeder', () => {
     expect(g.save.fish[0].satiety).toBeGreaterThan(0)
   })
 })
+
+import { AUTO_COLLECTOR_ID, AUTO_SCRAPER_ID, AUTO_SCRAPE_CAP } from '../../src/data/items'
+import { autoCollect, autoScrape } from '../../src/game/economy'
+
+describe('auto collector', () => {
+  it('moves earned whole coins into the purse and leaves the fractions', () => {
+    const s = saveWith({
+      inventory: { [AUTO_COLLECTOR_ID]: 1 },
+      fish: [{ ...createFish('a', 1, 'adult'), coinPool: 3.5 }, { ...createFish('b', 2, 'adult'), coinPool: 0.4 }],
+    })
+    const out = autoCollect(s)
+    expect(out.player.coins).toBe(s.player.coins + 3)
+    expect(out.fish[0].coinPool).toBeCloseTo(0.5)
+    expect(out.fish[1].coinPool).toBeCloseTo(0.4)
+  })
+  it('does nothing without the gadget (same object)', () => {
+    const s = saveWith({ inventory: {}, fish: [{ ...createFish('a', 1, 'adult'), coinPool: 9 }] })
+    expect(autoCollect(s)).toBe(s)
+  })
+  it('does nothing when there is nothing to collect (same object)', () => {
+    const s = saveWith({ inventory: { [AUTO_COLLECTOR_ID]: 1 }, fish: [{ ...createFish('a', 1, 'adult'), coinPool: 0.9 }] })
+    expect(autoCollect(s)).toBe(s)
+  })
+})
+
+describe('auto scraper', () => {
+  it('keeps every tank below the cap', () => {
+    const s = saveWith({ inventory: { [AUTO_SCRAPER_ID]: 1 }, dirt: { freshwater: 100, coral: 10, deepsea: AUTO_SCRAPE_CAP } })
+    const out = autoScrape(s)
+    expect(out.dirt).toEqual({ freshwater: AUTO_SCRAPE_CAP, coral: 10, deepsea: AUTO_SCRAPE_CAP })
+  })
+  it('does nothing without the gadget, or when the tanks are clean enough (same object)', () => {
+    const dirty = saveWith({ inventory: {}, dirt: { freshwater: 100, coral: 100, deepsea: 100 } })
+    expect(autoScrape(dirty)).toBe(dirty)
+    const clean = saveWith({ inventory: { [AUTO_SCRAPER_ID]: 1 }, dirt: { freshwater: 5, coral: 5, deepsea: 5 } })
+    expect(autoScrape(clean)).toBe(clean)
+  })
+  it('keeps fish earning full coins (cap is under the slow threshold)', () => {
+    expect(AUTO_SCRAPE_CAP).toBeLessThan(70)
+  })
+})

@@ -1,5 +1,5 @@
 import { coinRateFor } from '../data/economy'
-import { autoFeed } from './economy'
+import { autoCollect, autoFeed, autoScrape } from './economy'
 import { retireOldFish } from './lifespan'
 import { settleDirt } from '../sim/dirt'
 import { tickFish } from '../sim/fish'
@@ -28,7 +28,7 @@ export class Game {
       fish: this.current.fish.map((f) => tickFish(f, elapsed, now, coinRateFor(f, dirt))),
       dirt: settleDirt(dirt, elapsed),
     }
-    this.current = retireOldFish(autoFeed(this.current), now)
+    this.current = retireOldFish(autoCollect(autoFeed(autoScrape(this.current))), now)
     this.lastTickAt = now
   }
 
