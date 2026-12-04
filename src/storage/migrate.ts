@@ -50,6 +50,12 @@ function parseMemorial(raw: unknown): MemorialPearl[] {
   })
 }
 
+function parseClaimed(raw: unknown): string[] {
+  if (raw === undefined) return []
+  if (!Array.isArray(raw) || raw.some((id) => typeof id !== 'string')) throw corrupt('claimed')
+  return [...new Set(raw as string[])]
+}
+
 function parseDirt(raw: unknown): Record<Zone, number> {
   if (raw === undefined) return { freshwater: 0, coral: 0, deepsea: 0 }
   if (!isObj(raw)) throw corrupt('dirt')
@@ -92,5 +98,6 @@ export function parseSave(raw: unknown): SaveData {
     decor: parseDecor(raw.decor),
     dirt: parseDirt(raw.dirt),
     memorial: parseMemorial(raw.memorial),
+    claimed: parseClaimed(raw.claimed),
   }
 }

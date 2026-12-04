@@ -6,7 +6,7 @@ import { SIM_CONFIG } from '../sim/config'
 import { createFish, feed } from '../sim/fish'
 import type { SaveData } from '../storage/types'
 
-export type EconomyErrorCode = 'poor' | 'not-for-sale' | 'no-stock' | 'not-found' | 'full' | 'full-stomach' | 'not-sick' | 'owned'
+export type EconomyErrorCode = 'poor' | 'not-for-sale' | 'no-stock' | 'not-found' | 'full' | 'full-stomach' | 'not-sick' | 'owned' | 'not-done' | 'claimed'
 
 export class EconomyError extends Error {
   constructor(readonly code: EconomyErrorCode) {

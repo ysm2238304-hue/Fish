@@ -13,6 +13,8 @@ describe('describeEconomyError', () => {
       'not-found': '找不到這個項目',
       'not-sick': '這條魚沒有生病',
       owned: '已經有了',
+      'not-done': '目標還沒完成',
+      claimed: '已經領過了',
     }
     for (const [code, text] of Object.entries(expected)) {
       expect(describeEconomyError(new EconomyError(code as EconomyErrorCode))).toBe(text)

@@ -17,6 +17,9 @@ import CharacterSheet from './ui/CharacterSheet.vue'
 import { assetUrl } from './data/assets'
 import ToolBar from './ui/ToolBar.vue'
 import MemorialSheet from './ui/MemorialSheet.vue'
+import GoalBar from './ui/GoalBar.vue'
+import { claimGoal, currentGoal } from './game/goals'
+import { describeEconomyError } from './game/shopActions'
 import { SPECIES } from './data/species'
 import type { ToolState } from './scenes/tank2d/interact'
 import { downloadBlob } from './scenes/tank2d/photo'
@@ -39,6 +42,7 @@ const avatar = ref(props.game.save.player.avatar)
 const firstRun = props.game.save.player.avatar === null
 const showCharacter = ref(firstRun)
 const care = ref(careCount(props.game.save.fish))
+const goal = ref(currentGoal(props.game.save))
 const tool = ref<ToolState>({ tool: 'pet' })
 const inventory = ref<Record<string, number>>({ ...props.game.save.inventory })
 const toast = ref('')
@@ -79,6 +83,7 @@ function refresh(): void {
   coins.value = props.game.save.player.coins
   inventory.value = { ...props.game.save.inventory }
   care.value = careCount(props.game.save.fish)
+  goal.value = currentGoal(props.game.save)
   avatar.value = props.game.save.player.avatar
   const pearls = props.game.save.memorial
   if (pearls.length > pearlCount) {
@@ -87,6 +92,17 @@ function refresh(): void {
     say(`${zh} 安詳離世，化成了一顆紀念珍珠（在紀念冊裡）`)
   }
   pearlCount = pearls.length
+}
+
+function claim(id: string): void {
+  try {
+    const before = props.game.save.player.coins
+    props.game.apply((s) => claimGoal(s, id))
+    say(`目標完成！領到 ${props.game.save.player.coins - before} 枚金幣 🪙`)
+  } catch (e) {
+    say(describeEconomyError(e))
+  }
+  refresh()
 }
 
 function pickTool(t: ToolState): void {
@@ -188,6 +204,7 @@ onBeforeUnmount(() => {
     <div v-if="saveStatus.failed" class="warn" role="alert">
       ⚠ 目前無法儲存進度（瀏覽器的儲存空間被封鎖或已滿）。關閉頁面後進度可能會消失，請到「存檔」複製備份代碼。
     </div>
+    <GoalBar v-if="goal" :goal="goal.goal" :progress="goal.progress" @claim="claim(goal.goal.id)" />
     <nav v-if="active === 'tank2d'" class="zones" aria-label="魚缸">
       <button v-for="z in ZONES" :key="z" type="button" :class="{ on: zone === z }" :aria-pressed="zone === z" @click="pickZone(z)">
         {{ ZONE_LABELS[z] }}

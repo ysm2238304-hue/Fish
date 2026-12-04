@@ -9,6 +9,8 @@ const MESSAGES: Record<EconomyError['code'], string> = {
   'not-found': '找不到這個項目',
   'not-sick': '這條魚沒有生病',
   owned: '已經有了',
+  'not-done': '目標還沒完成',
+  claimed: '已經領過了',
 }
 
 /** A message a player can read for anything an action threw. */

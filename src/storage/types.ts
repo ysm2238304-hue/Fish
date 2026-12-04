@@ -35,6 +35,8 @@ export interface SaveData {
   dirt: Record<Zone, number>
   /** Fish that have lived their whole life, oldest first. */
   memorial: MemorialPearl[]
+  /** Ids of the goals whose reward has been taken. */
+  claimed: string[]
 }
 
 export type SaveErrorCode = 'corrupt' | 'newer-version' | 'storage-unavailable' | 'invalid-code'

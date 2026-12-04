@@ -19,6 +19,7 @@ export function createNewSave(now: number, playerName = '我的水族館'): Save
     decor: [],
     dirt: { freshwater: 0, coral: 0, deepsea: 0 },
     memorial: [],
+    claimed: [],
     fish: STARTER_SPECIES.map((speciesId, i) => createFish(`f${i + 1}`, speciesId, 'adult')),
   }
 }

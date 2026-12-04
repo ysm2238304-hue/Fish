@@ -14,6 +14,7 @@ export function sampleSave(): SaveData {
     dirt: { freshwater: 0, coral: 0, deepsea: 0 },
     fish: [createFish('f1', 1, 'adult'), createFish('f2', 2)],
     memorial: [],
+    claimed: [],
   }
 }
 
