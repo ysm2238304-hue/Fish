@@ -21,6 +21,7 @@ import {
   hotspotById,
   obstacleRects,
   panDelta,
+  shadowRegion,
   type HotspotAction,
 } from './hall'
 import { disposeWorld, instantiate, loadWorld, waterVolumes } from './hallLoader'
@@ -84,6 +85,9 @@ interface Runtime {
   /** The models that only show while the market is closed (fences) or open (stalls). */
   marketModels: { closed: THREE_NS.Object3D[]; open: THREE_NS.Object3D[] }
   marketOpen: boolean
+  sun: THREE_NS.DirectionalLight
+  /** The shadow region last applied, so the shadow box is only rebuilt when it changes. */
+  sunAt: { x: number; z: number; half: number }
 }
 
 export class Shop3DScene implements Scene {
@@ -215,14 +219,11 @@ export class Shop3DScene implements Scene {
     const camera = new T.PerspectiveCamera(CAM_FOV, 1, 0.5, 140)
     scene.add(new T.HemisphereLight(0xf0f7ff, 0xe3d2b8, 1.6))
     const sun = new T.DirectionalLight(0xfff0d6, 2.3)
-    const mid = { x: 2.5, z: -3 }
-    sun.position.set(mid.x + 9, 18, mid.z + 11)
-    sun.target.position.set(mid.x, 0, mid.z)
     sun.castShadow = true
-    sun.shadow.mapSize.set(2048, 2048)
+    sun.shadow.mapSize.set(4096, 4096)
     sun.shadow.bias = -0.0005
     sun.shadow.normalBias = 0.03
-    Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 2, far: 50 })
+    Object.assign(sun.shadow.camera, { near: 2, far: 90 }) // the box itself follows the camera (see updateSun)
     scene.add(sun, sun.target)
 
     const textures = new Map<string, THREE_NS.Texture>()
@@ -258,6 +259,8 @@ export class Shop3DScene implements Scene {
       spots: visitSpots(marketOpen),
       marketModels: { closed: [], open: [] },
       marketOpen,
+      sun,
+      sunAt: { x: NaN, z: NaN, half: 0 },
     }
     rt.billboards.push(rt.keeper)
 
@@ -530,6 +533,20 @@ export class Shop3DScene implements Scene {
     for (const s of rt.swarms) s.swarm.setFish(byZone[s.zone])
   }
 
+  /** Keep the sun's shadow box over what the camera sees (rebuilt only when the snapped region changes). */
+  private updateSun(): void {
+    const rt = this.rt
+    if (!rt) return
+    const r = shadowRegion(this.camTarget, this.camDist)
+    if (r.x === rt.sunAt.x && r.z === rt.sunAt.z && r.half === rt.sunAt.half) return
+    rt.sunAt = r
+    rt.sun.position.set(r.x + 9, 18, r.z + 11)
+    rt.sun.target.position.set(r.x, 0, r.z)
+    const cam = rt.sun.shadow.camera
+    Object.assign(cam, { left: -r.half, right: r.half, top: r.half, bottom: -r.half })
+    cam.updateProjectionMatrix()
+  }
+
   private updateCamera(): void {
     const rt = this.rt
     if (!rt) return
@@ -554,6 +571,7 @@ export class Shop3DScene implements Scene {
       if (w / h < 0.8) this.camTarget = clampTarget({ x: INITIAL_TARGET.x + 1.5, z: INITIAL_TARGET.z })
     }
     this.updateCamera()
+    this.updateSun()
     rt.renderer.render(rt.scene, rt.camera)
   }
 
@@ -718,6 +736,7 @@ export class Shop3DScene implements Scene {
       this.syncMarket()
     }
     this.updateCamera()
+    this.updateSun()
     rt.renderer.render(rt.scene, rt.camera)
     this.raf = requestAnimationFrame(this.frame)
   }

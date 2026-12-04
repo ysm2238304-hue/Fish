@@ -329,6 +329,15 @@ export function clampTarget(p: Point2): Point2 {
   return clampTo(TARGET_AREA, p)
 }
 
+/**
+ * The patch of ground the sun's shadows cover: centred on what the camera looks at (snapped to whole metres) and as
+ * wide as the view needs (in steps of 2 m), so shadows stay sharp near and do not shimmer when the camera drifts.
+ */
+export function shadowRegion(target: Point2, camDist: number): { x: number; z: number; half: number } {
+  const half = Math.min(30, Math.max(12, 2 * Math.round((camDist * 0.8) / 2)))
+  return { x: Math.round(target.x), z: Math.round(target.z), half }
+}
+
 export function clampDist(d: number): number {
   return Math.min(CAM_LIMITS.maxDist, Math.max(CAM_LIMITS.minDist, d))
 }

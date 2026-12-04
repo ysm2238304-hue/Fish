@@ -16,6 +16,7 @@ import {
   hotspotById,
   obstacleRects,
   panDelta,
+  shadowRegion,
 } from '../../src/scenes/shop3d/hall'
 import { BACKYARD, GROUND_FILES, MARKET_AREA, MOUNTS, PLAZA_CELLS, SEA } from '../../src/scenes/shop3d/plaza'
 import { findPath, isFree } from '../../src/scenes/shop3d/walk'
@@ -357,5 +358,24 @@ describe('the east market', () => {
     const solidStalls = open.filter((p) => p.footprint).length
     expect(solidStalls).toBeGreaterThanOrEqual(6)
     expect(obstacleRects(true).length - obstacleRects(false).length).toBe(solidStalls)
+  })
+})
+
+describe('shadowRegion', () => {
+  it('is centred on the camera target, snapped to whole metres', () => {
+    expect(shadowRegion({ x: 3.4, z: -2.6 }, 15)).toMatchObject({ x: 3, z: -3 })
+  })
+  it('does not move for small camera moves, so the shadows do not shimmer', () => {
+    const a = shadowRegion({ x: 3.1, z: 4.1 }, 15)
+    const b = shadowRegion({ x: 3.4, z: 4.4 }, 15.4)
+    expect(b).toEqual(a)
+  })
+  it('grows with the zoom, in steps of 2 m, between 12 and 30 m', () => {
+    expect(shadowRegion({ x: 0, z: 0 }, 7).half).toBe(12)
+    expect(shadowRegion({ x: 0, z: 0 }, 40).half).toBe(30)
+    expect(shadowRegion({ x: 0, z: 0 }, 1000).half).toBe(30)
+    const h = [8, 12, 16, 20, 24, 28, 32, 36].map((d) => shadowRegion({ x: 0, z: 0 }, d).half)
+    for (let i = 1; i < h.length; i++) expect(h[i]).toBeGreaterThanOrEqual(h[i - 1])
+    for (const x of h) expect(x % 2).toBe(0)
   })
 })
