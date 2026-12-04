@@ -75,6 +75,19 @@ export function waterVolumes(T: THREE, root: THREE_NS.Object3D): { name: string;
   return out.sort((a, b) => a.name.localeCompare(b.name))
 }
 
+/** The named materials of some models, by name; where several share a name the first one wins (so the hall's walls and a new room use the very same material). */
+export function materialsByName(roots: Iterable<THREE_NS.Object3D>): Map<string, THREE_NS.Material> {
+  const out = new Map<string, THREE_NS.Material>()
+  for (const root of roots) {
+    root.traverse((o) => {
+      const m = o as THREE_NS.Mesh
+      if (!m.isMesh) return
+      for (const mat of Array.isArray(m.material) ? m.material : [m.material]) if (mat.name && !out.has(mat.name)) out.set(mat.name, mat)
+    })
+  }
+  return out
+}
+
 /** Free the geometry and materials of the loaded sources (clones share them). */
 export function disposeWorld(world: Map<string, THREE_NS.Object3D>): void {
   for (const root of world.values()) {

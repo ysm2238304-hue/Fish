@@ -1,3 +1,4 @@
+import type * as THREE_NS from 'three'
 import { SHOP } from './hall'
 
 /** The hall's own material names this room is made of (so it can borrow the real materials from the kit models). */
@@ -46,4 +47,39 @@ export function shopRoomParts(): RoomPart[] {
     // a round window in the west wall, on its inner face
     { name: 'porthole', material: 'teal_trim', shape: 'ring', size: [0.9, 0.08, 0.07], at: [minX + WALL, 1.85, maxZ - 1.0] },
   ]
+}
+
+/**
+ * The shop room as meshes. Each part takes the material of the same name from `materials` (the hall's walls' own, so
+ * the colours match exactly); a missing name falls back to plain grey. Geometry is freed with the scene.
+ */
+export function buildShopRoom(T: typeof THREE_NS, materials: ReadonlyMap<string, THREE_NS.Material>): THREE_NS.Group {
+  const group = new T.Group()
+  const grey = new T.MeshStandardMaterial({ color: 0xcccccc })
+  for (const p of shopRoomParts()) {
+    const material = materials.get(p.material) ?? grey
+    let mesh: THREE_NS.Mesh
+    if (p.shape === 'ring') {
+      const tube = p.size[2]
+      mesh = new T.Mesh(new T.TorusGeometry((p.size[0] - tube) / 2, tube / 2, 12, 36), material)
+      mesh.rotation.y = Math.PI / 2 // the ring faces east, into the room
+      // the pane: pale water-blue glass inside the ring
+      const light = materials.get('light_aqua') as THREE_NS.MeshStandardMaterial | undefined
+      const pane = new T.Mesh(
+        new T.CircleGeometry((p.size[0] - tube) / 2, 36),
+        new T.MeshBasicMaterial({ color: light?.color ?? 0xbfe3f2, transparent: true, opacity: 0.6 }),
+      )
+      pane.rotation.y = Math.PI / 2
+      pane.position.set(p.at[0] - 0.02, p.at[1], p.at[2])
+      group.add(pane)
+    } else {
+      mesh = new T.Mesh(new T.BoxGeometry(p.size[0], p.size[1], p.size[2]), material)
+    }
+    mesh.position.set(p.at[0], p.at[1], p.at[2])
+    mesh.castShadow = true
+    mesh.receiveShadow = true
+    mesh.name = p.name
+    group.add(mesh)
+  }
+  return group
 }

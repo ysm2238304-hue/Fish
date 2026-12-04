@@ -26,7 +26,8 @@ import {
   type HotspotAction,
   tunnelNote,
 } from './hall'
-import { disposeWorld, instantiate, loadMore, loadWorld, waterVolumes } from './hallLoader'
+import { disposeWorld, instantiate, loadMore, loadWorld, materialsByName, waterVolumes } from './hallLoader'
+import { buildShopRoom } from './shopRoom'
 import { moveToward, type Point2, type Rect } from './layout'
 import { BuildMode, type Builder } from './buildMode'
 import { TileMode } from './tileMode'
@@ -448,6 +449,9 @@ export class Shop3DScene implements Scene {
       sunAt: { x: NaN, z: NaN, half: 0 },
     }
     rt.billboards.push(rt.keeper)
+
+    // the shop: walls and porthole made of the hall's own wall materials (floor: the lobby tile under it)
+    scene.add(buildShopRoom(T, materialsByName(world.values())))
 
     // the building
     for (const p of PLACEMENTS) {

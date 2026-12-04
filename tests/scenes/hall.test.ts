@@ -9,6 +9,7 @@ import {
   HOTSPOTS,
   INITIAL_TARGET,
   PLACEMENTS,
+  SHOP,
   START,
   WORLD_FILES,
   clampDist,
@@ -19,6 +20,7 @@ import {
   shadowRegion,
 } from '../../src/scenes/shop3d/hall'
 import { BACKYARD, GROUND_FILES, MARKET_AREA, MOUNTS, PLAZA_CELLS, SEA } from '../../src/scenes/shop3d/plaza'
+import { SHOP_ROOM } from '../../src/scenes/shop3d/shopRoom'
 import { findPath, isFree } from '../../src/scenes/shop3d/walk'
 
 const dot = (a: { x: number; z: number }, b: { x: number; z: number }) => a.x * b.x + a.z * b.z
@@ -389,5 +391,32 @@ describe('the strip east of the lobby', () => {
       expect(t, id).toBeDefined()
       expect(t?.file).toBe('kit_floor_lobby.glb')
     }
+  })
+})
+
+
+describe('the shop room', () => {
+  it('is no longer the wooden diorama, and the shop props stand inside the new room', () => {
+    expect(PLACEMENTS.some((p) => p.file === 'shop_room_diorama.glb')).toBe(false)
+    expect(WORLD_FILES).not.toContain('shop_room_diorama.glb')
+    const x0 = SHOP.x - SHOP_ROOM.w / 2
+    const x1 = SHOP.x + SHOP_ROOM.w / 2
+    const z0 = SHOP.z - SHOP_ROOM.d / 2
+    const z1 = SHOP.z + SHOP_ROOM.d / 2
+    for (const p of PLACEMENTS.filter((q) => q.id.startsWith('shop_') && q.footprint)) {
+      expect(p.x, p.id).toBeGreaterThan(x0)
+      expect(p.x, p.id).toBeLessThan(x1)
+      expect(p.z, p.id).toBeGreaterThan(z0)
+      expect(p.z, p.id).toBeLessThan(z1)
+    }
+  })
+  it('still blocks its west wall', () => {
+    expect(obstacleRects(false).some((r) => r.minX === 8.9 && r.maxX === 9.2)).toBe(true)
+  })
+  it('still lets the keeper walk from the start to the counter', () => {
+    const stand = hotspotById('counter')!.stand
+    const path = findPath(START, stand, obstacleRects(false), HALL_BOUNDS)
+    expect(path.length).toBeGreaterThan(0)
+    expect(isFree(stand, obstacleRects(false), HALL_BOUNDS)).toBe(true)
   })
 })

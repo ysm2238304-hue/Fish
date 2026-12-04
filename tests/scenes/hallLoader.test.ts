@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { describe, expect, it, vi } from 'vitest'
 import type { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
-import { instantiate, loadMore, loadWorld } from '../../src/scenes/shop3d/hallLoader'
+import { instantiate, loadMore, loadWorld, materialsByName } from '../../src/scenes/shop3d/hallLoader'
 import { furniturePlacement } from '../../src/scenes/shop3d/placement'
 import { MOUNTS } from '../../src/scenes/shop3d/plaza'
 
@@ -65,5 +65,23 @@ describe('loadWorld', () => {
     await expect(loadWorld(THREE, fakeLoader(['x.glb']), ['x.glb'], (f) => f)).rejects.toThrow()
     await expect(loadWorld(THREE, fakeLoader(['x.glb']), ['x.glb', 'y.glb'], (f) => f)).resolves.toHaveProperty('size', 1)
     warn.mockRestore()
+  })
+})
+
+describe('materialsByName', () => {
+  const named = (name: string) => {
+    const m = new THREE.MeshStandardMaterial()
+    m.name = name
+    return m
+  }
+  it('collects the named materials of several models, the first of a name winning', () => {
+    const a = new THREE.Group()
+    const navyA = named('navy')
+    a.add(new THREE.Mesh(new THREE.BoxGeometry(), navyA), new THREE.Mesh(new THREE.BoxGeometry(), [named('wood'), named('')]))
+    const b = new THREE.Group()
+    b.add(new THREE.Mesh(new THREE.BoxGeometry(), named('navy')), new THREE.Mesh(new THREE.BoxGeometry(), named('teal_trim')))
+    const out = materialsByName([a, b])
+    expect([...out.keys()].sort()).toEqual(['navy', 'teal_trim', 'wood'])
+    expect(out.get('navy')).toBe(navyA)
   })
 })

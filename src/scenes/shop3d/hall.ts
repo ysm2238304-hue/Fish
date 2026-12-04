@@ -201,7 +201,8 @@ export const PLACEMENTS: readonly Placement[] = [
   { id: 'photo_board', file: 'prop_photo_board.glb', x: 13.4, z: -1.4, footprint: { w: 1.3, d: 0.5 } },
   { id: 'flower_bed', file: 'prop_flower_bed.glb', x: 13.0, z: 1.0, footprint: { w: 2.4, d: 1.2 } },
   // the shop
-  { id: 'shop_room', file: 'shop_room_diorama.glb', ...SHOP },
+  // the shop's walls and porthole are built in shopRoom.ts from the hall's own wall materials; the sign hangs on its north wall
+  { id: 'shop_awning', file: 'shop_awning.glb', x: SHOP.x - 1.53, z: SHOP.z - 1.78 },
   { id: 'shop_counter', file: 'shop_counter.glb', ...inShop(-1.4, -1.5), footprint: { w: 1.48, d: 0.7 } },
   { id: 'shop_cash_register', file: 'shop_cash_register.glb', ...inShop(-1.4, -1.5), y: 0.806 },
   { id: 'shop_plush_shelf', file: 'shop_plush_shelf.glb', ...inShop(-2.3, -0.1), rotY: Math.PI / 2, footprint: { w: 1.24, d: 0.48 } },
