@@ -1,0 +1,24 @@
+import { describe, it, expect } from 'vitest'
+import { createNewSave } from '../../src/game/newSave'
+import { NOW } from '../helpers'
+
+describe('createNewSave', () => {
+  it('starts a fresh aquarium with 100 coins and three adult starter fish', () => {
+    const s = createNewSave(NOW)
+    expect(s).toMatchObject({
+      version: 1,
+      savedAt: NOW,
+      openedAt: NOW,
+      player: { name: '我的水族館', coins: 100, hearts: 0 },
+    })
+    expect(s.fish.map((f) => [f.id, f.speciesId, f.stage])).toEqual([
+      ['f1', 1, 'adult'],
+      ['f2', 2, 'adult'],
+      ['f3', 3, 'adult'],
+    ])
+  })
+
+  it('uses the given aquarium name', () => {
+    expect(createNewSave(NOW, '小魚館').player.name).toBe('小魚館')
+  })
+})

@@ -1,0 +1,21 @@
+import { createFish } from '../sim/fish'
+import { settleOffline } from '../sim/offline'
+import { SAVE_VERSION, type SaveData, type SaveStore } from '../storage/types'
+
+/** A new aquarium. The three starter fish are framework placeholders so the tank is not empty. */
+export function createNewSave(now: number, playerName = '我的水族館'): SaveData {
+  return {
+    version: SAVE_VERSION,
+    savedAt: now,
+    openedAt: now,
+    player: { name: playerName, coins: 100, hearts: 0 },
+    fish: [1, 2, 3].map((n) => createFish(`f${n}`, n, 'adult')),
+  }
+}
+
+/** Load the saved game and catch it up to now, or start a new one. A newer-version error is not swallowed. */
+export async function loadOrCreate(store: SaveStore, now: number): Promise<SaveData> {
+  const loaded = await store.load()
+  if (!loaded) return createNewSave(now)
+  return { ...loaded, savedAt: now, fish: settleOffline(loaded.fish, loaded.savedAt, now) }
+}
