@@ -5,6 +5,7 @@ export type ToolState =
   | { tool: 'scrape' }
   | { tool: 'heal' }
   | { tool: 'tease' }
+  | { tool: 'net' }
   | { tool: 'decor'; itemId: string | null }
 
 export interface Hittable {

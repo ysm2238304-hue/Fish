@@ -6,6 +6,11 @@ import type { Species, Zone } from './types'
 const HOUR = 3_600_000
 const COINS_PER_HOUR = { original: 8, bred: 20, couple: 30 } as const
 
+/** How many fish of each tank the hall can show (six in a big tank, one per jellyfish tube). */
+export const DISPLAY_CAP: Record<Zone, number> = { freshwater: 6, coral: 6, deepsea: 3 }
+/** A fish on display in its own habitat earns this much more. */
+export const DISPLAY_BONUS = 1.25
+
 /** Coins per millisecond one adult fish earns in a tank with the given dirt level. */
 export function coinRatePerMs(speciesId: number, dirtLevel: number): number {
   const species = SPECIES.find((s) => s.id === speciesId)
@@ -18,7 +23,7 @@ export function coinRatePerMs(speciesId: number, dirtLevel: number): number {
 export function coinRateFor(fish: FishState, dirt: Record<Zone, number>): number {
   if (fish.sickUntil !== null) return 0 // a sick fish earns nothing until it is better
   const species = SPECIES.find((s) => s.id === fish.speciesId)
-  return coinRatePerMs(fish.speciesId, species ? dirt[species.zone] : 0)
+  return coinRatePerMs(fish.speciesId, species ? dirt[species.zone] : 0) * (fish.shown ? DISPLAY_BONUS : 1)
 }
 
 const FISH_PRICE = { original: 40, bred: 120 } as const

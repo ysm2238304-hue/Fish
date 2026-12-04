@@ -11,6 +11,8 @@ const MESSAGES: Record<EconomyError['code'], string> = {
   owned: '已經有了',
   'not-done': '目標還沒完成',
   claimed: '已經領過了',
+  'display-full': '這區展廳已經滿了，先把一條魚撈回缸裡',
+  'too-young': '還是魚卵，孵出來再展出',
 }
 
 /** A message a player can read for anything an action threw. */

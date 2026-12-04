@@ -3,7 +3,7 @@ import { SPECIES } from '../../data/species'
 import type { Species, Zone } from '../../data/types'
 import { getItem, isDecor } from '../../data/items'
 import { PEARLS } from '../../data/items'
-import { collectCoins, feedFish, healFish, placeDecor, removeDecor, scrapeTank } from '../../game/economy'
+import { collectCoins, feedFish, healFish, placeDecor, removeDecor, scrapeTank, setDisplayed } from '../../game/economy'
 import { describeEconomyError, newFishId } from '../../game/shopActions'
 import { fishStatus } from '../../sim/fish'
 import { getTheme } from '../../theme/themeConfig'
@@ -163,6 +163,11 @@ export class Tank2DScene implements Scene {
         if (id) this.healFishAt(id, p)
         break
       }
+      case 'net': {
+        const id = hitFish(this.drawn, p.x, p.y)
+        if (id) this.netFish(id, p)
+        break
+      }
       case 'tease':
         // a knock on the glass: nearby fish turn towards it and dash
         for (const [id, sw] of this.swimmers) this.swimmers.set(id, teaseAt(sw, p.x, p.y, TEASE_RADIUS_PX))
@@ -221,6 +226,23 @@ export class Tank2DScene implements Scene {
     this.hooks.changed()
   }
 
+  /** The net takes a fish to the hall, or back from it. */
+  private netFish(id: string, at: { x: number; y: number }): void {
+    const fish = this.game.save.fish.find((f) => f.id === id)
+    if (!fish) return
+    const next = !fish.shown
+    try {
+      this.game.apply((s) => setDisplayed(s, id, next))
+    } catch (e) {
+      this.hooks.say(describeEconomyError(e))
+      return
+    }
+    const zh = this.speciesById.get(fish.speciesId)?.zh ?? '這條魚'
+    this.hooks.say(next ? `${zh} 搬到展廳了，產幣多 25%` : `${zh} 回到後台魚缸休息`)
+    this.effects.push({ ...at, age: 0, icon: next ? 'icon_crown.webp' : 'emote_sleepy.webp' })
+    this.hooks.changed()
+  }
+
   private healFishAt(id: string, at: { x: number; y: number }): void {
     try {
       this.game.apply((s) => healFish(s, id))
@@ -273,6 +295,7 @@ export class Tank2DScene implements Scene {
       this.drawFish(ctx, species, shown, size)
       this.drawn.push({ id: fish.id, x: shown.x, y: shown.y, size })
       const mood = status === 'sick' ? 'emote_sick.webp' : status === 'warning' ? 'emote_hungry.webp' : null
+      if (fish.shown) this.drawIcon(ctx, 'icon_crown.webp', shown.x + size * 0.32, shown.y - size * 0.4, Math.max(16, size * 0.22))
       if (mood) this.drawIcon(ctx, mood, shown.x, shown.y - size * 0.55, Math.max(20, size * 0.3))
     }
 

@@ -428,7 +428,7 @@ export class Shop3DScene implements Scene {
     rt.keeperSprite.setKey(wanted, wanted === DEFAULT_KEEPER ? [] : [DEFAULT_KEEPER])
   }
 
-  /** Put the fish that live in each tank into its room; the swarms rebuild only when the set of fish changes. */
+  /** Put the fish on display into the room of their tank; the swarms rebuild only when the set of fish changes. */
   private syncFish(): void {
     const rt = this.rt
     if (!rt) return
@@ -436,7 +436,7 @@ export class Shop3DScene implements Scene {
     const byZone: Record<Zone, string[]> = { freshwater: [], coral: [], deepsea: [] }
     for (const f of this.game.save.fish) {
       const sp = speciesById.get(f.speciesId)
-      if (!sp || f.stage === 'egg') continue
+      if (!sp || f.stage === 'egg' || !f.shown) continue
       byZone[sp.zone].push(sp.file)
     }
     for (const s of rt.swarms) s.swarm.setFish(byZone[s.zone])

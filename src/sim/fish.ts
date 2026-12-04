@@ -20,12 +20,14 @@ export interface FishState {
   shine: { mult: number; until: number } | null
   /** Until when this fish makes pearls twice as fast, or null. */
   pearlUntil: number | null
+  /** On display in the 3D hall: earns a bonus. The rest of the fish live in the back tanks. */
+  shown: boolean
 }
 
 const NEXT: Record<Exclude<Stage, 'adult'>, Stage> = { egg: 'fry', fry: 'juvenile', juvenile: 'adult' }
 
 export function createFish(id: string, speciesId: number, stage: Stage = 'egg'): FishState {
-  return { id, speciesId, stage, stageElapsedMs: 0, ageMs: 0, satiety: 100, intimacy: 0, sickUntil: null, coinPool: 0, pearlPool: 0, shine: null, pearlUntil: null }
+  return { id, speciesId, stage, stageElapsedMs: 0, ageMs: 0, satiety: 100, intimacy: 0, sickUntil: null, coinPool: 0, pearlPool: 0, shine: null, pearlUntil: null, shown: false }
 }
 
 /** Advance one fish. coinPerMs is how many coins an adult earns per millisecond (0 means none). */

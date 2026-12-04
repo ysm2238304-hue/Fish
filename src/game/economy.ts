@@ -1,4 +1,4 @@
-import { fishPrice, sellPrice } from '../data/economy'
+import { DISPLAY_CAP, fishPrice, sellPrice } from '../data/economy'
 import { RECIPES, PEARLS, pearlIdFor, AUTO_COLLECTOR_ID, AUTO_FEEDER_ID, AUTO_FEED_BELOW, AUTO_SCRAPER_ID, AUTO_SCRAPE_CAP, FOODS, getItem, isDecor, isFood, isGadget, MAX_DECOR_PER_ZONE } from '../data/items'
 import { SPECIES } from '../data/species'
 import type { Zone } from '../data/types'
@@ -6,7 +6,7 @@ import { SIM_CONFIG } from '../sim/config'
 import { createFish, feed, growBy } from '../sim/fish'
 import type { SaveData } from '../storage/types'
 
-export type EconomyErrorCode = 'poor' | 'not-for-sale' | 'no-stock' | 'not-found' | 'full' | 'full-stomach' | 'not-sick' | 'owned' | 'not-done' | 'claimed'
+export type EconomyErrorCode = 'poor' | 'not-for-sale' | 'no-stock' | 'not-found' | 'full' | 'full-stomach' | 'not-sick' | 'owned' | 'not-done' | 'claimed' | 'display-full' | 'too-young'
 
 export class EconomyError extends Error {
   constructor(readonly code: EconomyErrorCode) {
@@ -42,7 +42,26 @@ export function buyFish(save: SaveData, speciesId: number, newFishId: string): S
   if (price === null) throw new EconomyError('not-for-sale')
   if (save.player.coins < price) throw new EconomyError('poor')
   const bought = withCoins(save, save.player.coins - price)
-  return { ...bought, fish: [...bought.fish, createFish(newFishId, speciesId, 'adult')] }
+  const room = shownCount(save, species.zone) < DISPLAY_CAP[species.zone]
+  return { ...bought, fish: [...bought.fish, { ...createFish(newFishId, speciesId, 'adult'), shown: room }] }
+}
+
+/** How many fish of this tank are on display in the hall. */
+export function shownCount(save: SaveData, zone: Zone): number {
+  return save.fish.filter((f) => f.shown && SPECIES.find((s) => s.id === f.speciesId)?.zone === zone).length
+}
+
+/** Net a fish onto display in the hall, or back to the tank. Each tank shows only so many. */
+export function setDisplayed(save: SaveData, fishId: string, shown: boolean): SaveData {
+  const fish = save.fish.find((f) => f.id === fishId)
+  if (!fish) throw new EconomyError('not-found')
+  if (fish.shown === shown) return save
+  if (shown) {
+    if (fish.stage === 'egg') throw new EconomyError('too-young')
+    const zone = SPECIES.find((s) => s.id === fish.speciesId)?.zone
+    if (zone && shownCount(save, zone) >= DISPLAY_CAP[zone]) throw new EconomyError('display-full')
+  }
+  return mapFish(save, fishId, (f) => ({ ...f, shown }))
 }
 
 export function sellFish(save: SaveData, fishId: string): SaveData {

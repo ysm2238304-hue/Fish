@@ -25,6 +25,9 @@ const feedId = computed(() => (props.tool.tool === 'feed' ? props.tool.foodId : 
       </button>
       <span v-if="FOODS.every((f) => stock(f.id) === 0)" class="hint">沒有飼料了，去商店買吧</span>
     </div>
+    <div v-if="tool.tool === 'net'" class="foods">
+      <span class="hint">點魚搬進展廳（頭上有王冠＝展出中，產幣多 25%），再點一次撈回缸裡。每區展廳放得下的魚有限（深海 3 條，其他 6 條）。</span>
+    </div>
     <div v-if="tool.tool === 'decor'" class="foods" role="group" aria-label="裝飾">
       <button v-for="d in ownedDecor" :key="d.id" type="button" :class="{ on: decorId === d.id }" :aria-pressed="decorId === d.id" @click="emit('pick', { tool: 'decor', itemId: d.id })">
         <img :src="assetUrl(d.file)" alt="" />{{ d.zh }} ×{{ stock(d.id) }}
@@ -44,6 +47,9 @@ const feedId = computed(() => (props.tool.tool === 'feed' ? props.tool.foodId : 
       </button>
       <button type="button" :class="{ on: tool.tool === 'heal', empty: stock('potion') === 0 }" :aria-pressed="tool.tool === 'heal'" @click="emit('pick', { tool: 'heal' })">
         <img :src="assetUrl('icon_tool_potion.webp')" alt="" /><span>治療 ×{{ stock('potion') }}</span>
+      </button>
+      <button type="button" :class="{ on: tool.tool === 'net' }" :aria-pressed="tool.tool === 'net'" @click="emit('pick', { tool: 'net' })">
+        <img :src="assetUrl('icon_tool_net.webp')" alt="" /><span>撈魚網</span>
       </button>
       <button type="button" :class="{ on: tool.tool === 'tease' }" :aria-pressed="tool.tool === 'tease'" @click="emit('pick', { tool: 'tease' })">
         <img :src="assetUrl('emote_sparkle.webp')" alt="" /><span>逗魚</span>

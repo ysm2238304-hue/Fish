@@ -1,4 +1,6 @@
 import { ZONES, type Zone } from '../data/types'
+import { DISPLAY_CAP } from '../data/economy'
+import { SPECIES } from '../data/species'
 import { STAGES, type FishState } from '../sim/fish'
 import { SAVE_VERSION, SaveError, type MemorialPearl, type PlacedDecor, type SaveData } from './types'
 
@@ -16,6 +18,7 @@ function parseFish(raw: unknown, i: number): FishState {
   if (sickUntil !== null && !isNum(sickUntil)) throw corrupt(`fish[${i}].sickUntil`)
   if (raw.coinPool !== undefined && !isNum(raw.coinPool)) throw corrupt(`fish[${i}].coinPool`)
   if (raw.pearlPool !== undefined && !isNum(raw.pearlPool)) throw corrupt(`fish[${i}].pearlPool`)
+  if (raw.shown !== undefined && typeof raw.shown !== 'boolean') throw corrupt(`fish[${i}].shown`)
   const shine = raw.shine ?? null
   if (shine !== null && (!isObj(shine) || !isNum(shine.mult) || !isNum(shine.until))) throw corrupt(`fish[${i}].shine`)
   if (raw.pearlUntil !== undefined && raw.pearlUntil !== null && !isNum(raw.pearlUntil)) throw corrupt(`fish[${i}].pearlUntil`)
@@ -23,6 +26,7 @@ function parseFish(raw: unknown, i: number): FishState {
     ...(raw as unknown as FishState),
     shine: shine === null ? null : { mult: (shine as { mult: number }).mult, until: (shine as { until: number }).until },
     pearlUntil: (raw.pearlUntil as number | null | undefined) ?? null,
+    shown: raw.shown === undefined ? (undefined as unknown as boolean) : (raw.shown as boolean),
     coinPool: raw.coinPool === undefined ? 0 : (raw.coinPool as number),
     pearlPool: raw.pearlPool === undefined ? 0 : (raw.pearlPool as number),
   }
@@ -78,6 +82,19 @@ function parseDirt(raw: unknown): Record<Zone, number> {
   return out
 }
 
+/** A save from before the hall showed chosen fish: the first fish of each tank go on display, up to what the hall holds. */
+function markDisplay(fish: FishState[]): FishState[] {
+  const used: Record<Zone, number> = { freshwater: 0, coral: 0, deepsea: 0 }
+  const zoneOf = new Map(SPECIES.map((s) => [s.id, s.zone]))
+  return fish.map((f) => {
+    if (typeof f.shown === 'boolean') return f
+    const zone = zoneOf.get(f.speciesId)
+    const room = zone !== undefined && f.stage !== 'egg' && used[zone] < DISPLAY_CAP[zone]
+    if (room) used[zone as Zone]++
+    return { ...f, shown: room }
+  })
+}
+
 /** Validate untrusted data as a save of the current version. */
 export function parseSave(raw: unknown): SaveData {
   if (!isObj(raw)) throw corrupt('not an object')
@@ -94,12 +111,13 @@ export function parseSave(raw: unknown): SaveData {
   if (player.avatar !== undefined && player.avatar !== null && typeof player.avatar !== 'string') throw corrupt('player.avatar')
   if (!Array.isArray(raw.fish)) throw corrupt('fish list')
   const ids = new Set<string>()
-  const fish = raw.fish.map((f, i) => {
+  const rawFish = raw.fish.map((f, i) => {
     const parsed = parseFish(f, i)
     if (ids.has(parsed.id)) throw corrupt(`fish[${i}].id is a duplicate`)
     ids.add(parsed.id)
     return parsed
   })
+  const fish = markDisplay(rawFish)
   return {
     ...(raw as unknown as SaveData),
     player: { name: player.name, coins: player.coins, hearts: player.hearts, avatar: (player.avatar as string | null | undefined) ?? null },
