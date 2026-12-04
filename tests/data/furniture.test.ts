@@ -79,3 +79,24 @@ describe('the I–N furniture batch', () => {
       expect(furnitureById(id)?.seats, id).toBeGreaterThan(0)
   })
 })
+
+describe('plaza & hanging additions', () => {
+  const WALL = ['deco_frame_small_set', 'deco_jelly_mobile', 'deco_lantern_string', 'deco_pennant_flags']
+  const FLOOR = ['prop_pergola_6m', 'prop_parasol_cafe', 'prop_bollard_rope', 'kit_railing_corner', 'kit_wall_low_3m', 'kit_wall_low_corner', 'shop_lamp']
+  it('wires all four wall/hanging decorations as wall items', () => {
+    for (const id of WALL) {
+      const def = furnitureById(id)
+      expect(def, id).toBeDefined()
+      expect(def?.kind, id).toBe('wall')
+      expect(def?.category, id).toBe('牆面')
+    }
+  })
+  it('wires all seven plaza/low-wall/lamp pieces as floor items with footprints', () => {
+    for (const id of FLOOR) {
+      const def = furnitureById(id)
+      expect(def, id).toBeDefined()
+      expect(def?.kind, id).toBe('floor')
+      expect(def?.footprint, id).toBeDefined()
+    }
+  })
+})

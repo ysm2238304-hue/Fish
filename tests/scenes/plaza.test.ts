@@ -109,8 +109,8 @@ describe('re-tiling', () => {
     expect(RETILE_CELLS).toHaveLength(12)
     expect(RETILE_CELLS.every((c) => c.x < 15)).toBe(true)
   })
-  it('offers the five land tiles, each with a model file', () => {
-    expect([...RETILE_GROUNDS].sort()).toEqual(['compass', 'grass', 'lobby', 'wave', 'wood'])
+  it('offers the nine land tiles, each with a model file', () => {
+    expect([...RETILE_GROUNDS].sort()).toEqual(['compass', 'grass', 'lobby', 'path', 'plaza', 'pool', 'wave', 'whale', 'wood'])
     for (const g of RETILE_GROUNDS) expect(GROUND_FILES[g]).toMatch(/\.glb$/)
   })
   it('finds the cell under a point, and none outside the plaza', () => {

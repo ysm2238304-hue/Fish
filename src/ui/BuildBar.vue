@@ -9,7 +9,7 @@ import { ZONE_LABELS } from '../scenes/tank2d/layout'
 const props = defineProps<{ itemId: string | null; tile: Ground | null; zone: Zone; stock: Record<string, number>; charm: number; placed: number }>()
 const emit = defineEmits<{ pick: [id: string]; organize: []; tile: [ground: Ground]; zone: [zone: Zone]; done: [] }>()
 
-const TILE_NAMES: Record<Ground, string> = { lobby: '大廳磚', compass: '羅盤磚', wave: '波浪磚', grass: '草地', wood: '木地板', waterfront: '海岸磚' }
+const TILE_NAMES: Record<Ground, string> = { lobby: '大廳磚', compass: '羅盤磚', wave: '波浪磚', plaza: '廣場石磚', whale: '鯨魚磚', pool: '淺水池磚', path: '花園步道', grass: '草地', wood: '木地板', waterfront: '海岸磚' }
 
 const holding = computed(() => (props.itemId ? furnitureById(props.itemId)?.name : undefined))
 const isTank = computed(() => !props.tile && !!props.itemId && !!furnitureById(props.itemId)?.tank)

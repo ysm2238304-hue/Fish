@@ -106,6 +106,10 @@ export const FURNITURE: readonly FurnitureDef[] = [
   f('deco_banner_wave', '波浪橫幅', '牆面', 'wall', 70, 2),
   f('deco_ring_buoy', '救生圈', '牆面', 'wall', 60, 2),
   f('deco_shelf_wall', '壁架', '牆面', 'wall', 80, 1),
+  f('deco_frame_small_set', '貝殼小畫框組', '牆面', 'wall', 90, 2),
+  f('deco_jelly_mobile', '水母吊飾', '牆面', 'wall', 120, 3),
+  f('deco_lantern_string', '燈籠串', '牆面', 'wall', 110, 3),
+  f('deco_pennant_flags', '彩旗串', '牆面', 'wall', 80, 2),
   // batch I–N: garden, seating, indoor, seaside and market pieces
   f('prop_arch_flower', '花拱門', '庭園', 'floor', 280, 3, [2.1, 0.8]),
   f('prop_birdbath', '鳥浴盆', '庭園', 'floor', 140, 2, [0.8, 0.8]),
@@ -142,6 +146,14 @@ export const FURNITURE: readonly FurnitureDef[] = [
   f('prop_tank_mini_desk', '迷你桌缸', '展示缸', 'floor', 200, 2, [0.9, 0.54], undefined, 1),
   f('prop_tank_column', '圓柱立缸', '展示缸', 'floor', 450, 3, [1.0, 1.0], undefined, 2),
   f('prop_tank_island', '中島圓缸', '展示缸', 'floor', 800, 4, [2.0, 2.0], undefined, 3),
+  // plaza pergola, parasol, railings, low walls & lamp
+  f('prop_pergola_6m', '海濱木棚架', '庭園', 'floor', 420, 4, [6.0, 3.0]),
+  f('prop_parasol_cafe', '咖啡遮陽傘', '地面', 'floor', 160, 2, [0.7, 0.7]),
+  f('prop_bollard_rope', '護柱圍繩', '地面', 'floor', 50, 1, [1.0, 0.2]),
+  f('kit_railing_corner', '轉角欄杆', '地面', 'floor', 60, 1, [0.91, 0.91]),
+  f('kit_wall_low_3m', '矮圍牆', '庭園', 'floor', 80, 1, [3.0, 0.38]),
+  f('kit_wall_low_corner', '矮牆轉角柱', '庭園', 'floor', 40, 1, [0.38, 0.38]),
+  f('shop_lamp', '商店檯燈', '室內', 'floor', 60, 1, [0.32, 0.32]),
   f('prop_tank_wall_long', '長型牆缸', '展示缸', 'floor', 1200, 4, [3.2, 0.84], undefined, 4),
 ]
 

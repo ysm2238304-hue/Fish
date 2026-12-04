@@ -1,7 +1,7 @@
 import type { Point2, Rect } from './layout'
 
 /** Kinds of ground tile a 6 m plaza cell can have. */
-export type Ground = 'lobby' | 'compass' | 'wave' | 'waterfront' | 'grass' | 'wood'
+export type Ground = 'lobby' | 'compass' | 'wave' | 'waterfront' | 'grass' | 'wood' | 'plaza' | 'whale' | 'pool' | 'path'
 
 /** The model file of each ground tile (all 6 x 6 m, centred, top at y = 0). */
 export const GROUND_FILES: Record<Ground, string> = {
@@ -11,6 +11,10 @@ export const GROUND_FILES: Record<Ground, string> = {
   waterfront: 'plaza_tile_waterfront_6m.glb',
   grass: 'kit_floor_grass_6m.glb',
   wood: 'kit_floor_wood_6m.glb',
+  plaza: 'kit_floor_plaza_6m.glb',
+  whale: 'kit_floor_plaza_whale_6m.glb',
+  pool: 'kit_floor_pool_6m.glb',
+  path: 'kit_path_curve.glb',
 }
 
 /** The tiles the plaza is laid with by default: one stone family, no lawn or deck (the player may still re-tile with those). */
@@ -54,7 +58,7 @@ export const PLAZA_CELLS: readonly PlazaCell[] = [
 export const RETILE_CELLS: readonly PlazaCell[] = PLAZA_CELLS.filter((c) => c.x < 15)
 
 /** The land tiles a cell can be laid with. */
-export const RETILE_GROUNDS: readonly Ground[] = ['lobby', 'compass', 'wave', 'grass', 'wood']
+export const RETILE_GROUNDS: readonly Ground[] = ['lobby', 'compass', 'wave', 'plaza', 'whale', 'pool', 'path', 'grass', 'wood']
 
 /** The key of a cell in the save's ground overrides. */
 export const cellKey = (c: { x: number; z: number }): string => `${c.x},${c.z}`
