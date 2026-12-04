@@ -8,7 +8,8 @@
     "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "build:species": "tsx scripts/build-species.ts"
+    "build:species": "tsx scripts/build-species.ts",
+    "audit:style": "tsx scripts/style-audit.ts"
   },
   "dependencies": {
     "three": "^0.170.0",
