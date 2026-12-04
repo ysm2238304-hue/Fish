@@ -1,0 +1,902 @@
+[
+  {
+    "id": 1,
+    "zone": "freshwater",
+    "kind": "original",
+    "zh": "孔雀魚",
+    "en": "guppy",
+    "file": "001_guppy.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 2,
+    "zone": "freshwater",
+    "kind": "original",
+    "zh": "紅蓮燈",
+    "en": "cardinal tetra",
+    "file": "002_cardinal_tetra.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 3,
+    "zone": "freshwater",
+    "kind": "original",
+    "zh": "半月鬥魚",
+    "en": "halfmoon betta",
+    "file": "003_halfmoon_betta.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 4,
+    "zone": "freshwater",
+    "kind": "original",
+    "zh": "神仙魚",
+    "en": "angelfish",
+    "file": "004_angelfish.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 5,
+    "zone": "freshwater",
+    "kind": "original",
+    "zh": "蘭壽金魚",
+    "en": "ranchu goldfish",
+    "file": "005_ranchu_goldfish.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 6,
+    "zone": "freshwater",
+    "kind": "original",
+    "zh": "鼠魚",
+    "en": "corydoras catfish",
+    "file": "006_corydoras_catfish.webp",
+    "anim": "bottom"
+  },
+  {
+    "id": 7,
+    "zone": "freshwater",
+    "kind": "original",
+    "zh": "異形",
+    "en": "bristlenose pleco",
+    "file": "007_bristlenose_pleco.webp",
+    "anim": "bottom"
+  },
+  {
+    "id": 8,
+    "zone": "freshwater",
+    "kind": "original",
+    "zh": "水晶蝦",
+    "en": "crystal red shrimp",
+    "file": "008_crystal_red_shrimp.webp",
+    "anim": "bottom"
+  },
+  {
+    "id": 9,
+    "zone": "freshwater",
+    "kind": "original",
+    "zh": "極火蝦",
+    "en": "red fire shrimp",
+    "file": "009_red_fire_shrimp.webp",
+    "anim": "bottom"
+  },
+  {
+    "id": 10,
+    "zone": "freshwater",
+    "kind": "original",
+    "zh": "笠螺",
+    "en": "freshwater limpet snail",
+    "file": "010_freshwater_limpet_snail.webp",
+    "anim": "bottom"
+  },
+  {
+    "id": 11,
+    "zone": "freshwater",
+    "kind": "original",
+    "zh": "日光燈",
+    "en": "neon tetra",
+    "file": "011_neon_tetra.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 12,
+    "zone": "freshwater",
+    "kind": "original",
+    "zh": "黑球魚",
+    "en": "black molly",
+    "file": "012_black_molly.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 13,
+    "zone": "freshwater",
+    "kind": "original",
+    "zh": "斑馬魚",
+    "en": "zebra danio",
+    "file": "013_zebra_danio.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 14,
+    "zone": "freshwater",
+    "kind": "original",
+    "zh": "玫瑰鯽",
+    "en": "rosy barb",
+    "file": "014_rosy_barb.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 15,
+    "zone": "freshwater",
+    "kind": "original",
+    "zh": "七彩神仙",
+    "en": "discus",
+    "file": "015_discus.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 16,
+    "zone": "freshwater",
+    "kind": "original",
+    "zh": "劍尾魚",
+    "en": "red swordtail",
+    "file": "016_red_swordtail.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 17,
+    "zone": "freshwater",
+    "kind": "original",
+    "zh": "三角燈",
+    "en": "harlequin rasbora",
+    "file": "017_harlequin_rasbora.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 18,
+    "zone": "freshwater",
+    "kind": "original",
+    "zh": "黃金蘋果螺",
+    "en": "golden mystery snail",
+    "file": "018_golden_mystery_snail.webp",
+    "anim": "bottom"
+  },
+  {
+    "id": 19,
+    "zone": "freshwater",
+    "kind": "original",
+    "zh": "彩虹魚",
+    "en": "Boeseman's rainbowfish",
+    "file": "019_boesemani_rainbowfish.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 20,
+    "zone": "freshwater",
+    "kind": "original",
+    "zh": "白雲山魚",
+    "en": "white cloud mountain minnow",
+    "file": "020_white_cloud_mountain_minnow.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 21,
+    "zone": "freshwater",
+    "kind": "bred",
+    "zh": "彩虹孔雀魚",
+    "en": "rainbow mosaic guppy",
+    "file": "021_rainbow_mosaic_guppy.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 22,
+    "zone": "freshwater",
+    "kind": "bred",
+    "zh": "藍寶石鬥魚",
+    "en": "sapphire halfmoon betta",
+    "file": "022_sapphire_halfmoon_betta.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 23,
+    "zone": "freshwater",
+    "kind": "bred",
+    "zh": "熊貓神仙魚",
+    "en": "panda angelfish",
+    "file": "023_panda_angelfish.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 24,
+    "zone": "freshwater",
+    "kind": "bred",
+    "zh": "櫻花蘭壽",
+    "en": "sakura calico ranchu goldfish",
+    "file": "024_sakura_calico_ranchu_goldfish.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 25,
+    "zone": "freshwater",
+    "kind": "bred",
+    "zh": "金龍鼠魚",
+    "en": "gold laser corydoras",
+    "file": "025_gold_laser_corydoras.webp",
+    "anim": "bottom"
+  },
+  {
+    "id": 26,
+    "zone": "freshwater",
+    "kind": "bred",
+    "zh": "藍絲絨蝦",
+    "en": "blue velvet shrimp",
+    "file": "026_blue_velvet_shrimp.webp",
+    "anim": "bottom"
+  },
+  {
+    "id": 27,
+    "zone": "freshwater",
+    "kind": "bred",
+    "zh": "黃金異形",
+    "en": "gold nugget pleco",
+    "file": "027_gold_nugget_pleco.webp",
+    "anim": "bottom"
+  },
+  {
+    "id": 28,
+    "zone": "freshwater",
+    "kind": "bred",
+    "zh": "星空日光燈",
+    "en": "starry-night neon tetra",
+    "file": "028_starry_night_neon_tetra.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 29,
+    "zone": "freshwater",
+    "kind": "bred",
+    "zh": "水晶彩虹螺",
+    "en": "crystal rainbow snail",
+    "file": "029_crystal_rainbow_snail.webp",
+    "anim": "bottom"
+  },
+  {
+    "id": 30,
+    "zone": "freshwater",
+    "kind": "couple",
+    "zh": "愛心紅蓮燈",
+    "en": "heart-mark cardinal tetra",
+    "file": "030_heart_mark_cardinal_tetra.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 31,
+    "zone": "freshwater",
+    "kind": "couple",
+    "zh": "比翼雙色鬥魚",
+    "en": "twin-tone betta",
+    "file": "031_twin_tone_betta.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 32,
+    "zone": "freshwater",
+    "kind": "couple",
+    "zh": "月光神仙魚",
+    "en": "moonlight angelfish",
+    "file": "032_moonlight_angelfish.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 33,
+    "zone": "freshwater",
+    "kind": "couple",
+    "zh": "玫瑰金蘭壽",
+    "en": "rose-gold ranchu goldfish",
+    "file": "033_rose_gold_ranchu_goldfish.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 34,
+    "zone": "freshwater",
+    "kind": "couple",
+    "zh": "緞帶孔雀魚",
+    "en": "ribbon guppy",
+    "file": "034_ribbon_guppy.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 35,
+    "zone": "freshwater",
+    "kind": "couple",
+    "zh": "星願水晶蝦",
+    "en": "wish-star shrimp",
+    "file": "035_wish_star_shrimp.webp",
+    "anim": "bottom"
+  },
+  {
+    "id": 36,
+    "zone": "coral",
+    "kind": "original",
+    "zh": "公子小丑魚",
+    "en": "clownfish",
+    "file": "036_clownfish.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 37,
+    "zone": "coral",
+    "kind": "original",
+    "zh": "藍倒吊",
+    "en": "blue tang",
+    "file": "037_blue_tang.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 38,
+    "zone": "coral",
+    "kind": "original",
+    "zh": "黃金吊",
+    "en": "yellow tang",
+    "file": "038_yellow_tang.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 39,
+    "zone": "coral",
+    "kind": "original",
+    "zh": "木瓜箱豚",
+    "en": "yellow boxfish",
+    "file": "039_yellow_boxfish.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 40,
+    "zone": "coral",
+    "kind": "original",
+    "zh": "蝶魚",
+    "en": "threadfin butterflyfish",
+    "file": "040_threadfin_butterflyfish.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 41,
+    "zone": "coral",
+    "kind": "original",
+    "zh": "黃金海馬",
+    "en": "golden seahorse",
+    "file": "041_golden_seahorse.webp",
+    "anim": "upright"
+  },
+  {
+    "id": 42,
+    "zone": "coral",
+    "kind": "original",
+    "zh": "花園鰻",
+    "en": "garden eel",
+    "file": "042_garden_eel.webp",
+    "anim": "upright"
+  },
+  {
+    "id": 43,
+    "zone": "coral",
+    "kind": "original",
+    "zh": "清潔蝦",
+    "en": "cleaner shrimp",
+    "file": "043_cleaner_shrimp.webp",
+    "anim": "bottom"
+  },
+  {
+    "id": 44,
+    "zone": "coral",
+    "kind": "original",
+    "zh": "海葵蟹",
+    "en": "porcelain anemone crab",
+    "file": "044_porcelain_anemone_crab.webp",
+    "anim": "bottom"
+  },
+  {
+    "id": 45,
+    "zone": "coral",
+    "kind": "original",
+    "zh": "藍魔鬼",
+    "en": "blue devil damselfish",
+    "file": "045_blue_devil_damselfish.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 46,
+    "zone": "coral",
+    "kind": "original",
+    "zh": "皇后神仙",
+    "en": "emperor angelfish",
+    "file": "046_emperor_angelfish.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 47,
+    "zone": "coral",
+    "kind": "original",
+    "zh": "河豚",
+    "en": "spotted pufferfish",
+    "file": "047_spotted_pufferfish.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 48,
+    "zone": "coral",
+    "kind": "original",
+    "zh": "獅子魚",
+    "en": "lionfish",
+    "file": "048_lionfish.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 49,
+    "zone": "coral",
+    "kind": "original",
+    "zh": "火焰神仙",
+    "en": "flame angelfish",
+    "file": "049_flame_angelfish.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 50,
+    "zone": "coral",
+    "kind": "original",
+    "zh": "粉紅小丑魚",
+    "en": "skunk anemonefish",
+    "file": "050_skunk_anemonefish.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 51,
+    "zone": "coral",
+    "kind": "original",
+    "zh": "鸚鵡魚",
+    "en": "parrotfish",
+    "file": "051_parrotfish.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 52,
+    "zone": "coral",
+    "kind": "original",
+    "zh": "七彩麒麟",
+    "en": "mandarinfish",
+    "file": "052_mandarinfish.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 53,
+    "zone": "coral",
+    "kind": "original",
+    "zh": "海兔",
+    "en": "nudibranch sea slug",
+    "file": "053_nudibranch_sea_slug.webp",
+    "anim": "bottom"
+  },
+  {
+    "id": 54,
+    "zone": "coral",
+    "kind": "original",
+    "zh": "海星",
+    "en": "orange starfish",
+    "file": "054_orange_starfish.webp",
+    "anim": "glass_stick"
+  },
+  {
+    "id": 55,
+    "zone": "coral",
+    "kind": "original",
+    "zh": "小丑炮彈",
+    "en": "clown triggerfish",
+    "file": "055_clown_triggerfish.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 56,
+    "zone": "coral",
+    "kind": "bred",
+    "zh": "夕陽小丑魚",
+    "en": "sunset ombre clownfish",
+    "file": "056_sunset_ombre_clownfish.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 57,
+    "zone": "coral",
+    "kind": "bred",
+    "zh": "白金小丑魚",
+    "en": "snowflake clownfish",
+    "file": "057_snowflake_clownfish.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 58,
+    "zone": "coral",
+    "kind": "bred",
+    "zh": "彩虹倒吊",
+    "en": "rainbow tang",
+    "file": "058_rainbow_tang.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 59,
+    "zone": "coral",
+    "kind": "bred",
+    "zh": "金箔海馬",
+    "en": "gold-leaf seahorse",
+    "file": "059_gold_leaf_seahorse.webp",
+    "anim": "upright"
+  },
+  {
+    "id": 60,
+    "zone": "coral",
+    "kind": "bred",
+    "zh": "櫻花蝶魚",
+    "en": "sakura butterflyfish",
+    "file": "060_sakura_butterflyfish.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 61,
+    "zone": "coral",
+    "kind": "bred",
+    "zh": "星空河豚",
+    "en": "starry pufferfish",
+    "file": "061_starry_pufferfish.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 62,
+    "zone": "coral",
+    "kind": "bred",
+    "zh": "糖果海兔",
+    "en": "candy nudibranch",
+    "file": "062_candy_nudibranch.webp",
+    "anim": "bottom"
+  },
+  {
+    "id": 63,
+    "zone": "coral",
+    "kind": "bred",
+    "zh": "琥珀木瓜箱豚",
+    "en": "amber boxfish",
+    "file": "063_amber_boxfish.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 64,
+    "zone": "coral",
+    "kind": "couple",
+    "zh": "並蒂小丑魚",
+    "en": "heart-band clownfish",
+    "file": "064_heart_band_clownfish.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 65,
+    "zone": "coral",
+    "kind": "couple",
+    "zh": "戀心海馬",
+    "en": "heart-tail seahorse",
+    "file": "065_heart_tail_seahorse.webp",
+    "anim": "upright"
+  },
+  {
+    "id": 66,
+    "zone": "coral",
+    "kind": "couple",
+    "zh": "銀河倒吊",
+    "en": "galaxy tang",
+    "file": "066_galaxy_tang.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 67,
+    "zone": "coral",
+    "kind": "couple",
+    "zh": "珊瑚玫瑰神仙",
+    "en": "coral-rose angelfish",
+    "file": "067_coral_rose_angelfish.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 68,
+    "zone": "coral",
+    "kind": "couple",
+    "zh": "月牙蝶魚",
+    "en": "crescent-moon butterflyfish",
+    "file": "068_crescent_moon_butterflyfish.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 69,
+    "zone": "coral",
+    "kind": "couple",
+    "zh": "糖霜清潔蝦",
+    "en": "frosted cleaner shrimp",
+    "file": "069_frosted_cleaner_shrimp.webp",
+    "anim": "bottom"
+  },
+  {
+    "id": 70,
+    "zone": "coral",
+    "kind": "couple",
+    "zh": "星願海星",
+    "en": "wish-star starfish",
+    "file": "070_wish_star_starfish.webp",
+    "anim": "glass_stick"
+  },
+  {
+    "id": 71,
+    "zone": "deepsea",
+    "kind": "original",
+    "zh": "海月水母",
+    "en": "moon jelly",
+    "file": "071_moon_jelly.webp",
+    "anim": "jelly"
+  },
+  {
+    "id": 72,
+    "zone": "deepsea",
+    "kind": "original",
+    "zh": "太平洋海刺水母",
+    "en": "Pacific sea nettle jellyfish",
+    "file": "072_pacific_sea_nettle.webp",
+    "anim": "jelly"
+  },
+  {
+    "id": 73,
+    "zone": "deepsea",
+    "kind": "original",
+    "zh": "燈塔水母",
+    "en": "lighthouse jellyfish",
+    "file": "073_lighthouse_jellyfish.webp",
+    "anim": "jelly"
+  },
+  {
+    "id": 74,
+    "zone": "deepsea",
+    "kind": "original",
+    "zh": "海天使",
+    "en": "sea angel",
+    "file": "074_sea_angel.webp",
+    "anim": "upright"
+  },
+  {
+    "id": 75,
+    "zone": "deepsea",
+    "kind": "original",
+    "zh": "葉海龍",
+    "en": "leafy sea dragon",
+    "file": "075_leafy_sea_dragon.webp",
+    "anim": "upright"
+  },
+  {
+    "id": 76,
+    "zone": "deepsea",
+    "kind": "original",
+    "zh": "太平洋巨型章魚寶寶",
+    "en": "baby giant Pacific octopus",
+    "file": "076_baby_giant_pacific_octopus.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 77,
+    "zone": "deepsea",
+    "kind": "original",
+    "zh": "燈籠魚",
+    "en": "lanternfish",
+    "file": "077_lanternfish.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 78,
+    "zone": "deepsea",
+    "kind": "original",
+    "zh": "深海珍珠魚",
+    "en": "deep-sea pearlside",
+    "file": "078_deep_sea_pearlside.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 79,
+    "zone": "deepsea",
+    "kind": "original",
+    "zh": "鮟鱇魚",
+    "en": "anglerfish",
+    "file": "079_anglerfish.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 80,
+    "zone": "deepsea",
+    "kind": "original",
+    "zh": "小飛象章魚",
+    "en": "dumbo octopus",
+    "file": "080_dumbo_octopus.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 81,
+    "zone": "deepsea",
+    "kind": "original",
+    "zh": "吸血鬼烏賊",
+    "en": "vampire squid",
+    "file": "081_vampire_squid.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 82,
+    "zone": "deepsea",
+    "kind": "original",
+    "zh": "水滴魚",
+    "en": "blobfish",
+    "file": "082_blobfish.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 83,
+    "zone": "deepsea",
+    "kind": "original",
+    "zh": "花笠水母",
+    "en": "flower hat jellyfish",
+    "file": "083_flower_hat_jellyfish.webp",
+    "anim": "jelly"
+  },
+  {
+    "id": 84,
+    "zone": "deepsea",
+    "kind": "original",
+    "zh": "深海蝸牛魚",
+    "en": "deep-sea snailfish",
+    "file": "084_snailfish.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 85,
+    "zone": "deepsea",
+    "kind": "original",
+    "zh": "深海紅蝦",
+    "en": "deep-sea red shrimp",
+    "file": "085_deep_sea_red_shrimp.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 86,
+    "zone": "deepsea",
+    "kind": "original",
+    "zh": "銀斧魚",
+    "en": "hatchetfish",
+    "file": "086_hatchetfish.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 87,
+    "zone": "deepsea",
+    "kind": "bred",
+    "zh": "螢光月水母",
+    "en": "glowing moon jelly",
+    "file": "087_glowing_moon_jelly.webp",
+    "anim": "jelly"
+  },
+  {
+    "id": 88,
+    "zone": "deepsea",
+    "kind": "bred",
+    "zh": "星河水母",
+    "en": "galaxy jellyfish",
+    "file": "088_galaxy_jellyfish.webp",
+    "anim": "jelly"
+  },
+  {
+    "id": 89,
+    "zone": "deepsea",
+    "kind": "bred",
+    "zh": "極光海天使",
+    "en": "aurora sea angel",
+    "file": "089_aurora_sea_angel.webp",
+    "anim": "upright"
+  },
+  {
+    "id": 90,
+    "zone": "deepsea",
+    "kind": "bred",
+    "zh": "琉璃草海龍",
+    "en": "glass-blue leafy sea dragon",
+    "file": "090_glass_blue_leafy_sea_dragon.webp",
+    "anim": "upright"
+  },
+  {
+    "id": 91,
+    "zone": "deepsea",
+    "kind": "bred",
+    "zh": "夢幻燈籠魚",
+    "en": "dream lanternfish",
+    "file": "091_dream_lanternfish.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 92,
+    "zone": "deepsea",
+    "kind": "bred",
+    "zh": "粉紅鮟鱇魚",
+    "en": "rosy glowing anglerfish",
+    "file": "092_rosy_glowing_anglerfish.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 93,
+    "zone": "deepsea",
+    "kind": "bred",
+    "zh": "月光章魚寶寶",
+    "en": "moonlit baby octopus",
+    "file": "093_moonlit_baby_octopus.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 94,
+    "zone": "deepsea",
+    "kind": "couple",
+    "zh": "雙心水母",
+    "en": "twin-heart jellyfish",
+    "file": "094_twin_heart_jellyfish.webp",
+    "anim": "jelly"
+  },
+  {
+    "id": 95,
+    "zone": "deepsea",
+    "kind": "couple",
+    "zh": "比翼海天使",
+    "en": "pair-wing sea angel",
+    "file": "095_pair_wing_sea_angel.webp",
+    "anim": "upright"
+  },
+  {
+    "id": 96,
+    "zone": "deepsea",
+    "kind": "couple",
+    "zh": "星河海龍",
+    "en": "star-river sea dragon",
+    "file": "096_star_river_sea_dragon.webp",
+    "anim": "upright"
+  },
+  {
+    "id": 97,
+    "zone": "deepsea",
+    "kind": "couple",
+    "zh": "戀光燈籠魚",
+    "en": "love-light lanternfish",
+    "file": "097_love_light_lanternfish.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 98,
+    "zone": "deepsea",
+    "kind": "couple",
+    "zh": "月夜小飛象",
+    "en": "moonlit dumbo octopus",
+    "file": "098_moonlit_dumbo_octopus.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 99,
+    "zone": "deepsea",
+    "kind": "couple",
+    "zh": "珍珠心魚",
+    "en": "pearl-heart pearlside",
+    "file": "099_pearl_heart_pearlside.webp",
+    "anim": "swim"
+  },
+  {
+    "id": 100,
+    "zone": "deepsea",
+    "kind": "couple",
+    "zh": "永恆之光水母",
+    "en": "eternal-light jellyfish",
+    "file": "100_eternal_light_jellyfish.webp",
+    "anim": "jelly"
+  }
+]
