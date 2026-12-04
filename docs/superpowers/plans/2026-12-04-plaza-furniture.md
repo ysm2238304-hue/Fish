@@ -56,39 +56,53 @@
 
 # P1：水族海生館大廣場（只動場景，不動存檔）
 
-**新地形（世界座標，格子 6 m）**
+**已交付可用的美術（V12，G1 包，已在 `public/assets/models/`）**
+
+| 檔案 | 實測 | 用途 |
+|---|---|---|
+| `gate_aquarium_main.glb` | 6.04×4.2×1.36 m，正面 +Z；兩側門柱 x∈±[1.57, 3.02]、中間通道淨寬 3.1 m；頂有鯨魚冠飾 | 展館正面大門（拱門，不擋視線） |
+| `gate_ticket_booth.glb` | 2.2×2.54×1.67 m | 大門旁的售票亭 |
+| `plaza_steps_wide_6m.glb` | 6.02×0.75×1.82 m；中央三階往 **-z 方向升高**（z=+0.9 高 0.15、z=-0.9 高 0.45），兩端花槽高 0.75 | 大門前的迎賓階梯 |
+| `plaza_tile_compass_6m.glb` | 6×6 m 地磚，頂面 y≈0，中央羅盤圓徽 | 噴泉廣場中心 |
+| `plaza_tile_wave_6m.glb` | 6×6 m 地磚，波浪帶 | 廣場兩側 |
+| `plaza_tile_waterfront_6m.glb` | 6×6 m；步道在 z -3~1.27、**海面在 z 1.02~3（+z 側，高 -0.07，不可走）**、欄樁高 0.59 | 海岸步道 |
+
+**新地形（世界座標，格子 6 m；相機從東南看向西北）**
 
 ```
         x: -9      -3       3        9       15
 z=-9  ┌────────┬────────┬────────┬────────────────┐
       │ 珊瑚廳 │ 淡水廳 │ 水母廳 │  進貨商店       │  ← 北排：不動
 z=-3  ├────────┼────────┼────────┼────────────────┤
-      │ 大廳（舊）                │  商店前空地     │  ← 拆掉南側矮牆，與廣場連通
-z=3   ├────────┼────────┼────────┼────────────────┤
- 隧道 │ 隧道前 │  噴泉廣場（鯨魚噴水池為中心）      │  草地咖啡花園
- z=-3~9│        │                                    │  （東側）
-      ├────────┤────────┼────────┼────────────────┤
- 入口 │ 入口   │                                     │
- z=9~15 │ 廣場   │                                     │
-      ├────────┼────────┼────────┼────────────────┤
- 高牆 │        │  觀海步道（木地板）＋南緣欄杆        │  草地
- z=15~21└────────┴────────┴────────┴────────────────┘
+      │ 大廳（舊，鯨魚噴水池換成小噴泉）   │ 商店前空地 │
+z=3   ├──────矮牆───[ 大門 + 階梯 ]───矮牆──┼──────┤  ← 展館正面：大門取代 x=0 的矮牆
+ 隧道 │ 隧道前 │ 波浪磚 │ 羅盤磚 │ 波浪磚 │ 海 │
+ z -3~9│        │（鯨魚噴水池在羅盤磚中心 (0,12)）│ 岸 │
+      ├────────┤        │        │        │ 步 │
+ 高牆 │        │                              │ 道 │
+ z 9~21│        │ 波浪磚 │ 大理石 │ 波浪磚 │ 海 │
+      └────────┴────────┴──[街口]─┴────────┴────┘  ← 南緣：矮欄杆，x -3~3 留 6 m 街口
 ```
 
 - 新邊界：`HALL_BOUNDS = { minX: -8.7, maxX: 14.6, minZ: -8.7, maxZ: 20.4 }`。
-- 地面：廣場中央與入口廣場用 `kit_floor_lobby.glb`；東側 x=12 用 `kit_floor_grass_6m.glb`；南排 z=18 的 x=-6,0,6 用 `kit_floor_wood_6m.glb`（觀海步道）。
-- 西側（高牆，相機看不到背面）：隧道 `hall_ocean_tunnel.glb` 轉 `rotY=π/2`、z 中心 3（覆蓋 z -3~9）；入口 `hall_entrance.glb` 轉 `rotY=π/2`、z 中心 12；z 15~21 用 `kit_wall_straight.glb` 轉 `π/2`。牆背面貼在 x=-9。
-- 南緣與東緣只用矮物：`kit_railing_straight.glb`（欄杆）、`kit_wall_low_*`、花槽、矮灌木；樹只放東緣與咖啡花園內（單棵，不連成牆）。
-- 舊的 `wall_w2`（舷窗牆）、`corner_sw`、`low_wall_*`（z=3）、`low_corner_se`、商店前空地的 `annex` 方塊（6×0.2×2）移除；沙發角落搬到入口廣場。
-- 區域擺設（用現有模型，不需新美術）：
-  - 噴泉廣場：鯨魚噴水池搬到 (3, 10.5)＋圓地毯；四張長椅圍成十字；四根路燈在外圈；四個花槽。大廳中央改放小噴泉。
-  - 咖啡花園（東）：2 組咖啡桌椅、野餐桌 ×1、3 棵樹、2 個花圃、踏石小徑、小木橋、拍照立牌（原有的搬過來）。
-  - 觀海步道（南）：南緣欄杆、長椅面向南、救生圈與船錨當景、雨水桶。
-  - 入口廣場（西）：路標、導覽牌、2 塊海報板、地毯、花槽、沙發角落。
-  - 隧道前：2 個展示台、導覽牌、2 張長椅。
-- 訪客：入口改在 `ENTRANCE ≈ (-6.4, 12)`（門前，實測後調整）；停留點增加到約 24 個；`TIP_SPOT_INDEXES` 加上隧道前與噴泉。
+- 地面：
+  - 廣場 x=-6/0/6、z=6/12/18：(0,12) 用 `plaza_tile_compass_6m`；(±6, 12)、(±6, 18)、(±6, 6) 用 `plaza_tile_wave_6m`（左右鏡射或轉 π 增加變化）；(0,6)、(0,18) 用 `kit_floor_lobby.glb`。
+  - 東側 x=12、z=6/12/18：`plaza_tile_waterfront_6m` 轉 `rotY=π/2`（海面朝東）。海面 x≥13.0 要加障礙（不可走）。
+  - 東側 x=12、z=0 的商店前空地維持現狀（草地小徑），海岸步道從 z=3 往南接續。
+- 展館正面（z=3 線）：`gate_aquarium_main` 放 (0, 3)，朝南（rotY 0），障礙只有兩個門柱（各 1.45×0.94）；`gate_ticket_booth` 放 (-4.4, 4.2)；`plaza_steps_wide_6m` 放大門前 (0, 4.5)（朝北升高，與大門銜接）；x=±6 的矮牆 `low_wall_-6`、`low_wall_6` 保留當大門兩翼，x=0 那段與 `low_corner_se` 移除。
+- 階梯高度：階梯是會升高的，所以加一個純函式 `groundHeight(x, z)`（階梯範圍內依 z 內插 0.15~0.45，其餘 0），館長與訪客的 y 都加上它，不然腳會陷進階梯。大門內側就是大廳（高度 0），階梯頂與門檻之間的落差由 `groundHeight` 在門檻處平順下降。
+- 西側（高牆，相機看不到背面）：`hall_ocean_tunnel.glb` 轉 `rotY=π/2`、z 中心 3（覆蓋 z -3~9）；z 9~21 用兩段 `kit_wall_straight.glb` 轉 `π/2`（含 4 個牆面掛點）。牆背面貼在 x=-9。舊的 `hall_entrance.glb` 不用了（檔案保留）。
+- 南緣：`kit_railing_straight.glb` 欄杆沿 z=20.9，x -3~3 留 6 m 街口，兩側各一根路燈與花槽。
+- 舊的 `wall_w2`（舷窗牆）、`corner_sw`、`low_wall_0`、`low_corner_se`、商店前空地的 `annex` 方塊（6×0.2×2）移除；沙發角落搬到隧道前。
+- 區域擺設（現有模型，不需新美術）：
+  - 噴泉廣場：鯨魚噴水池搬到羅盤磚中心 (0, 12)；四張長椅沿十字軸；四根路燈在外圈；四個花槽。大廳中央改放小噴泉＋圓地毯。
+  - 海岸步道（東）：咖啡桌椅 2 組、野餐桌、拍照立牌（原有的搬過來）、救生圈與船錨當景、長椅面向海。
+  - 大門前：路標、導覽牌、2 塊海報板、花槽。
+  - 隧道前：2 個展示台、導覽牌、2 張長椅、沙發角落。
+  - 西牆（z 9~21）：橫幅、救生圈（掛點之後讓玩家自己掛）。
+- 訪客：從南緣街口 `ENTRANCE ≈ (0, 20.2)` 走進來、走出去；停留點增加到約 24 個；`TIP_SPOT_INDEXES` 加上隧道前與噴泉；售票亭前加一個停留點。
 - 相機：`INITIAL_TARGET` 與 `CAM_LIMITS.maxDist` 要能一眼看完整座廣場（預計 maxDist 40）。
-- 陰影：太陽光的陰影範圍改成跟著相機目標移動（±14 m），貼圖 4096，避免整個廣場糊成一片。
+- 陰影：太陽光的陰影範圍改成跟著相機目標移動（±14 m），貼圖 4096。
 
 ### Task 1: 廣場常數、邊界與相機
 
@@ -99,16 +113,17 @@ z=3   ├────────┼────────┼─────�
 
 **Interfaces:**
 - Produces（`plaza.ts`）：
-  - `export type Ground = 'lobby' | 'grass' | 'wood'`
-  - `export const PLAZA_CELLS: readonly { x: number; z: number; ground: Ground }[]`（廣場新增的 6 m 格，中心座標）
-  - `export const PLAZA_AREA: Rect`（x -9~15、z 3~21）
+  - `export type Ground = 'lobby' | 'compass' | 'wave' | 'waterfront' | 'grass' | 'wood'`
+  - `export const PLAZA_CELLS: readonly { x: number; z: number; ground: Ground; rotY: number }[]`（廣場新增的 12 個 6 m 格，中心座標；配置見上圖）
+  - `export const PLAZA_AREA: Rect`（x -9~15、z 3~21）、`export const SEA: Rect`（東側海面 x 13.0~15、z 3~21，不可走）
   - `export const BUILD_AREA: Rect`、`export const NO_BUILD: readonly Rect[]`（隧道前走道、入口前走道、噴泉周圍）
-  - `export const MOUNTS: readonly { id: string; x: number; y: number; z: number; rotY: number }[]`（西牆 z 15~21 的 4 個掛點，x=-8.85）
+  - `export const MOUNTS: readonly { id: string; x: number; y: number; z: number; rotY: number }[]`（西牆 z 9~21 的 6 個掛點，x=-8.85）
+  - `export function groundHeight(x: number, z: number): number`（階梯上的高度，其餘 0）
 
 - [ ] **Step 1: 寫測試** `tests/scenes/plaza.test.ts`：
-  - `plaza cells are unique, on the 6 m grid, and cover PLAZA_AREA exactly`（12 格－已有的 3 格不重複）
+  - `plaza cells are unique, on the 6 m grid, and cover PLAZA_AREA exactly (12 cells)`
   - `BUILD_AREA lies inside HALL_BOUNDS and no NO_BUILD rect leaves BUILD_AREA`
-  - `mount points are on the west wall and 1.2–2.0 m up`
+  - `mount points are on the west wall and 1.2–2.0 m up`、`groundHeight is 0 outside the steps, 0.15 at the south edge of the steps, 0.45 at the north edge, and never negative`
 - [ ] **Step 2:** 跑測試確認失敗（`plaza.ts` 不存在）。
 - [ ] **Step 3: 實作** `plaza.ts` 常數；`hall.ts` 的 `HALL_BOUNDS` 改為 `{ minX: -8.7, maxX: 14.6, minZ: -8.7, maxZ: 20.4 }`；`CAM_LIMITS.maxDist = 40`；`INITIAL_TARGET` 維持（開場先看大廳），另加 `PLAZA_TARGET`（噴泉廣場中心）供之後的「逛廣場」鏡頭用。
 - [ ] **Step 4:** 跑 `npx vitest run tests/scenes`；既有 `hall.test.ts` 的「障礙在邊界內」會因邊界變大仍通過。
@@ -121,7 +136,7 @@ z=3   ├────────┼────────┼─────�
 - Test: `tests/scenes/hall.test.ts`
 
 **Interfaces:**
-- Consumes: Task 1 的 `PLAZA_CELLS`。
+- Consumes: Task 1 的 `PLAZA_CELLS`（每格含 `file` 與 `rotY`，見 Task 1）。
 - Produces: `PLACEMENTS` 內新增 id 規則 `plaza_<ground>_<x>_<z>`；`WORLD_FILES` 自動包含新檔。
 
 - [ ] **Step 1: 寫測試**（加進 `hall.test.ts`）：
@@ -129,25 +144,25 @@ z=3   ├────────┼────────┼─────�
   - `the old south low wall and west porthole wall are gone`（`low_wall_*`、`wall_w2`、`corner_sw` 不在 `PLACEMENTS`）
   - `no solid prop sits outside the new bounds`（既有「障礙在邊界內」測試涵蓋；確認包含欄杆）
 - [ ] **Step 2:** 跑測試確認失敗。
-- [ ] **Step 3: 實作** 依上方地形圖：為 `PLAZA_CELLS` 產生地磚 placements；加入南緣與東緣的欄杆 / 矮牆（附 `footprint`）；西側 z 15~21 的高牆；刪除舊件與 `annex` 方塊（讓 `kit_floor_grass_6m` 鋪在東側取代）。
-- [ ] **Step 4:** 跑 `npx vitest run`、`npx vue-tsc --noEmit`；用 Playwright 開 `http://localhost:5173/Fish/`，從 `INITIAL_TARGET` 與 `PLAZA_TARGET` 各截一張確認沒有破洞、沒有 z-fighting。
+- [ ] **Step 3: 實作** 依上方地形圖：為 `PLAZA_CELLS` 產生地磚 placements（檔名 `plaza_tile_*_6m.glb` / `kit_floor_lobby.glb`）；加入南緣欄杆（留街口）、東側海面障礙 `SEA`、西側 z 9~21 的高牆；刪除舊件與 `annex` 方塊。
+- [ ] **Step 4:** 跑 `npx vitest run`、`npx vue-tsc --noEmit`；用 Playwright 開 `http://localhost:5173/Fish/`，從 `INITIAL_TARGET` 與 `PLAZA_TARGET` 各截一張確認沒有破洞、沒有 z-fighting、海面在東側。
 - [ ] **Step 5: Commit** `feat(plaza): new terrain, edges and west wall`
 
-### Task 3: 西側的海底隧道與入口
+### Task 3: 大門、售票亭、階梯與西側隧道
 
 **Files:**
-- Modify: `src/scenes/shop3d/hall.ts`、`src/scenes/shop3d/Shop3DScene.ts`
-- Test: `tests/scenes/hall.test.ts`
+- Modify: `src/scenes/shop3d/hall.ts`、`src/scenes/shop3d/Shop3DScene.ts`（建水面、`groundHeight` 套到館長與訪客的 y）
+- Test: `tests/scenes/hall.test.ts`、`tests/scenes/plaza.test.ts`
 
 **Interfaces:**
-- Consumes: 隧道模型的 `water_volume`（箱）與 `water_volume_pool`；`buildTankWater`、`Bubbles` 既有流程。
-- Produces: `PLACEMENTS` 內 `hall_tunnel`（`zone` 先不設，P3 才給魚）與 `hall_entrance`；新熱點 `tunnel`（點擊時只說一句 `say`，不開魚缸）。
+- Consumes: 隧道模型的 `water_volume`（箱）與 `water_volume_pool`；`buildTankWater`、`Bubbles`；Task 1 的 `groundHeight`。
+- Produces: `PLACEMENTS` 內 `gate_main`、`gate_booth`、`plaza_steps`、`hall_tunnel`（`zone` 先不設，P3 才給魚）；可選欄位 `water?: 'box' | 'cylinder'`；新熱點 `tunnel`（點擊時只說一句 `say`，不開魚缸）。
 
-- [ ] **Step 1: 寫測試**：`the tunnel and the entrance face east (rotY = π/2) and sit against x = -9`、`the keeper can walk from START to the entrance mouth and to the tunnel front`、`ENTRANCE is free and reachable from START`。
+- [ ] **Step 1: 寫測試**：`the gate stands on z=3 facing south and its two pillars block but the 3.1 m opening is walkable`、`the keeper can walk from START through the gate to the compass tile and back`、`the sea rect is never reachable`、`the tunnel faces east (rotY = π/2) and sits against x = -9`、`the keeper can reach the tunnel front`。
 - [ ] **Step 2:** 跑測試確認失敗。
-- [ ] **Step 3: 實作** 先用 `python3 glbcheck.py` 量隧道與入口的實際包圍盒（隧道 12×4.15×3、局部中心 z=-1.1；入口 6×6.18×3.2、局部中心 z=-0.09），據此算出 `x` 偏移使背面貼在 x=-9，並寫出 `footprint`（隧道水槽那一側擋住、前方走道留空；入口只擋兩側門柱，門洞留空）。`Shop3DScene` 對沒有 `zone` 的有水模型也要建水面（目前只對 `p.zone` 建）：新增可選欄位 `water?: 'box' | 'cylinder'`，水色先用 `coral`。
-- [ ] **Step 4:** 跑全部測試；Playwright 截圖隧道正面與入口正面；確認 `water_volume` 有被抓到。
-- [ ] **Step 5: Commit** `feat(plaza): ocean tunnel and entrance gate on the west edge`
+- [ ] **Step 3: 實作**：大門 footprint 為兩個門柱（各 1.45×0.94，中心 x=±2.3）；售票亭 footprint 2.0×1.4；階梯只在兩端花槽（各 1.0×1.82）設障礙，中央可走並用 `groundHeight`。隧道用 `glbcheck.py` 量到的包圍盒（12×4.15×3、局部中心 z=-1.1）算 `x` 偏移使背面貼在 x=-9，水槽一側設障礙、前方走道留空。`Shop3DScene` 對沒有 `zone` 的有水模型也建水面（水色先用 `coral`）。
+- [ ] **Step 4:** 跑全部測試；Playwright 截圖大門正面（從相機預設視角）、隧道正面；確認 `water_volume` 被抓到；確認階梯上腳沒有陷進去。
+- [ ] **Step 5: Commit** `feat(plaza): main gate, ticket booth, steps and ocean tunnel`
 
 ### Task 4: 廣場擺設與訪客動線
 
@@ -156,7 +171,7 @@ z=3   ├────────┼────────┼─────�
 - Test: `tests/scenes/hall.test.ts`、`tests/scenes/visitors.test.ts`
 
 **Interfaces:**
-- Produces: `VISIT_SPOTS`（約 24 個，`SHOP_SPOT_INDEX` 仍指向最後一個）、`ENTRANCE: Point2`（改為門前）、`TIP_SPOT_INDEXES`（加入隧道前與噴泉）。
+- Produces: `VISIT_SPOTS`（約 24 個，`SHOP_SPOT_INDEX` 仍指向最後一個）、`ENTRANCE: Point2`（改為南緣街口 (0, 20.2)）、`TIP_SPOT_INDEXES`（加入隧道前與噴泉）。
 
 - [ ] **Step 1: 寫測試**（沿用既有「停留點在空地」測試並擴充）：`every visit spot is free and reachable from START`、`there are between 20 and 30 spots and they spread over at least four plaza areas`（以 z 與 x 分區計數）、`the entrance is free and visitors can path from it to every spot`、`the counter is still the last spot`。
 - [ ] **Step 2:** 跑測試確認失敗。

@@ -153,20 +153,15 @@ Make these props as separate .glb files. Cute pastel aquarium-lobby style, chunk
 4. prop_tank_wall_long (5000 tris), 3.2 x 0.8 x 1.9 m: a long room-divider tank seen from both long sides: a white base cabinet 0.55 m tall with a navy stripe and wood trim, slim wood end posts and a top rail with a teal trim rim, NO back panel (both long sides are open glass areas), sand floor and a driftwood piece and rocks and plants inside, arranged so both sides look nice. Water node: water_volume, translation (0, 1.2, 0), scale (2.9, 1.0, 0.56).
 ```
 
-## 四之三、H 批：廣場地面與遮陽
+## 四之三、H 批：廣場遮陽與欄杆
 
-> 這批讓大廣場更像海生館。沒有也能先上線（程式先用現有地磚），做出來我再換。
+> 廣場地磚、大門、售票亭、階梯已由 V12（G1 包）交付，不用再做。這批只剩遮陽與欄杆轉角；沒有也能先上線。
 
 ```
-(same rules as E1; floor tiles: 6 x 6 m, centered at x=0, z=0, top surface at y=0, slab down to y=-0.2)
-1. kit_floor_plaza_6m (1800 tris): a plaza stone tile in tile beige and tile beige alt with a soft wave band in light aqua inlaid across the middle (flat inlay, flush with the top), thin seams between stones.
-2. kit_floor_plaza_whale_6m (2500 tris): a plaza tile with a large round medallion inlay in the center (diameter 4.4 m): a simple whale silhouette in mid blue and navy on a light aqua disc, ringed by a thin wood border, no text. Flush with the top surface.
-3. kit_floor_pool_6m (2500 tris): a shallow decorative pool tile: a raised beige stone rim (0.12 m high) around a recessed basin filled with a SOLID opaque light aqua slab (the water is a flat opaque shape, top at y=-0.04), with three round stepping stones in rock warm.
-(props: origin at the bottom center)
-4. prop_pergola_6m (4000 tris), 6.0 x 3.0 x 2.4 m: an open wooden pergola in wood and wood dark: four posts with rounded caps (0.18 m square) at the corners, two long beams and five cross slats on top, small teal trim brackets, NO roof panel. Add three empty nodes named mount_hang_1, mount_hang_2, mount_hang_3 at the underside of the front beam (x = -2, 0, 2; y = 2.7; z = 1.2), where lantern strings will hang.
-5. prop_parasol_cafe (1500 tris), 2.2 x 2.2 x 2.4 m: a cafe parasol with a wood pole and a round canopy in navy and white wedge stripes with a scalloped edge, on a round stone base in rock gray.
-6. kit_railing_corner (700 tris), 0.9 x 0.9 x 0.91 m: a 90 degree corner for the existing kit_railing_straight: same posts, rails and panels, so the two connect (the straight one is 2.02 m long, 0.09 m thick, 0.91 m tall).
-7. prop_bollard_rope (900 tris), 1.0 x 0.2 x 0.8 m: two short wood bollard posts with a coil of sagging navy rope between them, for the boardwalk edge.
+(same rules as E1; props: origin at the bottom center)
+1. prop_pergola_6m (4000 tris), 6.0 x 3.0 x 2.4 m: an open wooden pergola in wood and wood dark: four posts with rounded caps (0.18 m square) at the corners, two long beams and five cross slats on top, small teal trim brackets, NO roof panel. Add three empty nodes named mount_hang_1, mount_hang_2, mount_hang_3 at the underside of the front beam (x = -2, 0, 2; y = 2.7; z = 1.2), where lantern strings will hang.
+2. prop_parasol_cafe (1500 tris), 2.2 x 2.2 x 2.4 m: a cafe parasol with a wood pole and a round canopy in navy and white wedge stripes with a scalloped edge, on a round stone base in rock gray.
+3. kit_railing_corner (700 tris), 0.9 x 0.9 x 0.91 m: a 90 degree corner for the existing kit_railing_straight: same posts, rails and panels, so the two connect (the straight one is 2.02 m long, 0.09 m thick, 0.91 m tall).
 ```
 
 ## 五、模型交付後我怎麼驗收
@@ -179,7 +174,8 @@ Make these props as separate .glb files. Cute pastel aquarium-lobby style, chunk
 
 - [x] 已放進展館：花槽 ×2、鯨魚噴水池、地毯、小吃推車、沙發、邊桌、立燈 ×2、垃圾桶 ×2、路標、礁岩、寶箱、浮木、飼料桶、魚網架、踏台、水晶、西牆的兩幅畫與兩盞壁燈、商店前空地的小徑草地、樹、灌木、路燈、咖啡桌椅、拍照立牌、花圃
 - [ ] 檔案已在 `public/assets/models/`、還沒擺進去（等位置或之後再用）：野餐桌、矮柵欄、小噴泉、海報板、低書櫃、展示台、踏石、小木橋、船錨、雨水桶、咖啡椅（已用 2 張）、橫幅、救生圈、壁架、燈籠串、水母吊飾、三角旗、木地板與草地地磚（草地已用在彎路磚）
-- [ ] 待交付：G 批展示缸 4 件、H 批廣場 7 件（見四之二、四之三）
+- [ ] 待交付：G 批展示缸 4 件、H 批遮陽欄杆 3 件（見四之二、四之三）
+- [x] V12 已交付（廣場）：大門、售票亭、迎賓階梯、羅盤磚、波浪磚、海岸步道磚（還沒擺進展館，P1 會用）
 - [x] 訪客 6 位（含走路圖）已加入遊客池
 - [x] 館長 `keeper_01` 的 6 套服裝：用口碑星等解鎖（水手、黃雨衣 1★；魚紋睡衣、潛水裝 2★；夏日浴衣 3★；冬日毛衣 4★）
 
