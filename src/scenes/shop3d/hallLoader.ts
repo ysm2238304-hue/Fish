@@ -41,6 +41,7 @@ export function instantiate(source: THREE_NS.Object3D, placement: Placement): TH
   const o = source.clone(true)
   o.position.set(placement.x, placement.y ?? 0, placement.z)
   o.rotation.y = placement.rotY ?? 0
+  if (placement.scaleY) o.scale.y = placement.scaleY
   if (placement.hide?.length) {
     const hidden = new Set(placement.hide)
     o.traverse((n) => {

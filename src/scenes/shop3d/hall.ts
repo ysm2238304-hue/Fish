@@ -21,6 +21,8 @@ export interface Placement {
   y?: number
   /** Turn around the vertical axis, in radians. */
   rotY?: number
+  /** Stretch the height only (stairs that must match a platform's height). */
+  scaleY?: number
   /** Child nodes to hide (a room's own floor, which the lobby tiles replace). */
   hide?: string[]
   /** For exhibition rooms: which tank (water colour, fish) this room shows. */
@@ -52,6 +54,14 @@ export const PLACEMENTS: readonly Placement[] = [
   // the low wall along the lobby front (the east side stays open towards the shop)
   ...[-6, 0, 6].map((x) => ({ id: `low_wall_${x}`, file: 'kit_wall_low_6m.glb', x, z: 3, footprint: { w: 6, d: 0.38 } })),
   { id: 'low_corner_se', file: 'kit_wall_low_corner.glb', x: 9, z: 3, footprint: { w: 0.38, d: 0.38 } },
+  // things to see and sit on in the lobby
+  { id: 'stairs_jelly', file: 'kit_stairs.glb', x: 6, z: -1.84, scaleY: 0.44 / 1.28 },
+  { id: 'bench_a', file: 'prop_bench.glb', x: -5, z: -0.6, rotY: Math.PI, footprint: { w: 1.4, d: 0.48 } },
+  { id: 'bench_b', file: 'prop_bench.glb', x: -1.6, z: -0.6, rotY: Math.PI, footprint: { w: 1.4, d: 0.48 } },
+  { id: 'sign_coral', file: 'prop_info_sign.glb', x: -6, z: -3.5, footprint: { w: 0.5, d: 0.34 } },
+  { id: 'sign_forest', file: 'prop_info_sign.glb', x: 0, z: -3.5, footprint: { w: 0.5, d: 0.34 } },
+  { id: 'fern_w1', file: 'prop_fern_tall.glb', x: -8.2, z: 2.2, footprint: { w: 0.6, d: 0.6 } },
+  { id: 'fern_w2', file: 'prop_fern_tall.glb', x: -8.2, z: -2.4, footprint: { w: 0.6, d: 0.6 } },
   // the shop
   { id: 'shop_room', file: 'shop_room_diorama.glb', ...SHOP },
   { id: 'shop_counter', file: 'shop_counter.glb', ...inShop(-1.4, -1.5), footprint: { w: 1.48, d: 0.7 } },
