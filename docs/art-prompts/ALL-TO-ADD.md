@@ -8,7 +8,7 @@
 1. **3D 模組**：每次新對話，**附上水族館概念圖**，先貼「二、共通規格」，再貼要做的那一批（一批 4～6 件，不要一次全做）。
 2. **2D 立繪**：附上對應人物的半身頭像或站姿當外觀參考，先貼「七、人物共通風格」，再貼單一人物的描述。
 3. 做完把 `.glb`／`.webp` 和 manifest（清單檔）傳給我，我檢查、放進遊戲、截圖給你看。尺寸差一點我在程式裡縮放，不用重做。
-4. **建議順序：E1 → E2 → F1 牆面 → F2 戶外 → E3 → F3～F5 → E4 → 人物。**
+4. **建議順序：G 批展示缸（先做，因為會直接增加展出上限）→ H 批廣場 → 人物。** E、F 批已交付完成。
 
 ## 二、共通規格（3D 模組，每次先貼這段）
 
@@ -134,6 +134,41 @@ Make these props as separate .glb files. Cute pastel aquarium-lobby style, chunk
 6. prop_treasure_chest (1200 tris), 0.8 x 0.5 x 0.5 m: a cute wooden treasure chest with the lid slightly open and butter-yellow coins as flat discs (no text).
 ```
 
+## 四之二、G 批：可購買的展示缸（4 型，每型只做一個模型）
+
+> 水色（淡水／珊瑚／深海）、玻璃與水面由程式依區域上色，**所以每型只要一個檔**。模型只做「缸體與缸內擺設」，玻璃面留空。
+> 玩家會把缸放在廣場上並旋轉 90°，所以**四面都要好看**（不能有光禿禿的背面）。
+> 水體用空節點標示（和現有展間相同）：一個空節點，`translation` ＝水體中心，`scale` ＝水體大小（公尺），不旋轉。方缸叫 `water_volume`，圓缸叫 `water_volume_round`（`scale.x = scale.z = 直徑`）。水體頂面要比缸沿低 0.08 m。
+
+```
+(same rules as E1. Extra rules for tanks:
+- Model only the cabinet, the frame posts, the rim and lid, and the things INSIDE the tank (sand floor, rocks, plants). Leave every glass face EMPTY (no panels, no glass), the game adds glass and water.
+- Keep everything inside the tank below 60 percent of the water height so fish can swim above it.
+- Every side must look finished, the player can turn the tank in quarter turns.
+- Add the empty water node described per piece. Use the palette; the cabinet in white with a navy or teal stripe, trim in wood.)
+
+1. prop_tank_mini_desk (2500 tris), 0.9 x 0.5 x 0.75 m: a tiny desktop tank on a short white cabinet with two wooden feet. Cabinet 0.4 m tall, rounded corners, a tiny drawer front on +Z. Tank frame in wood light, rim in teal trim, small sand floor, one rock, one leaf-green plant. Water node: water_volume, translation (0, 0.58, 0), scale (0.78, 0.28, 0.38).
+2. prop_tank_column (3500 tris), diameter 1.0 x height 2.4 m: a tall round cylinder tank on a round white cabinet base (0.5 m tall) with a navy stripe, 6 slim wood posts around the glass area, a thick round teal rim and a round white lid ring on top with a small butter-yellow lamp bump. Sand floor and a rock pile with plants inside. Water node: water_volume_round, translation (0, 1.35, 0), scale (0.86, 1.7, 0.86).
+3. prop_tank_island (4500 tris), diameter 2.0 x height 1.5 m: a low wide round island tank that people walk around: a round white base drum (0.5 m tall) with a mid-blue stripe, a wide wood-light rim ring on top that doubles as a leaning ledge, 8 slim posts, a sand floor, a central rock mound with coral pink opaque coral branches and leaf-green plants whose top stays below the water top. Water node: water_volume_round, translation (0, 0.95, 0), scale (1.7, 0.8, 1.7).
+4. prop_tank_wall_long (5000 tris), 3.2 x 0.8 x 1.9 m: a long room-divider tank seen from both long sides: a white base cabinet 0.55 m tall with a navy stripe and wood trim, slim wood end posts and a top rail with a teal trim rim, NO back panel (both long sides are open glass areas), sand floor and a driftwood piece and rocks and plants inside, arranged so both sides look nice. Water node: water_volume, translation (0, 1.2, 0), scale (2.9, 1.0, 0.56).
+```
+
+## 四之三、H 批：廣場地面與遮陽
+
+> 這批讓大廣場更像海生館。沒有也能先上線（程式先用現有地磚），做出來我再換。
+
+```
+(same rules as E1; floor tiles: 6 x 6 m, centered at x=0, z=0, top surface at y=0, slab down to y=-0.2)
+1. kit_floor_plaza_6m (1800 tris): a plaza stone tile in tile beige and tile beige alt with a soft wave band in light aqua inlaid across the middle (flat inlay, flush with the top), thin seams between stones.
+2. kit_floor_plaza_whale_6m (2500 tris): a plaza tile with a large round medallion inlay in the center (diameter 4.4 m): a simple whale silhouette in mid blue and navy on a light aqua disc, ringed by a thin wood border, no text. Flush with the top surface.
+3. kit_floor_pool_6m (2500 tris): a shallow decorative pool tile: a raised beige stone rim (0.12 m high) around a recessed basin filled with a SOLID opaque light aqua slab (the water is a flat opaque shape, top at y=-0.04), with three round stepping stones in rock warm.
+(props: origin at the bottom center)
+4. prop_pergola_6m (4000 tris), 6.0 x 3.0 x 2.4 m: an open wooden pergola in wood and wood dark: four posts with rounded caps (0.18 m square) at the corners, two long beams and five cross slats on top, small teal trim brackets, NO roof panel. Add three empty nodes named mount_hang_1, mount_hang_2, mount_hang_3 at the underside of the front beam (x = -2, 0, 2; y = 2.7; z = 1.2), where lantern strings will hang.
+5. prop_parasol_cafe (1500 tris), 2.2 x 2.2 x 2.4 m: a cafe parasol with a wood pole and a round canopy in navy and white wedge stripes with a scalloped edge, on a round stone base in rock gray.
+6. kit_railing_corner (700 tris), 0.9 x 0.9 x 0.91 m: a 90 degree corner for the existing kit_railing_straight: same posts, rails and panels, so the two connect (the straight one is 2.02 m long, 0.09 m thick, 0.91 m tall).
+7. prop_bollard_rope (900 tris), 1.0 x 0.2 x 0.8 m: two short wood bollard posts with a coil of sagging navy rope between them, for the boardwalk edge.
+```
+
 ## 五、模型交付後我怎麼驗收
 
 尺寸、原點、面數、材質與朝向都會檢查；原點不對、朝向相反、面數超標的我會請你重做，**尺寸偏差、位置微調我自己處理**。
@@ -144,6 +179,7 @@ Make these props as separate .glb files. Cute pastel aquarium-lobby style, chunk
 
 - [x] 已放進展館：花槽 ×2、鯨魚噴水池、地毯、小吃推車、沙發、邊桌、立燈 ×2、垃圾桶 ×2、路標、礁岩、寶箱、浮木、飼料桶、魚網架、踏台、水晶、西牆的兩幅畫與兩盞壁燈、商店前空地的小徑草地、樹、灌木、路燈、咖啡桌椅、拍照立牌、花圃
 - [ ] 檔案已在 `public/assets/models/`、還沒擺進去（等位置或之後再用）：野餐桌、矮柵欄、小噴泉、海報板、低書櫃、展示台、踏石、小木橋、船錨、雨水桶、咖啡椅（已用 2 張）、橫幅、救生圈、壁架、燈籠串、水母吊飾、三角旗、木地板與草地地磚（草地已用在彎路磚）
+- [ ] 待交付：G 批展示缸 4 件、H 批廣場 7 件（見四之二、四之三）
 - [x] 訪客 6 位（含走路圖）已加入遊客池
 - [x] 館長 `keeper_01` 的 6 套服裝：用口碑星等解鎖（水手、黃雨衣 1★；魚紋睡衣、潛水裝 2★；夏日浴衣 3★；冬日毛衣 4★）
 
