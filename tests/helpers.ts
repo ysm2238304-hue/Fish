@@ -17,6 +17,7 @@ export function sampleSave(): SaveData {
     claimed: [],
     reputation: 0,
     orderDoneAt: {},
+    market: false,
   }
 }
 

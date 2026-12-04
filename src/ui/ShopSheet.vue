@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { assetUrl } from '../data/assets'
-import { fishPrice, sellPrice } from '../data/economy'
+import { MARKET_UNLOCK, fishPrice, sellPrice } from '../data/economy'
 import { DECOR, FOODS, GADGETS, MEDICINES, PEARLS, RECIPES, foodAbout, getItem } from '../data/items'
 import { SPECIES } from '../data/species'
 import { ZONES, type Species, type Zone } from '../data/types'
 import type { Game } from '../game/game'
 import { buyFish, buyItem, craft, sellFish, sellPearl } from '../game/economy'
+import { unlockMarket } from '../game/market'
+import { starsFor } from '../game/orders'
 import { describeEconomyError, newFishId } from '../game/shopActions'
 import { ZONE_LABELS } from '../scenes/tank2d/layout'
 import type { SaveData } from '../storage/types'
@@ -14,8 +16,8 @@ import type { SaveData } from '../storage/types'
 const props = defineProps<{ game: Game }>()
 const emit = defineEmits<{ close: []; changed: [] }>()
 
-type Tab = 'fish' | 'food' | 'recipe' | 'decor' | 'sell'
-const TABS: Array<[Tab, string]> = [['fish', '魚'], ['food', '補給'], ['recipe', '秘方'], ['decor', '裝飾'], ['sell', '賣出']]
+type Tab = 'fish' | 'food' | 'recipe' | 'decor' | 'expand' | 'sell'
+const TABS: Array<[Tab, string]> = [['fish', '魚'], ['food', '補給'], ['recipe', '秘方'], ['decor', '裝飾'], ['expand', '擴建'], ['sell', '賣出']]
 const STAGE_LABELS = { egg: '魚卵', fry: '幼魚', juvenile: '成長期', adult: '成魚' } as const
 
 const tab = ref<Tab>('fish')
@@ -33,6 +35,8 @@ const myFish = computed(() => {
     return { fish: f, species, label: species?.zh ?? '不明的魚', price: species ? sellPrice(species) : 20 }
   })
 })
+const stars = computed(() => (version.value, starsFor(props.game.save.reputation)))
+const marketOpen = computed(() => (version.value, props.game.save.market))
 const owned = (id: string) => (version.value, props.game.save.inventory[id] ?? 0)
 
 const bg = {
@@ -51,6 +55,7 @@ function run(action: (save: SaveData) => SaveData, ok: string): void {
   emit('changed')
 }
 
+const openMarket = () => run((save) => unlockMarket(save), '市集開張了！東邊海岸步道可以逛了')
 const buySpecies = (s: Species) => run((save) => buyFish(save, s.id, newFishId(Date.now())), `買了 ${s.zh}！`)
 const buyThing = (id: string, zh: string) => run((save) => buyItem(save, id), `買了 ${zh}`)
 const sellable = FOODS.filter((f) => f.forSale !== false)
@@ -122,6 +127,14 @@ const sell = (id: string, zh: string, price: number) => run((save) => sellFish(s
             <strong>{{ d.zh }}</strong>
             <small>持有 {{ owned(d.id) }}</small>
             <button type="button" @click="buyThing(d.id, d.zh)">{{ d.price }} 幣</button>
+          </article>
+        </template>
+        <template v-else-if="tab === 'expand'">
+          <article class="card wide">
+            <strong>🏖️ 海洋市集</strong>
+            <small>拆掉東邊的施工圍欄，開放海岸步道，擺上攤位和長椅，客人會更愛逛。</small>
+            <small>需要口碑 ★{{ MARKET_UNLOCK.stars }}（現在 ★{{ stars }}）</small>
+            <button type="button" :disabled="marketOpen" @click="openMarket">{{ marketOpen ? '已開張' : `${MARKET_UNLOCK.price} 幣` }}</button>
           </article>
         </template>
         <template v-else>
@@ -245,6 +258,13 @@ button {
   border-radius: 12px;
   font-size: 0.85rem;
   text-align: center;
+}
+.card.wide {
+  grid-column: 1 / -1;
+  padding: 0.7rem;
+}
+.card.wide strong {
+  font-size: 1.05rem;
 }
 .card img {
   width: 4.5rem;

@@ -142,3 +142,34 @@ describe('spots over the whole plaza', () => {
     expect(tipAreas.some((q) => Math.abs(q.x) <= 3.5 && q.z > 8 && q.z < 16)).toBe(true) // fountain
   })
 })
+
+import { MARKET_SPOTS, visitSpots } from '../../src/scenes/shop3d/visitors'
+
+describe('market visit spots', () => {
+  it('are left out while the market is closed', () => {
+    expect(visitSpots(false)).toEqual(VISIT_SPOTS)
+    expect(visitSpots()).toEqual(VISIT_SPOTS)
+  })
+  it('add at least four spots inside the market once open, after the base spots', () => {
+    const all = visitSpots(true)
+    expect(all.slice(0, VISIT_SPOTS.length)).toEqual(VISIT_SPOTS)
+    expect(MARKET_SPOTS.length).toBeGreaterThanOrEqual(4)
+    expect(all).toHaveLength(VISIT_SPOTS.length + MARKET_SPOTS.length)
+    for (const q of MARKET_SPOTS) expect(q.x).toBeGreaterThan(15)
+  })
+  it('are in the open and reachable from the start and the entrance when the market is open', () => {
+    const rects = obstacleRects(true)
+    for (const q of MARKET_SPOTS) {
+      expect(isFree(q, rects, HALL_BOUNDS), `${q.x},${q.z}`).toBe(true)
+      expect(findRoute(START, q, rects, HALL_BOUNDS).length, `start -> ${q.x},${q.z}`).toBeGreaterThan(0)
+      expect(findRoute(ENTRANCE, q, rects, HALL_BOUNDS).length, `entrance -> ${q.x},${q.z}`).toBeGreaterThan(0)
+    }
+  })
+  it('are not in the open while the market is closed (so the scene must switch spots and obstacles together)', () => {
+    const rects = obstacleRects(false)
+    for (const q of MARKET_SPOTS) expect(isFree(q, rects, HALL_BOUNDS)).toBe(false)
+  })
+  it('keep every base spot outside the market area', () => {
+    for (const q of VISIT_SPOTS) expect(q.x).toBeLessThan(15)
+  })
+})

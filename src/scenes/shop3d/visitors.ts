@@ -53,6 +53,21 @@ export const VISIT_SPOTS: readonly Point2[] = [
   { x: 10.0, z: -6.7 }, // in front of the shop counter: where a visitor pays
 ]
 
+/** Extra places to stop on the east promenade; visitors only go there once the market is open. */
+export const MARKET_SPOTS: readonly Point2[] = [
+  { x: 15.3, z: 7 }, // first cart
+  { x: 15.3, z: 10 }, // goods table
+  { x: 15.3, z: 16 }, // second cart
+  { x: 17.2, z: 4.5 }, // bench by the sea
+  { x: 17.4, z: 9 }, // anchor
+  { x: 17.2, z: 14.5 }, // second bench
+]
+
+/** Where visitors may stop now (the base spots, and the market's too once it is open). The counter's index is unchanged. */
+export function visitSpots(marketOpen: boolean = false): readonly Point2[] {
+  return marketOpen ? [...VISIT_SPOTS, ...MARKET_SPOTS] : VISIT_SPOTS
+}
+
 /** Index (into VISIT_SPOTS) of the counter. */
 export const SHOP_SPOT_INDEX = VISIT_SPOTS.length - 1
 

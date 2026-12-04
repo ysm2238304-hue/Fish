@@ -53,6 +53,9 @@ export const PLAZA_AREA: Rect = { minX: -9, maxX: 15, minZ: 3, maxZ: 21 }
 /** The east strip that is fenced off until the market is bought. */
 export const MARKET_AREA: Rect = { minX: 15, maxX: 21, minZ: -9, maxZ: 21 }
 
+/** Behind the shop, east of it: stays closed even when the market is open. */
+export const BACKYARD: Rect = { minX: 15, maxX: 21, minZ: -9, maxZ: -3 }
+
 /** The sea along the east edge: never walkable. */
 export const SEA: Rect = { minX: 19, maxX: 21, minZ: -3, maxZ: 21 }
 

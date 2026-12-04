@@ -15,6 +15,8 @@ const MESSAGES: Record<EconomyError['code'], string> = {
   'too-young': '還是魚卵，孵出來再展出',
   locked: '口碑星等還不夠',
   cooling: '這個委託要過一陣子才會再來',
+  'market-open': '市集已經開張了',
+  'need-stars': '口碑星等還不夠，要 ★3 才能開市集',
 }
 
 /** A message a player can read for anything an action threw. */

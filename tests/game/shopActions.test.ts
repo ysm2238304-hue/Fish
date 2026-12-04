@@ -19,6 +19,8 @@ describe('describeEconomyError', () => {
       'too-young': '還是魚卵，孵出來再展出',
       locked: '口碑星等還不夠',
       cooling: '這個委託要過一陣子才會再來',
+      'market-open': '市集已經開張了',
+      'need-stars': '口碑星等還不夠，要 ★3 才能開市集',
     }
     for (const [code, text] of Object.entries(expected)) {
       expect(describeEconomyError(new EconomyError(code as EconomyErrorCode))).toBe(text)

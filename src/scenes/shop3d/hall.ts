@@ -1,7 +1,7 @@
 import type { Zone } from '../../data/types'
 import { ZONE_LABELS } from '../tank2d/layout'
 import { clampTo, type Point2, type Rect } from './layout'
-import { GROUND_FILES, PLAZA_CELLS, SEA } from './plaza'
+import { BACKYARD, GROUND_FILES, MARKET_AREA, PLAZA_CELLS, SEA } from './plaza'
 
 /** One grid cell of the hall, in metres. */
 export const CELL = 6
@@ -30,6 +30,8 @@ export interface Placement {
   zone?: Zone
   /** A model with water in it but no fish yet (the ocean tunnel): the water takes this zone's colour. */
   waterZone?: Zone
+  /** Only shown while the east market is closed ('closed': the fences) or open ('open': the stalls). */
+  market?: 'open' | 'closed'
   /** Floor area a solid prop covers before turning, centred at (cx, cz) from the model origin. Omit for things the keeper can walk through. */
   footprint?: { cx?: number; cz?: number; w: number; d: number }
 }
@@ -112,6 +114,34 @@ export const PLACEMENTS: readonly Placement[] = [
   { id: 'garden_bush_a', file: 'prop_bush_round.glb', x: 9.8, z: 10.6, footprint: { w: 1.0, d: 0.9 } },
   { id: 'garden_bush_b', file: 'prop_bush_round.glb', x: 14.2, z: 14.6, footprint: { w: 1.0, d: 0.9 } },
   { id: 'garden_bin', file: 'prop_trash_bin.glb', x: 9.6, z: 15, footprint: { w: 0.46, d: 0.46 } },
+  // the east market stays fenced off until it is bought
+  { id: 'fence_market_-2', file: 'prop_fence_2m.glb', x: 14.9, z: -2, rotY: Math.PI / 2, market: 'closed' },
+  { id: 'fence_market_0', file: 'prop_fence_2m.glb', x: 14.9, z: 0, rotY: Math.PI / 2, market: 'closed' },
+  { id: 'fence_market_2', file: 'prop_fence_2m.glb', x: 14.9, z: 2, rotY: Math.PI / 2, market: 'closed' },
+  { id: 'fence_market_4', file: 'prop_fence_2m.glb', x: 14.9, z: 4, rotY: Math.PI / 2, market: 'closed' },
+  { id: 'fence_market_6', file: 'prop_fence_2m.glb', x: 14.9, z: 6, rotY: Math.PI / 2, market: 'closed' },
+  { id: 'fence_market_8', file: 'prop_fence_2m.glb', x: 14.9, z: 8, rotY: Math.PI / 2, market: 'closed' },
+  { id: 'fence_market_10', file: 'prop_fence_2m.glb', x: 14.9, z: 10, rotY: Math.PI / 2, market: 'closed' },
+  { id: 'fence_market_12', file: 'prop_fence_2m.glb', x: 14.9, z: 12, rotY: Math.PI / 2, market: 'closed' },
+  { id: 'fence_market_14', file: 'prop_fence_2m.glb', x: 14.9, z: 14, rotY: Math.PI / 2, market: 'closed' },
+  { id: 'fence_market_16', file: 'prop_fence_2m.glb', x: 14.9, z: 16, rotY: Math.PI / 2, market: 'closed' },
+  { id: 'fence_market_18', file: 'prop_fence_2m.glb', x: 14.9, z: 18, rotY: Math.PI / 2, market: 'closed' },
+  { id: 'fence_market_20', file: 'prop_fence_2m.glb', x: 14.9, z: 20, rotY: Math.PI / 2, market: 'closed' },
+  { id: 'crates_market_a', file: 'shop_crates.glb', x: 16.2, z: 0.6, market: 'closed' },
+  { id: 'crates_market_b', file: 'shop_crates.glb', x: 17.4, z: 5.4, rotY: 0.5, market: 'closed' },
+  { id: 'crates_market_c', file: 'shop_crates.glb', x: 16.4, z: 11.2, market: 'closed' },
+  { id: 'crates_market_d', file: 'shop_crates.glb', x: 17.6, z: 17, rotY: -0.4, market: 'closed' },
+  // the east market, on the promenade (x 15..19): two carts and a goods table, a shelf, benches by the sea, an anchor and lamps
+  { id: 'market_cart_a', file: 'prop_snack_cart.glb', x: 16.2, z: 7, rotY: -Math.PI / 2, market: 'open', footprint: { w: 1.4, d: 0.8 } },
+  { id: 'market_goods', file: 'shop_goods_table.glb', x: 16.2, z: 10, market: 'open', footprint: { w: 1.0, d: 0.7 } },
+  { id: 'market_shelf', file: 'shop_shelf.glb', x: 15.8, z: 13, rotY: Math.PI / 2, market: 'open', footprint: { w: 1.27, d: 0.48 } },
+  { id: 'market_cart_b', file: 'prop_snack_cart.glb', x: 16.2, z: 16, rotY: -Math.PI / 2, market: 'open', footprint: { w: 1.4, d: 0.8 } },
+  { id: 'market_bench_a', file: 'prop_bench.glb', x: 18.3, z: 4.5, rotY: Math.PI / 2, market: 'open', footprint: { w: 1.4, d: 0.48 } },
+  { id: 'market_bench_b', file: 'prop_bench.glb', x: 18.3, z: 14.5, rotY: Math.PI / 2, market: 'open', footprint: { w: 1.4, d: 0.48 } },
+  { id: 'market_anchor', file: 'prop_anchor_big.glb', x: 18.4, z: 9, rotY: Math.PI / 2, market: 'open', footprint: { w: 0.94, d: 0.5 } },
+  { id: 'market_lamp_a', file: 'prop_lamp_post.glb', x: 17.2, z: 2.6, market: 'open', footprint: { w: 0.4, d: 0.4 } },
+  { id: 'market_lamp_b', file: 'prop_lamp_post.glb', x: 17.2, z: 19.0, market: 'open', footprint: { w: 0.4, d: 0.4 } },
+  { id: 'market_crates', file: 'shop_crates.glb', x: 16.0, z: 18.6, market: 'open', footprint: { w: 0.89, d: 0.44 } },
   // the plaza south of the lobby, and the coast column
   ...PLAZA_CELLS.map((c) => ({ id: `plaza_${c.ground}_${c.x}_${c.z}`, file: GROUND_FILES[c.ground], x: c.x, z: c.z, rotY: c.rotY || undefined })),
   // the south edge: a low railing with a 6 m gap in the middle for the street
@@ -190,12 +220,17 @@ const EXTRA_OBSTACLES: readonly Rect[] = [
 /** Every distinct model file the hall needs. */
 export const WORLD_FILES: string[] = [...new Set(PLACEMENTS.map((p) => p.file))]
 
-/** The floor each solid prop covers, for keeping the keeper from walking through it. */
-export function obstacleRects(): Rect[] {
-  const rects: Rect[] = [...EXTRA_OBSTACLES]
+/**
+ * The floor each solid prop covers, for keeping the keeper from walking through it. A new array each time (the
+ * path finder caches its grid by the array's identity). While the east market is closed all of it is blocked;
+ * once open only the backyard behind the shop stays blocked, and the stalls count.
+ */
+export function obstacleRects(marketOpen: boolean = false): Rect[] {
+  const rects: Rect[] = [...EXTRA_OBSTACLES, marketOpen ? BACKYARD : MARKET_AREA]
   for (const p of PLACEMENTS) {
     const f = p.footprint
     if (!f) continue
+    if (p.market === (marketOpen ? 'closed' : 'open')) continue
     const rot = p.rotY ?? 0
     const cos = Math.cos(rot)
     const sin = Math.sin(rot)

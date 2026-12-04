@@ -41,6 +41,8 @@ export interface SaveData {
   reputation: number
   /** When each order was last handed in, by order id. */
   orderDoneAt: Record<string, number>
+  /** The east market has been bought and its fences are down. */
+  market: boolean
 }
 
 export type SaveErrorCode = 'corrupt' | 'newer-version' | 'storage-unavailable' | 'invalid-code'

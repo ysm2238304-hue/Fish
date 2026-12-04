@@ -22,6 +22,7 @@ export function createNewSave(now: number, playerName = '我的水族館'): Save
     claimed: [],
     reputation: 0,
     orderDoneAt: {},
+    market: false,
     fish: STARTER_SPECIES.map((speciesId, i) => ({ ...createFish(`f${i + 1}`, speciesId, 'adult'), shown: true })),
   }
 }

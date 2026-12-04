@@ -17,7 +17,7 @@ import {
   obstacleRects,
   panDelta,
 } from '../../src/scenes/shop3d/hall'
-import { GROUND_FILES, MOUNTS, PLAZA_CELLS, SEA } from '../../src/scenes/shop3d/plaza'
+import { BACKYARD, GROUND_FILES, MARKET_AREA, MOUNTS, PLAZA_CELLS, SEA } from '../../src/scenes/shop3d/plaza'
 import { findPath, isFree } from '../../src/scenes/shop3d/walk'
 
 const dot = (a: { x: number; z: number }, b: { x: number; z: number }) => a.x * b.x + a.z * b.z
@@ -189,14 +189,14 @@ describe('plaza ground and edges', () => {
       expect(Math.abs(r.x)).toBeGreaterThanOrEqual(3.9)
     }
   })
-  it('keeps the keeper out of the sea but lets them walk the coast promenade', () => {
-    const rects = obstacleRects()
+  it('keeps the keeper out of the sea but lets them walk the coast promenade once the market is open', () => {
+    const rects = obstacleRects(true)
     expect(rects).toContainEqual(SEA)
     expect(isFree({ x: 20, z: 10 }, rects, HALL_BOUNDS)).toBe(false)
     expect(isFree({ x: 17, z: 10 }, rects, HALL_BOUNDS)).toBe(true)
   })
   it('lets the keeper walk from the start to the middle of the plaza, the coast and the south gap', () => {
-    const rects = obstacleRects()
+    const rects = obstacleRects(true)
     for (const to of [{ x: 0, z: 17 }, { x: 17, z: 10 }, { x: 0, z: 20 }, { x: -6, z: 12 }]) {
       const path = findPath(START, to, rects, HALL_BOUNDS)
       expect(path.length, `${to.x},${to.z}`).toBeGreaterThan(0)
@@ -308,5 +308,54 @@ describe('plaza props', () => {
       }
     }
     expect(overlaps).toEqual([])
+  })
+})
+
+describe('the east market', () => {
+  const closed = PLACEMENTS.filter((p) => p.market === 'closed')
+  const open = PLACEMENTS.filter((p) => p.market === 'open')
+  it('is fenced off while closed: nobody can walk into it, and the sea is never walkable', () => {
+    const rects = obstacleRects(false)
+    for (const q of [{ x: 17, z: 10 }, { x: 16, z: 1 }, { x: 18, z: 19 }]) expect(isFree(q, rects, HALL_BOUNDS), `${q.x},${q.z}`).toBe(false)
+    expect(isFree({ x: 14.4, z: 10 }, rects, HALL_BOUNDS)).toBe(true) // the garden up to the fence
+  })
+  it('opens the promenade when open, but never the backyard behind the shop or the sea', () => {
+    const rects = obstacleRects(true)
+    expect(rects).toContainEqual(BACKYARD)
+    expect(isFree({ x: 17, z: 10 }, rects, HALL_BOUNDS)).toBe(true)
+    expect(isFree({ x: 17, z: -6 }, rects, HALL_BOUNDS)).toBe(false)
+    expect(isFree({ x: 20.2, z: 10 }, rects, HALL_BOUNDS)).toBe(false)
+  })
+  it('returns a new array each time, so the path finder never reuses a stale grid', () => {
+    expect(obstacleRects(true)).not.toBe(obstacleRects(true))
+    expect(obstacleRects(false)).not.toBe(obstacleRects(false))
+  })
+  it('puts a fence along x = 14.9 from z = -3 to 21 and a few crates behind it while closed', () => {
+    const fence = closed.filter((p) => p.id.startsWith('fence_market_'))
+    expect(fence).toHaveLength(12)
+    for (const f of fence) {
+      expect(f.file).toBe('prop_fence_2m.glb')
+      expect(f.x).toBeCloseTo(14.9, 9)
+      expect(f.rotY).toBeCloseTo(Math.PI / 2, 9)
+    }
+    expect(Math.min(...fence.map((f) => f.z))).toBe(-2)
+    expect(Math.max(...fence.map((f) => f.z))).toBe(20)
+    expect(closed.filter((p) => p.file === 'shop_crates.glb').length).toBeGreaterThanOrEqual(3)
+    for (const p of closed) expect(p.footprint, p.id).toBeUndefined() // the closed area is blocked as a whole
+  })
+  it('shows stalls and benches inside the market once open', () => {
+    expect(open.length).toBeGreaterThanOrEqual(8)
+    expect(open.filter((p) => p.file === 'prop_snack_cart.glb').length).toBeGreaterThanOrEqual(2)
+    expect(open.some((p) => p.file === 'shop_goods_table.glb')).toBe(true)
+    expect(open.some((p) => p.file === 'prop_bench.glb')).toBe(true)
+    for (const p of open) {
+      expect(p.x, p.id).toBeGreaterThan(MARKET_AREA.minX)
+      expect(p.x, p.id).toBeLessThan(SEA.minX)
+    }
+  })
+  it('only blocks the stalls\' floor when they are shown', () => {
+    const solidStalls = open.filter((p) => p.footprint).length
+    expect(solidStalls).toBeGreaterThanOrEqual(6)
+    expect(obstacleRects(true).length - obstacleRects(false).length).toBe(solidStalls)
   })
 })

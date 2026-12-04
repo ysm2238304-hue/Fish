@@ -76,6 +76,11 @@ function parseReputation(raw: unknown): number {
   return raw
 }
 
+/** Only a real `true` opens the market; anything else (or nothing) leaves it closed. */
+function parseMarket(raw: unknown): boolean {
+  return raw === true
+}
+
 function parseOrderDoneAt(raw: unknown): Record<string, number> {
   if (raw === undefined) return {}
   if (!isObj(raw)) throw corrupt('orderDoneAt')
@@ -147,5 +152,6 @@ export function parseSave(raw: unknown): SaveData {
     claimed: parseClaimed(raw.claimed),
     reputation: parseReputation(raw.reputation),
     orderDoneAt: parseOrderDoneAt(raw.orderDoneAt),
+    market: parseMarket(raw.market),
   }
 }

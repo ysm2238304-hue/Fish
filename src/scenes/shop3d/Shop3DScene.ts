@@ -30,7 +30,7 @@ import { Bubbles, FishSwarm, ZONE_WATER, buildTankWater } from './tankWater'
 import { readyCoinsByZone } from '../../game/hints'
 import { outfitKey, outfitsFor } from '../../data/outfits'
 import {
-  EMOTES, ENTRANCE, RUSH_EXTRA, SHOP_SPOT_INDEX, TIP_SPOT_INDEXES, VISITOR_FILES, VISIT_SPOTS,
+  EMOTES, ENTRANCE, RUSH_EXTRA, SHOP_SPOT_INDEX, TIP_SPOT_INDEXES, VISITOR_FILES, VISIT_SPOTS, visitSpots,
   createVisitor, rushActive, saleAmount, saleDue, stepVisitor, tipDue, type Visitor, type VisitorControl,
 } from './visitors'
 import { facingAfter, findPath, walkBob } from './walk'
@@ -77,7 +77,13 @@ interface Runtime {
   visitorControl: VisitorControl
   textures: Map<string, THREE_NS.Texture>
   world: Map<string, THREE_NS.Object3D>
+  /** Replaced (by a new array) whenever the market opens, so the path finder rebuilds its grid. */
   obstacles: Rect[]
+  /** Where visitors may stop now (the market's spots only once it is open). */
+  spots: readonly Point2[]
+  /** The models that only show while the market is closed (fences) or open (stalls). */
+  marketModels: { closed: THREE_NS.Object3D[]; open: THREE_NS.Object3D[] }
+  marketOpen: boolean
 }
 
 export class Shop3DScene implements Scene {
@@ -223,7 +229,7 @@ export class Shop3DScene implements Scene {
     const keeper = createBillboard(T, { tint: WARM, shadow: 0.28 })
     const penguin = createBillboard(T, { tint: WARM, shadow: 0.25 })
     const load = (f: string, ok: (t: THREE_NS.Texture) => void, err?: () => void) => this.texture(rt, f, ok, err)
-    const obstacles = obstacleRects() // one array, so the path finder's grid is built once
+    const marketOpen = this.game.save.market
     const rt: Runtime = {
       T, renderer, scene, camera,
       raycaster: new T.Raycaster(),
@@ -240,14 +246,18 @@ export class Shop3DScene implements Scene {
         choose: (from) => {
           // in a rush many head for the counter to buy something
           const toShop = Math.random() < (this.rush ? 0.4 : 0.1)
-          const spot = toShop ? VISIT_SPOTS[SHOP_SPOT_INDEX] : VISIT_SPOTS[Math.floor(Math.random() * VISIT_SPOTS.length)]
-          return findPath(from, spot, obstacles, HALL_BOUNDS)
+          const spots = rt.spots
+          const spot = toShop ? VISIT_SPOTS[SHOP_SPOT_INDEX] : spots[Math.floor(Math.random() * spots.length)]
+          return findPath(from, spot, rt.obstacles, HALL_BOUNDS)
         },
         idle: () => 3000 + Math.random() * 5000,
       },
       textures,
       world,
-      obstacles,
+      obstacles: obstacleRects(marketOpen),
+      spots: visitSpots(marketOpen),
+      marketModels: { closed: [], open: [] },
+      marketOpen,
     }
     rt.billboards.push(rt.keeper)
 
@@ -263,6 +273,10 @@ export class Shop3DScene implements Scene {
       if (!src) continue // this file failed to load: the hall shows without it
       const obj = instantiate(src, p)
       scene.add(obj)
+      if (p.market) {
+        obj.visible = (p.market === 'open') === marketOpen
+        rt.marketModels[p.market].push(obj)
+      }
       const waterZone = p.zone ?? p.waterZone
       if (!waterZone) continue
       const volumes = waterVolumes(T, obj).map((v) => v.box)
@@ -307,7 +321,7 @@ export class Shop3DScene implements Scene {
     const files = Array.from({ length: VISITOR_COUNT + RUSH_EXTRA }, (_, i) => shuffled[i % shuffled.length])
     files.forEach((file, i) => {
       const extra = i >= VISITOR_COUNT
-      const start = extra ? ENTRANCE : VISIT_SPOTS[Math.floor(Math.random() * VISIT_SPOTS.length)]
+      const start = extra ? ENTRANCE : VISIT_SPOTS[Math.floor(Math.random() * VISIT_SPOTS.length)] // (base spots only: the market may be closed)
       const bb = createBillboard(T, { tint: WARM, shadow: 0.25 })
       bb.root.position.set(start.x, 0, start.z)
       rt.billboards.push(bb)
@@ -486,6 +500,20 @@ export class Shop3DScene implements Scene {
     // an outfit picture that fails to load falls back to the plain keeper
     const fallbacks = [base, DEFAULT_KEEPER].filter((k, i, all) => k !== wanted && all.indexOf(k) === i)
     rt.keeperSprite.setKey(wanted, fallbacks)
+  }
+
+  /** Take the fences down (or put them up) when the saved state of the market changes, and say so. */
+  private syncMarket(): void {
+    const rt = this.rt
+    if (!rt) return
+    const open = this.game.save.market
+    if (open === rt.marketOpen) return
+    rt.marketOpen = open
+    for (const o of rt.marketModels.closed) o.visible = !open
+    for (const o of rt.marketModels.open) o.visible = open
+    rt.obstacles = obstacleRects(open)
+    rt.spots = visitSpots(open)
+    if (open) this.hooks.say('市集開張了！東邊的海岸步道可以逛了')
   }
 
   /** Put the fish on display into the room of their tank; the swarms rebuild only when the set of fish changes. */
@@ -687,6 +715,7 @@ export class Shop3DScene implements Scene {
       this.syncKeeperAvatar()
       this.syncFish()
       this.syncLabels()
+      this.syncMarket()
     }
     this.updateCamera()
     rt.renderer.render(rt.scene, rt.camera)
