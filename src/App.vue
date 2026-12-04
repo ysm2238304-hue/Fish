@@ -6,7 +6,8 @@ import { describeImportError } from './game/startup'
 import type { SaveStore } from './storage/types'
 import { SceneManager } from './scenes/sceneManager'
 import { Tank2DScene } from './scenes/tank2d/Tank2DScene'
-import { Aquarium3DScene } from './scenes/aquarium3d/Aquarium3DScene'
+import { Shop3DScene } from './scenes/shop3d/Shop3DScene'
+import type { HotspotAction } from './scenes/shop3d/layout'
 import { ZONE_LABELS } from './scenes/tank2d/layout'
 import type { SceneId } from './scenes/types'
 import { ZONES, type Zone } from './data/types'
@@ -21,7 +22,7 @@ import { downloadBlob } from './scenes/tank2d/photo'
 const props = defineProps<{ game: Game; store: SaveStore; saveStatus: { failed: boolean } }>()
 
 const container = ref<HTMLElement | null>(null)
-const active = ref<SceneId>('tank2d')
+const active = ref<SceneId>('aquarium3d')
 const name = ref(props.game.save.player.name)
 const coins = ref(props.game.save.player.coins)
 const showBackup = ref(false)
@@ -43,8 +44,24 @@ let manager: SceneManager | null = null
 let timer = 0
 
 function show(id: SceneId): void {
-  manager?.switchTo(id)
-  active.value = id
+  try {
+    manager?.switchTo(id)
+    active.value = id
+  } catch (e) {
+    if (id === 'tank2d') throw e
+    console.warn('could not show', id, e)
+    say('這個裝置無法顯示 3D 畫面，改用 2D 魚缸。')
+    show('tank2d')
+  }
+}
+
+/** The keeper did something in the 3D shop. */
+function onShopAction(action: HotspotAction): void {
+  if (action.kind === 'shop') showShop.value = true
+  else {
+    pickZone(action.zone)
+    show('tank2d')
+  }
 }
 
 function say(text: string): void {
@@ -125,9 +142,9 @@ onMounted(() => {
       tank.setTool(tool.value)
       return tank
     },
-    aquarium3d: () => new Aquarium3DScene(),
+    aquarium3d: () => new Shop3DScene(props.game, { act: onShopAction, say, unavailable: () => show('tank2d') }),
   })
-  show('tank2d')
+  show('aquarium3d')
   timer = window.setInterval(() => {
     props.game.tick(Date.now())
     refresh()
@@ -153,7 +170,6 @@ onBeforeUnmount(() => {
       <nav class="tabs">
         <button type="button" :class="{ on: active === 'tank2d' }" :aria-pressed="active === 'tank2d'" @click="show('tank2d')">2D 魚缸</button>
         <button type="button" :class="{ on: active === 'aquarium3d' }" :aria-pressed="active === 'aquarium3d'" @click="show('aquarium3d')">3D 水族館</button>
-        <button type="button" @click="showShop = true">商店</button>
         <button type="button" @click="openBackup">存檔</button>
       </nav>
     </header>

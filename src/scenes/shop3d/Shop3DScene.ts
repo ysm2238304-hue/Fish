@@ -395,7 +395,10 @@ export class Shop3DScene implements Scene {
         const action = this.pending
         this.target = null
         this.pending = null
-        if (action) this.hooks.act(action)
+        if (action) {
+          this.hooks.act(action)
+          if (this.rt !== rt) return // the action switched scenes and this one was torn down
+        }
       }
     }
     rt.keeper.position.set(this.pos.x, 0, this.pos.z)
