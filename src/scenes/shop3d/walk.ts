@@ -1,27 +1,27 @@
-import { FLOOR, clampToFloor, type Point2, type Rect } from './layout'
+import { clampTo, type Point2, type Rect } from './layout'
 
 /** How close to furniture the keeper's feet may come. */
 export const KEEPER_RADIUS = 0.15
 
-const CELL = 0.1
+const CELL = 0.15
 
-/** Can the keeper stand here: on the floor and clear of every obstacle (grown by `margin`)? */
-export function isFree(p: Point2, rects: readonly Rect[], margin: number = KEEPER_RADIUS): boolean {
-  if (p.x < FLOOR.minX || p.x > FLOOR.maxX || p.z < FLOOR.minZ || p.z > FLOOR.maxZ) return false
+/** Can the keeper stand here: inside `bounds` and clear of every obstacle (grown by `margin`)? */
+export function isFree(p: Point2, rects: readonly Rect[], bounds: Rect, margin: number = KEEPER_RADIUS): boolean {
+  if (p.x < bounds.minX || p.x > bounds.maxX || p.z < bounds.minZ || p.z > bounds.maxZ) return false
   return !rects.some((r) => p.x > r.minX - margin && p.x < r.maxX + margin && p.z > r.minZ - margin && p.z < r.maxZ + margin)
 }
 
-/** The free spot closest to `p` (p itself when it is free). Never throws: with nothing free it falls back to the floor edge. */
-export function nearestFree(p: Point2, rects: readonly Rect[]): Point2 {
-  if (isFree(p, rects)) return p
+/** The free spot closest to `p` (p itself when it is free). Never throws: with nothing free it falls back to the nearest point in bounds. */
+export function nearestFree(p: Point2, rects: readonly Rect[], bounds: Rect): Point2 {
+  if (isFree(p, rects, bounds)) return p
   const steps = 48
-  for (let r = 0.05; r <= 6; r += 0.05) {
+  for (let r = 0.05; r <= 8; r += 0.05) {
     let best: Point2 | null = null
     let bestD = Infinity
     for (let i = 0; i < steps; i++) {
       const a = (i / steps) * Math.PI * 2
       const q = { x: p.x + Math.cos(a) * r, z: p.z + Math.sin(a) * r }
-      if (!isFree(q, rects)) continue
+      if (!isFree(q, rects, bounds)) continue
       const d = Math.hypot(q.x - p.x, q.z - p.z)
       if (d < bestD) {
         best = q
@@ -30,95 +30,143 @@ export function nearestFree(p: Point2, rects: readonly Rect[]): Point2 {
     }
     if (best) return best
   }
-  return clampToFloor(p)
+  return clampTo(bounds, p)
 }
 
-const COLS = Math.floor((FLOOR.maxX - FLOOR.minX) / CELL) + 1
-const ROWS = Math.floor((FLOOR.maxZ - FLOOR.minZ) / CELL) + 1
-const gridCache = new WeakMap<readonly Rect[], Uint8Array>()
+interface Grid {
+  bounds: Rect
+  cols: number
+  rows: number
+  blocked: Uint8Array
+}
 
-function blockedGrid(rects: readonly Rect[]): Uint8Array {
+const gridCache = new WeakMap<readonly Rect[], Grid>()
+
+function gridFor(rects: readonly Rect[], bounds: Rect): Grid {
   const known = gridCache.get(rects)
-  if (known) return known
-  const g = new Uint8Array(COLS * ROWS)
-  for (let j = 0; j < ROWS; j++) {
-    for (let i = 0; i < COLS; i++) {
-      if (!isFree({ x: FLOOR.minX + i * CELL, z: FLOOR.minZ + j * CELL }, rects)) g[j * COLS + i] = 1
+  if (known && known.bounds === bounds) return known
+  const cols = Math.floor((bounds.maxX - bounds.minX) / CELL) + 1
+  const rows = Math.floor((bounds.maxZ - bounds.minZ) / CELL) + 1
+  const blocked = new Uint8Array(cols * rows)
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) {
+      if (!isFree({ x: bounds.minX + i * CELL, z: bounds.minZ + j * CELL }, rects, bounds)) blocked[j * cols + i] = 1
     }
   }
+  const g = { bounds, cols, rows, blocked }
   gridCache.set(rects, g)
   return g
 }
 
-function cellOf(p: Point2): { i: number; j: number } {
-  return {
-    i: Math.min(COLS - 1, Math.max(0, Math.round((p.x - FLOOR.minX) / CELL))),
-    j: Math.min(ROWS - 1, Math.max(0, Math.round((p.z - FLOOR.minZ) / CELL))),
-  }
-}
-
-function lineClear(a: Point2, b: Point2, rects: readonly Rect[]): boolean {
-  const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.03))
+function lineClear(a: Point2, b: Point2, rects: readonly Rect[], bounds: Rect): boolean {
+  const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.05))
   for (let k = 1; k <= n; k++) {
-    if (!isFree({ x: a.x + ((b.x - a.x) * k) / n, z: a.z + ((b.z - a.z) * k) / n }, rects)) return false
+    if (!isFree({ x: a.x + ((b.x - a.x) * k) / n, z: a.z + ((b.z - a.z) * k) / n }, rects, bounds)) return false
   }
   return true
+}
+
+/** A minimal binary min-heap of [priority, node] pairs. */
+class Heap {
+  private pri: number[] = []
+  private val: number[] = []
+  get size(): number {
+    return this.val.length
+  }
+  push(p: number, v: number): void {
+    let i = this.val.length
+    this.pri.push(p)
+    this.val.push(v)
+    while (i > 0) {
+      const parent = (i - 1) >> 1
+      if (this.pri[parent] <= this.pri[i]) break
+      this.swap(i, parent)
+      i = parent
+    }
+  }
+  pop(): number {
+    const top = this.val[0]
+    const lastP = this.pri.pop()!
+    const lastV = this.val.pop()!
+    if (this.val.length > 0) {
+      this.pri[0] = lastP
+      this.val[0] = lastV
+      let i = 0
+      for (;;) {
+        const l = 2 * i + 1
+        const r = l + 1
+        let m = i
+        if (l < this.val.length && this.pri[l] < this.pri[m]) m = l
+        if (r < this.val.length && this.pri[r] < this.pri[m]) m = r
+        if (m === i) break
+        this.swap(i, m)
+        i = m
+      }
+    }
+    return top
+  }
+  private swap(a: number, b: number): void {
+    ;[this.pri[a], this.pri[b]] = [this.pri[b], this.pri[a]]
+    ;[this.val[a], this.val[b]] = [this.val[b], this.val[a]]
+  }
 }
 
 /**
  * Waypoints (not including `from`) that walk around the furniture to `to`.
  * A target inside furniture ends at the nearest free spot instead; an unreachable target gives [].
  */
-export function findPath(from: Point2, to: Point2, rects: readonly Rect[]): Point2[] {
-  const goal = nearestFree(clampToFloor(to), rects)
-  const start = isFree(from, rects) ? from : nearestFree(clampToFloor(from), rects)
+export function findPath(from: Point2, to: Point2, rects: readonly Rect[], bounds: Rect): Point2[] {
+  const goal = nearestFree(clampTo(bounds, to), rects, bounds)
+  const start = isFree(from, rects, bounds) ? from : nearestFree(clampTo(bounds, from), rects, bounds)
   const lead: Point2[] = start === from ? [] : [start] // a short hop out of furniture before the real path
-  if (lineClear(start, goal, rects)) return [...lead, goal]
+  if (lineClear(start, goal, rects, bounds)) return [...lead, goal]
 
-  const blocked = blockedGrid(rects)
+  const { cols, rows, blocked } = gridFor(rects, bounds)
+  const cellOf = (p: Point2) => ({
+    i: Math.min(cols - 1, Math.max(0, Math.round((p.x - bounds.minX) / CELL))),
+    j: Math.min(rows - 1, Math.max(0, Math.round((p.z - bounds.minZ) / CELL))),
+  })
   const s = cellOf(start)
   const g = cellOf(goal)
-  const idx = (i: number, j: number) => j * COLS + i
-  const open: number[] = [idx(s.i, s.j)]
-  const gScore = new Map<number, number>([[idx(s.i, s.j), 0]])
-  const parent = new Map<number, number>()
-  const closed = new Set<number>()
+  const idx = (i: number, j: number) => j * cols + i
+  const startIdx = idx(s.i, s.j)
+  const goalIdx = idx(g.i, g.j)
+  const gScore = new Float64Array(cols * rows).fill(Infinity)
+  const parent = new Int32Array(cols * rows).fill(-1)
+  const closed = new Uint8Array(cols * rows)
   const octile = (i: number, j: number) => {
     const dx = Math.abs(i - g.i)
     const dz = Math.abs(j - g.j)
     return Math.max(dx, dz) + (Math.SQRT2 - 1) * Math.min(dx, dz)
   }
+  const open = new Heap()
+  gScore[startIdx] = 0
+  open.push(octile(s.i, s.j), startIdx)
   let found = false
-  while (open.length > 0) {
-    let bi = 0
-    for (let k = 1; k < open.length; k++) {
-      const a = open[k]
-      const b = open[bi]
-      if (gScore.get(a)! + octile(a % COLS, Math.floor(a / COLS)) < gScore.get(b)! + octile(b % COLS, Math.floor(b / COLS))) bi = k
-    }
-    const cur = open.splice(bi, 1)[0]
-    if (closed.has(cur)) continue
-    closed.add(cur)
-    const ci = cur % COLS
-    const cj = Math.floor(cur / COLS)
-    if (ci === g.i && cj === g.j) {
+  while (open.size > 0) {
+    const cur = open.pop()
+    if (closed[cur]) continue
+    closed[cur] = 1
+    if (cur === goalIdx) {
       found = true
       break
     }
+    const ci = cur % cols
+    const cj = (cur - ci) / cols
     for (let dj = -1; dj <= 1; dj++) {
       for (let di = -1; di <= 1; di++) {
         if (di === 0 && dj === 0) continue
         const ni = ci + di
         const nj = cj + dj
-        if (ni < 0 || nj < 0 || ni >= COLS || nj >= ROWS) continue
-        if (blocked[idx(ni, nj)] && !(ni === g.i && nj === g.j)) continue
-        if (di !== 0 && dj !== 0 && (blocked[idx(ci + di, cj)] || blocked[idx(ci, cj + dj)])) continue // no cutting corners
+        if (ni < 0 || nj < 0 || ni >= cols || nj >= rows) continue
         const n = idx(ni, nj)
-        const cost = gScore.get(cur)! + (di !== 0 && dj !== 0 ? Math.SQRT2 : 1)
-        if (cost < (gScore.get(n) ?? Infinity)) {
-          gScore.set(n, cost)
-          parent.set(n, cur)
-          open.push(n)
+        if (blocked[n] && n !== goalIdx) continue
+        if (di !== 0 && dj !== 0 && (blocked[idx(ci + di, cj)] || blocked[idx(ci, cj + dj)])) continue // no cutting corners
+        const cost = gScore[cur] + (di !== 0 && dj !== 0 ? Math.SQRT2 : 1)
+        if (cost < gScore[n]) {
+          gScore[n] = cost
+          parent[n] = cur
+          open.push(cost + octile(ni, nj), n)
         }
       }
     }
@@ -126,8 +174,9 @@ export function findPath(from: Point2, to: Point2, rects: readonly Rect[]): Poin
   if (!found) return []
 
   const cells: Point2[] = []
-  for (let c: number | undefined = idx(g.i, g.j); c !== undefined; c = parent.get(c)) {
-    cells.push({ x: FLOOR.minX + (c % COLS) * CELL, z: FLOOR.minZ + Math.floor(c / COLS) * CELL })
+  for (let c = goalIdx; c !== -1; c = parent[c]) {
+    const ci = c % cols
+    cells.push({ x: bounds.minX + ci * CELL, z: bounds.minZ + ((c - ci) / cols) * CELL })
   }
   cells.reverse() // start cell first
   cells[cells.length - 1] = goal // end exactly on the target, not on the grid cell centre
@@ -139,7 +188,7 @@ export function findPath(from: Point2, to: Point2, rects: readonly Rect[]): Poin
   while (k < cells.length - 1) {
     let far = k + 1
     for (let m = cells.length - 1; m > k + 1; m--) {
-      if (lineClear(anchor, cells[m], rects)) {
+      if (lineClear(anchor, cells[m], rects, bounds)) {
         far = m
         break
       }

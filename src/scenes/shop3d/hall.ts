@@ -1,0 +1,188 @@
+import type { Zone } from '../../data/types'
+import { ZONE_LABELS } from '../tank2d/layout'
+import { clampTo, type Point2, type Rect } from './layout'
+
+/** One grid cell of the hall, in metres. */
+export const CELL = 6
+
+/** Where the keeper may walk (world metres). */
+export const HALL_BOUNDS: Rect = { minX: -8.7, maxX: 13.9, minZ: -8.7, maxZ: 2.9 }
+
+/**
+ * One 3D model standing in the hall. Models have their origin at the bottom centre and face +z.
+ * Add a line to PLACEMENTS to put another model in the hall.
+ */
+export interface Placement {
+  id: string
+  /** The file under public/assets/models. */
+  file: string
+  x: number
+  z: number
+  y?: number
+  /** Turn around the vertical axis, in radians. */
+  rotY?: number
+  /** Child nodes to hide (a room's own floor, which the lobby tiles replace). */
+  hide?: string[]
+  /** For exhibition rooms: which tank (water colour, fish) this room shows. */
+  zone?: Zone
+  /** Floor area a solid prop covers before turning, centred at (cx, cz) from the model origin. Omit for things the keeper can walk through. */
+  footprint?: { cx?: number; cz?: number; w: number; d: number }
+}
+
+/** The shop room sits at the east end of the north row; furniture positions are given relative to its centre. */
+const SHOP = { x: 11.6, z: -7.1 }
+const inShop = (lx: number, lz: number) => ({ x: SHOP.x + lx, z: SHOP.z + lz })
+
+const HIDE_FLOOR = ['floor_slab']
+const TILE_COLS = [-6, 0, 6]
+const TILE_ROWS = [-6, 0]
+
+export const PLACEMENTS: readonly Placement[] = [
+  // the three exhibition rooms along the north wall
+  { id: 'hall_coral', file: 'hall_coral.glb', x: -6, z: -6, hide: HIDE_FLOOR, zone: 'coral', footprint: { cz: -2.25, w: 4.4, d: 1.2 } },
+  { id: 'hall_forest', file: 'hall_forest.glb', x: 0, z: -6, hide: HIDE_FLOOR, zone: 'freshwater', footprint: { cz: -2.15, w: 4.2, d: 1.35 } },
+  { id: 'hall_jellyfish', file: 'hall_jellyfish.glb', x: 6, z: -6, hide: HIDE_FLOOR, zone: 'deepsea', footprint: { w: 4.8, d: 4.8 } },
+  // lobby floor tiles under the rooms and in front of them
+  ...TILE_ROWS.flatMap((z) => TILE_COLS.map((x) => ({ id: `lobby_${x}_${z}`, file: 'kit_floor_lobby.glb', x, z }))),
+  // the building's west wall
+  { id: 'wall_w1', file: 'kit_wall_straight.glb', x: -9, z: -6, rotY: Math.PI / 2 },
+  { id: 'wall_w2', file: 'kit_wall_straight.glb', x: -9, z: 0, rotY: Math.PI / 2 },
+  { id: 'corner_nw', file: 'kit_wall_corner.glb', x: -9, z: -9 },
+  { id: 'corner_sw', file: 'kit_wall_corner.glb', x: -9, z: 3 },
+  // the shop
+  { id: 'shop_room', file: 'shop_room_diorama.glb', ...SHOP },
+  { id: 'shop_counter', file: 'shop_counter.glb', ...inShop(-1.4, -1.5), footprint: { w: 1.48, d: 0.7 } },
+  { id: 'shop_cash_register', file: 'shop_cash_register.glb', ...inShop(-1.4, -1.5), y: 0.806 },
+  { id: 'shop_plush_shelf', file: 'shop_plush_shelf.glb', ...inShop(-2.3, -0.1), rotY: Math.PI / 2, footprint: { w: 1.24, d: 0.48 } },
+  { id: 'shop_goods_table', file: 'shop_goods_table.glb', ...inShop(0.1, 0.5), footprint: { w: 1.0, d: 0.7 } },
+  { id: 'shop_tank_low_a', file: 'shop_display_tank_low.glb', ...inShop(1.45, 0.35), footprint: { w: 1.21, d: 0.46 } },
+  { id: 'shop_tank_low_b', file: 'shop_display_tank_low.glb', ...inShop(1.45, 1.25), footprint: { w: 1.21, d: 0.46 } },
+  { id: 'shop_fern', file: 'prop_fern_tall.glb', ...inShop(2.1, 1.7), footprint: { w: 0.6, d: 0.6 } },
+  { id: 'shop_plant', file: 'shop_plant.glb', ...inShop(-2.05, 1.6), footprint: { w: 0.6, d: 0.6 } },
+]
+
+/** Solid things that have no model of their own: the shop room's tall west wall. */
+const EXTRA_OBSTACLES: readonly Rect[] = [{ minX: 8.9, maxX: 9.2, minZ: -9.2, maxZ: -5.0 }]
+
+/** Every distinct model file the hall needs. */
+export const WORLD_FILES: string[] = [...new Set(PLACEMENTS.map((p) => p.file))]
+
+/** The floor each solid prop covers, for keeping the keeper from walking through it. */
+export function obstacleRects(): Rect[] {
+  const rects: Rect[] = [...EXTRA_OBSTACLES]
+  for (const p of PLACEMENTS) {
+    const f = p.footprint
+    if (!f) continue
+    const rot = p.rotY ?? 0
+    const cos = Math.cos(rot)
+    const sin = Math.sin(rot)
+    const cx = f.cx ?? 0
+    const cz = f.cz ?? 0
+    const x = p.x + cx * cos + cz * sin
+    const z = p.z - cx * sin + cz * cos
+    const turned = Math.abs(sin) > 0.5
+    const hw = (turned ? f.d : f.w) / 2
+    const hd = (turned ? f.w : f.d) / 2
+    rects.push({ minX: x - hw, maxX: x + hw, minZ: z - hd, maxZ: z + hd })
+  }
+  return rects
+}
+
+export type HotspotAction = { kind: 'shop' } | { kind: 'tank'; zone: Zone }
+
+/** Something in the hall the player can tap. Add an entry here (and handle its action) to add an interaction. */
+export interface Hotspot {
+  id: string
+  label: string
+  action: HotspotAction
+  /** Where the keeper walks to before the action happens. */
+  stand: Point2
+  /** The invisible box that catches taps (centre and size, world metres). */
+  hit: { x: number; y: number; z: number; w: number; h: number; d: number }
+  /** Where the floating name tag hangs. */
+  labelAt: { x: number; y: number; z: number }
+}
+
+export const HOTSPOTS: readonly Hotspot[] = [
+  {
+    id: 'counter',
+    label: '進貨商店',
+    action: { kind: 'shop' },
+    stand: { x: 10.2, z: -7.7 },
+    hit: { x: 10.2, y: 0.7, z: -8.6, w: 1.7, h: 1.4, d: 0.95 },
+    labelAt: { x: 10.2, y: 1.9, z: -8.6 },
+  },
+  {
+    id: 'tank_coral',
+    label: ZONE_LABELS.coral,
+    action: { kind: 'tank', zone: 'coral' },
+    stand: { x: -6, z: -6.8 },
+    hit: { x: -6, y: 1.1, z: -8.25, w: 4.5, h: 2.2, d: 1.4 },
+    labelAt: { x: -6, y: 2.7, z: -8.2 },
+  },
+  {
+    id: 'tank_freshwater',
+    label: ZONE_LABELS.freshwater,
+    action: { kind: 'tank', zone: 'freshwater' },
+    stand: { x: 0, z: -6.7 },
+    hit: { x: 0, y: 1.1, z: -8.15, w: 4.3, h: 2.2, d: 1.5 },
+    labelAt: { x: 0, y: 2.9, z: -8.2 },
+  },
+  {
+    id: 'tank_deepsea',
+    label: ZONE_LABELS.deepsea,
+    action: { kind: 'tank', zone: 'deepsea' },
+    stand: { x: 6, z: -3.2 },
+    hit: { x: 6, y: 0.9, z: -6.5, w: 3.8, h: 1.8, d: 2.8 },
+    labelAt: { x: 6, y: 2.4, z: -6.5 },
+  },
+]
+
+export function hotspotById(id: string): Hotspot | undefined {
+  return HOTSPOTS.find((h) => h.id === id)
+}
+
+/** Where the keeper first appears: in the lobby, in front of the jellyfish room. */
+export const START: Point2 = { x: 9.4, z: -2.0 }
+
+/** The camera looks from this direction (towards the target), always. Only its target and distance change. */
+export const CAM_DIR = { x: 0.55, y: 0.8, z: 1 }
+export const CAM_FOV = 35
+export const CAM_LIMITS = { minDist: 7, maxDist: 32, initialDist: 15 }
+export const INITIAL_TARGET: Point2 = { x: 8, z: -4 }
+
+const TARGET_AREA: Rect = {
+  minX: HALL_BOUNDS.minX - 1,
+  maxX: HALL_BOUNDS.maxX + 1,
+  minZ: HALL_BOUNDS.minZ - 1,
+  maxZ: HALL_BOUNDS.maxZ + 1,
+}
+
+/** Keep the point the camera looks at near the hall. */
+export function clampTarget(p: Point2): Point2 {
+  return clampTo(TARGET_AREA, p)
+}
+
+export function clampDist(d: number): number {
+  return Math.min(CAM_LIMITS.maxDist, Math.max(CAM_LIMITS.minDist, d))
+}
+
+/**
+ * How far the camera target moves (world metres) when the map is dragged by (dxPx, dyPx).
+ * Dragging right moves the target left; dragging down moves it away from the camera (the ground
+ * covers more distance per pixel vertically because we look down at it).
+ */
+export function panDelta(dxPx: number, dyPx: number, viewHeightPx: number, dist: number, fovDeg: number): Point2 {
+  const mpp = (2 * dist * Math.tan((fovDeg * Math.PI) / 360)) / viewHeightPx
+  const n = Math.hypot(CAM_DIR.x, CAM_DIR.z)
+  const vx = -CAM_DIR.x / n // the way the camera looks, along the ground
+  const vz = -CAM_DIR.z / n
+  const rx = -vz // to the camera's right
+  const rz = vx
+  const elevation = Math.atan2(CAM_DIR.y, n)
+  const forward = (dyPx * mpp) / Math.sin(elevation)
+  return {
+    x: -rx * dxPx * mpp + vx * forward + 0,
+    z: -rz * dxPx * mpp + vz * forward + 0,
+  }
+}
