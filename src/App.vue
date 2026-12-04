@@ -346,9 +346,27 @@ body,
   margin: 0;
 }
 body {
+  cursor: var(--cursor-arrow, default);
   background: var(--paper);
   color: var(--ink);
   font-family: system-ui, -apple-system, 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+}
+button,
+[role='button'],
+label,
+select,
+summary,
+a[href],
+input[type='range'],
+input[type='checkbox'] {
+  cursor: var(--cursor-hand, pointer) !important;
+}
+button:disabled {
+  cursor: var(--cursor-arrow, default) !important;
+}
+input[type='text'],
+textarea {
+  cursor: text;
 }
 </style>
 

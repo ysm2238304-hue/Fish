@@ -7,6 +7,7 @@ import { createSaveStatus } from './game/saveStatus'
 import { describeStartupError } from './game/startup'
 import { LocalSaveStore, defaultStorage } from './storage/localStore'
 import { getTheme, themeToCssVars } from './theme/themeConfig'
+import { installCursors } from './ui/cursors'
 
 async function boot(): Promise<void> {
   const root = document.getElementById('app')
@@ -15,6 +16,8 @@ async function boot(): Promise<void> {
   for (const [name, value] of Object.entries(themeToCssVars(getTheme('ocean-blue')))) {
     document.documentElement.style.setProperty(name, value)
   }
+
+  installCursors(document.documentElement)
 
   const store = new LocalSaveStore(defaultStorage())
   const now = Date.now()

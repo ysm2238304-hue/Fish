@@ -7,6 +7,7 @@ import type { Game } from '../../game/game'
 import type { Scene } from '../types'
 import { createBillboard, type Billboard } from './billboard'
 import { CharacterSprite } from './characterSprite'
+import { RIPPLE_MS, cursorCss, rippleAt } from '../../ui/cursors'
 import {
   CAM_DIR,
   CAM_FOV,
@@ -14,6 +15,7 @@ import {
   HALL_BOUNDS,
   SKIRT_MARGIN,
   HOTSPOTS,
+  type Hotspot,
   INITIAL_TARGET,
   PLACEMENTS,
   START,
@@ -77,6 +79,9 @@ const WALK_SPEED = 2.6 // metres per second
 const RUN_SPEED = 4.2 // with Shift held
 /** How near the keeper must stand to a hotspot for E to use it. */
 const REACH = 2.2
+const CURSOR_HAND = cursorCss('hand')
+const CURSOR_GRABBING = cursorCss('grabbing')
+const CURSOR_BUILD = cursorCss('build')
 const KEEPER_HEIGHT = { full: 1.25, legacy: 0.95 }
 const PENGUIN_HEIGHT = { full: 1.25, legacy: 0.85 }
 const PENGUIN_AT: Point2 = { x: 11.3, z: -8.4 }
@@ -98,6 +103,8 @@ interface Runtime {
   penguinSprite: CharacterSprite
   billboards: Billboard[]
   hitBoxes: THREE_NS.Mesh[]
+  /** The ring that shows where a tap sent the keeper. */
+  ripple: THREE_NS.Mesh
   swarms: { zone: Zone; swarm: FishSwarm }[]
   bubbles: Bubbles[]
   labels: Map<string, { set(text: string): void; text: string }>
@@ -161,6 +168,9 @@ export class Shop3DScene implements Scene {
   private follow = true
   private keysHeld = new Set<string>()
   private sprint = false
+  private rippleAge = RIPPLE_MS
+  private hoverAt = 0
+  private cursor = ''
   private nearLabel: string | null = null
   private nearAt = 0
   private sized = false
@@ -302,7 +312,7 @@ export class Shop3DScene implements Scene {
     )
     this.build.start()
     window.addEventListener('keydown', this.onKey)
-    rt.renderer.domElement.style.cursor = 'crosshair'
+    rt.renderer.domElement.style.cursor = CURSOR_BUILD
   }
 
   /** The floor point under a pointer position, or null. */
@@ -369,7 +379,7 @@ export class Shop3DScene implements Scene {
     this.build.setZone?.(this.buildZone)
     this.build.start()
     window.addEventListener('keydown', this.onKey)
-    rt.renderer.domElement.style.cursor = 'crosshair'
+    rt.renderer.domElement.style.cursor = CURSOR_BUILD
   }
 
   private stopBuild(): void {
@@ -497,6 +507,16 @@ export class Shop3DScene implements Scene {
     flat(hallW + 2 * SKIRT_MARGIN, hallD + 2 * SKIRT_MARGIN, 0x73b4cf, -0.12)
     flat(hallW + 3, hallD + 3, 0xefe3c6, -0.06)
 
+    const ripple = new T.Mesh(
+      new T.RingGeometry(0.34, 0.5, 40),
+      new T.MeshBasicMaterial({ color: 0x4cc3c9, transparent: true, depthWrite: false, side: T.DoubleSide }),
+    )
+    ripple.rotation.x = -Math.PI / 2
+    ripple.renderOrder = 5
+    ripple.visible = false
+    ripple.raycast = () => {}
+    scene.add(ripple)
+
     const textures = new Map<string, THREE_NS.Texture>()
     const keeper = createBillboard(T, { tint: WARM, shadow: 0.28 })
     const penguin = createBillboard(T, { tint: WARM, shadow: 0.25 })
@@ -510,6 +530,7 @@ export class Shop3DScene implements Scene {
       penguinSprite: new CharacterSprite(penguin, PENGUIN_HEIGHT, load),
       billboards: [],
       hitBoxes: [],
+      ripple,
       swarms: [],
       bubbles: [],
       labels: new Map(),
@@ -1074,6 +1095,7 @@ export class Shop3DScene implements Scene {
     const rt = this.rt
     const prev = this.pointers.get(ev.pointerId)
     if (this.build && this.pointers.size === 0 && ev.pointerType !== 'touch') this.build.hover(ev) // a mouse moving with no button down
+    this.updateCursor(ev)
     if (!rt || !prev) return
     const next = { x: ev.clientX, z: ev.clientY }
     this.pointers.set(ev.pointerId, next)
@@ -1096,6 +1118,7 @@ export class Shop3DScene implements Scene {
 
   private onUp = (ev: PointerEvent): void => {
     const had = this.pointers.delete(ev.pointerId)
+    if (this.pointers.size === 0 && !this.build) this.setCursor('')
     if (this.pointers.size < 2) this.pinchSpan = 0
     if (had && this.pointers.size === 0 && !this.dragged) {
       if (this.build) this.build.click(ev)
@@ -1115,20 +1138,46 @@ export class Shop3DScene implements Scene {
     this.camDist = clampDist(this.camDist * Math.exp(ev.deltaY * 0.0012))
   }
 
-  /** A tap: a hotspot sends the keeper there to act; bare ground just sends the keeper there. */
-  private pick(ev: PointerEvent): void {
+  /** The hotspot under a pointer position, if any. */
+  private hotspotAt(ev: PointerEvent): Hotspot | undefined {
     const rt = this.rt
-    if (!rt) return
+    if (!rt) return undefined
     const rect = rt.renderer.domElement.getBoundingClientRect()
     const ndc = new rt.T.Vector2(((ev.clientX - rect.left) / rect.width) * 2 - 1, -((ev.clientY - rect.top) / rect.height) * 2 + 1)
     rt.raycaster.setFromCamera(ndc, rt.camera)
     const hit = rt.raycaster.intersectObjects(rt.hitBoxes, false)[0] // nearest first
-    const spot = hit ? hotspotById(hit.object.userData.hotspotId) : undefined
+    return hit ? hotspotById(hit.object.userData.hotspotId) : undefined
+  }
+
+  /** A tap: a hotspot sends the keeper there to act; bare ground just sends the keeper there. */
+  private pick(ev: PointerEvent): void {
+    const rt = this.rt
+    if (!rt) return
+    const spot = this.hotspotAt(ev)
     if (spot) return this.walkTo(spot.stand, spot.action)
     const ground = new rt.T.Vector3()
     if (rt.raycaster.ray.intersectPlane(new rt.T.Plane(new rt.T.Vector3(0, 1, 0), 0), ground)) {
       this.walkTo({ x: ground.x, z: ground.z }, null)
     }
+  }
+
+  private setCursor(c: string): void {
+    if (c === this.cursor || !this.rt) return
+    this.cursor = c
+    this.rt.renderer.domElement.style.cursor = c
+  }
+
+  /** A mouse: a hand over things that can be used, a closed hand while dragging the map. (Not while building: it has its own.) */
+  private updateCursor(ev: PointerEvent): void {
+    if (this.build || ev.pointerType === 'touch') return
+    if (this.pointers.size > 0) {
+      this.setCursor(this.dragged ? CURSOR_GRABBING : '')
+      return
+    }
+    const now = performance.now()
+    if (now - this.hoverAt < 40) return
+    this.hoverAt = now
+    this.setCursor(this.hotspotAt(ev) ? CURSOR_HAND : '')
   }
 
   /** Walk around the furniture to a spot; a new target replaces the old one together with its pending action. */
@@ -1144,6 +1193,8 @@ export class Shop3DScene implements Scene {
       return
     }
     this.pending = action
+    rt.ripple.position.set(p.x, groundHeight(p.x, p.z) + 0.03, p.z)
+    this.rippleAge = 0
   }
 
   /** Keys pan the camera; otherwise it trails the walking keeper (not while building). Name tags grow as it pulls back. */
@@ -1162,6 +1213,19 @@ export class Shop3DScene implements Scene {
     }
     const scale = labelScale(this.camDist)
     for (const s of rt.labelSprites) s.scale.set(1.8 * scale, 1.8 * scale * (72 / 320), 1)
+  }
+
+  /** The ring where a tap sent the keeper: grows and fades, then hides. */
+  private driveRipple(rt: Runtime, dt: number): void {
+    if (this.rippleAge >= RIPPLE_MS) {
+      rt.ripple.visible = false
+      return
+    }
+    this.rippleAge += dt
+    const r = rippleAt(this.rippleAge)
+    rt.ripple.visible = r.opacity > 0
+    rt.ripple.scale.setScalar(r.scale * 2)
+    ;(rt.ripple.material as THREE_NS.MeshBasicMaterial).opacity = r.opacity * 0.85
   }
 
   /** The W A S D keys held, as a screen direction. */
@@ -1234,6 +1298,7 @@ export class Shop3DScene implements Scene {
       }
     }
     this.driveCamera(rt, dt, moving)
+    this.driveRipple(rt, dt)
     this.reportNear(now)
     this.keeperAmp = settle(this.keeperAmp, moving, dt)
     rt.keeper.root.position.set(this.pos.x, groundHeight(this.pos.x, this.pos.z), this.pos.z)
