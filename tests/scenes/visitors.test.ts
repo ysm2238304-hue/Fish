@@ -111,3 +111,34 @@ describe('shop sales', () => {
     expect(saleAmount(true)).toBeGreaterThan(saleAmount(false))
   })
 })
+
+import { START } from '../../src/scenes/shop3d/hall'
+import { findPath as findRoute } from '../../src/scenes/shop3d/walk'
+
+describe('spots over the whole plaza', () => {
+  const area = (q: { x: number; z: number }) =>
+    q.z < -1.5 ? 'rooms' : q.z < 3 ? (q.x >= 9 ? 'annex' : 'lobby') : q.x < -3 ? 'west' : q.x <= 3 ? 'centre' : q.x < 9 ? 'east' : 'garden'
+  it('are between 20 and 30, with at least eight on the plaza and five different areas', () => {
+    expect(VISIT_SPOTS.length).toBeGreaterThanOrEqual(20)
+    expect(VISIT_SPOTS.length).toBeLessThanOrEqual(30)
+    expect(VISIT_SPOTS.filter((q) => q.z >= 3).length).toBeGreaterThanOrEqual(8)
+    expect(new Set(VISIT_SPOTS.map(area)).size).toBeGreaterThanOrEqual(5)
+  })
+  it('can all be walked to from the start, and from the entrance', () => {
+    const rects = obstacleRects()
+    for (const q of VISIT_SPOTS) {
+      expect(findRoute(START, q, rects, HALL_BOUNDS).length, `start -> ${q.x},${q.z}`).toBeGreaterThan(0)
+      expect(findRoute(ENTRANCE, q, rects, HALL_BOUNDS).length, `entrance -> ${q.x},${q.z}`).toBeGreaterThan(0)
+    }
+  })
+  it('keep the counter last and put the entrance at the street gap in the south edge', () => {
+    expect(SHOP_SPOT_INDEX).toBe(VISIT_SPOTS.length - 1)
+    expect(ENTRANCE.z).toBeGreaterThan(19)
+    expect(Math.abs(ENTRANCE.x)).toBeLessThan(3)
+  })
+  it('give tips also in front of the tunnel and by the fountain', () => {
+    const tipAreas = TIP_SPOT_INDEXES.map((i) => VISIT_SPOTS[i])
+    expect(tipAreas.some((q) => q.x < -3 && q.z > -1 && q.z < 10)).toBe(true) // tunnel front
+    expect(tipAreas.some((q) => Math.abs(q.x) <= 3.5 && q.z > 8 && q.z < 16)).toBe(true) // fountain
+  })
+})

@@ -63,6 +63,55 @@ export const PLACEMENTS: readonly Placement[] = [
   { id: 'steps_welcome', file: 'plaza_steps_wide_6m.glb', x: 0, z: 4.5 },
   // the ocean tunnel fills the west edge from z=-3 to 9 (its back wall outer face at x = -9; the front is 3.17 + 0.98 m deep)
   { id: 'hall_tunnel', file: 'hall_ocean_tunnel.glb', x: -5.83, z: 3, rotY: Math.PI / 2, waterZone: 'coral', footprint: { cz: -1.225, w: 12, d: 3.89 } },
+  // the plaza: the whale fountain on the compass, four benches facing it, lamps and planters
+  { id: 'fountain_whale', file: 'prop_whale_fountain.glb', x: 0, z: 12, footprint: { w: 1.8, d: 1.8 } },
+  { id: 'plaza_bench_n', file: 'prop_bench.glb', x: 0, z: 8.9, footprint: { w: 1.4, d: 0.48 } },
+  { id: 'plaza_bench_s', file: 'prop_bench.glb', x: 0, z: 15.1, rotY: Math.PI, footprint: { w: 1.4, d: 0.48 } },
+  { id: 'plaza_bench_w', file: 'prop_bench.glb', x: -3.4, z: 12, rotY: Math.PI / 2, footprint: { w: 1.4, d: 0.48 } },
+  { id: 'plaza_bench_e', file: 'prop_bench.glb', x: 3.4, z: 12, rotY: -Math.PI / 2, footprint: { w: 1.4, d: 0.48 } },
+  { id: 'plaza_lamp_nw', file: 'prop_lamp_post.glb', x: -4.6, z: 9.2, footprint: { w: 0.4, d: 0.4 } },
+  { id: 'plaza_lamp_ne', file: 'prop_lamp_post.glb', x: 4.6, z: 9.2, footprint: { w: 0.4, d: 0.4 } },
+  { id: 'plaza_lamp_sw', file: 'prop_lamp_post.glb', x: -4.6, z: 14.8, footprint: { w: 0.4, d: 0.4 } },
+  { id: 'plaza_lamp_se', file: 'prop_lamp_post.glb', x: 4.6, z: 14.8, footprint: { w: 0.4, d: 0.4 } },
+  { id: 'plaza_planter_nw', file: 'prop_planter_long.glb', x: -6, z: 10.2, footprint: { w: 2.0, d: 0.55 } },
+  { id: 'plaza_planter_ne', file: 'prop_planter_long.glb', x: 6, z: 7.6, footprint: { w: 2.0, d: 0.55 } },
+  { id: 'plaza_planter_sw', file: 'prop_planter_long.glb', x: -6, z: 16.4, footprint: { w: 2.0, d: 0.55 } },
+  { id: 'plaza_planter_se', file: 'prop_planter_long.glb', x: 6, z: 16.4, footprint: { w: 2.0, d: 0.55 } },
+  // the street gap in the south edge: signs, lamps and planters on both sides
+  { id: 'street_sign_w', file: 'prop_info_sign.glb', x: -3.8, z: 19, footprint: { w: 0.5, d: 0.34 } },
+  { id: 'street_sign_e', file: 'prop_info_sign.glb', x: 3.8, z: 19, footprint: { w: 0.5, d: 0.34 } },
+  { id: 'street_lamp_w', file: 'prop_lamp_post.glb', x: -3.4, z: 19.8, footprint: { w: 0.4, d: 0.4 } },
+  { id: 'street_lamp_e', file: 'prop_lamp_post.glb', x: 3.4, z: 19.8, footprint: { w: 0.4, d: 0.4 } },
+  { id: 'street_planter_w', file: 'prop_planter_long.glb', x: -5.6, z: 19.9, footprint: { w: 2.0, d: 0.55 } },
+  { id: 'street_planter_e', file: 'prop_planter_long.glb', x: 5.6, z: 19.9, footprint: { w: 2.0, d: 0.55 } },
+  // in front of the tunnel and along the west wall: a little gallery
+  { id: 'tunnel_sign', file: 'prop_info_sign.glb', x: -4.2, z: 9.7, footprint: { w: 0.5, d: 0.34 } },
+  { id: 'gallery_pedestal_a', file: 'prop_display_pedestal.glb', x: -7.6, z: 10.6, footprint: { w: 0.8, d: 0.8 } },
+  { id: 'gallery_pedestal_b', file: 'prop_display_pedestal.glb', x: -7.6, z: 13.4, footprint: { w: 0.8, d: 0.8 } },
+  { id: 'gallery_poster_a', file: 'prop_poster_board.glb', x: -6.8, z: 14.2, rotY: Math.PI / 2, footprint: { w: 1.2, d: 0.12 } },
+  { id: 'gallery_poster_b', file: 'prop_poster_board.glb', x: -6.8, z: 18.6, rotY: Math.PI / 2, footprint: { w: 1.2, d: 0.12 } },
+  // pictures and lamps on the west wall between the (empty) hanging spots; the inner face is at x = -8.85
+  { id: 'frame_fish_a', file: 'deco_frame_fish.glb', x: -8.85, y: 1.7, z: 11, rotY: Math.PI / 2 },
+  { id: 'frame_fish_b', file: 'deco_frame_fish.glb', x: -8.85, y: 1.7, z: 15, rotY: Math.PI / 2 },
+  { id: 'wall_lamp_1', file: 'deco_wall_lamp.glb', x: -8.85, y: 2.1, z: 13, rotY: Math.PI / 2 },
+  { id: 'wall_lamp_2', file: 'deco_wall_lamp.glb', x: -8.85, y: 2.1, z: 17, rotY: Math.PI / 2 },
+  { id: 'wall_lamp_3', file: 'deco_wall_lamp.glb', x: -8.85, y: 2.1, z: 19, rotY: Math.PI / 2 },
+  // the café garden on the grass east of the plaza
+  { id: 'garden_table_a', file: 'prop_cafe_table.glb', x: 11, z: 9, footprint: { w: 0.9, d: 0.9 } },
+  { id: 'garden_chair_a1', file: 'prop_cafe_chair.glb', x: 10.1, z: 9, rotY: Math.PI / 2, footprint: { w: 0.44, d: 0.44 } },
+  { id: 'garden_chair_a2', file: 'prop_cafe_chair.glb', x: 11.9, z: 9, rotY: -Math.PI / 2, footprint: { w: 0.44, d: 0.44 } },
+  { id: 'garden_table_b', file: 'prop_cafe_table.glb', x: 13.2, z: 11.6, footprint: { w: 0.9, d: 0.9 } },
+  { id: 'garden_chair_b1', file: 'prop_cafe_chair.glb', x: 12.3, z: 11.6, rotY: Math.PI / 2, footprint: { w: 0.44, d: 0.44 } },
+  { id: 'garden_chair_b2', file: 'prop_cafe_chair.glb', x: 14.1, z: 11.6, rotY: -Math.PI / 2, footprint: { w: 0.44, d: 0.44 } },
+  { id: 'garden_picnic', file: 'prop_picnic_table.glb', x: 11.6, z: 16.2, footprint: { w: 1.8, d: 1.4 } },
+  { id: 'garden_tree_a', file: 'prop_tree_round.glb', x: 14.3, z: 7.2, footprint: { w: 0.5, d: 0.5 } },
+  { id: 'garden_tree_b', file: 'prop_tree_round.glb', x: 9.8, z: 12.8, footprint: { w: 0.5, d: 0.5 } },
+  { id: 'garden_tree_c', file: 'prop_tree_round.glb', x: 14.3, z: 17.6, footprint: { w: 0.5, d: 0.5 } },
+  { id: 'garden_flowers_a', file: 'prop_flower_bed.glb', x: 12, z: 6.9, footprint: { w: 2.4, d: 1.2 } },
+  { id: 'garden_flowers_b', file: 'prop_flower_bed.glb', x: 12, z: 19.4, footprint: { w: 2.4, d: 1.2 } },
+  { id: 'garden_bush_a', file: 'prop_bush_round.glb', x: 9.8, z: 10.6, footprint: { w: 1.0, d: 0.9 } },
+  { id: 'garden_bush_b', file: 'prop_bush_round.glb', x: 14.2, z: 14.6, footprint: { w: 1.0, d: 0.9 } },
+  { id: 'garden_bin', file: 'prop_trash_bin.glb', x: 9.6, z: 15, footprint: { w: 0.46, d: 0.46 } },
   // the plaza south of the lobby, and the coast column
   ...PLAZA_CELLS.map((c) => ({ id: `plaza_${c.ground}_${c.x}_${c.z}`, file: GROUND_FILES[c.ground], x: c.x, z: c.z, rotY: c.rotY || undefined })),
   // the south edge: a low railing with a 6 m gap in the middle for the street
@@ -86,7 +135,7 @@ export const PLACEMENTS: readonly Placement[] = [
   { id: 'fern_n2', file: 'prop_fern_tall.glb', x: 3.2, z: -3.5, footprint: { w: 0.6, d: 0.6 } },
   // E1/E2: the lobby gets a centrepiece, planters, a snack cart and a lounge corner
   { id: 'rug_lobby', file: 'prop_rug_round.glb', x: 1.6, z: 0.9 },
-  { id: 'fountain_whale', file: 'prop_whale_fountain.glb', x: 1.6, z: 0.9, footprint: { w: 1.8, d: 1.8 } },
+  { id: 'fountain_lobby', file: 'prop_fountain_small.glb', x: 1.6, z: 0.9, footprint: { w: 1.2, d: 1.2 } },
   { id: 'planter_a', file: 'prop_planter_long.glb', x: -3.6, z: 2.4, footprint: { w: 2.0, d: 0.55 } },
   { id: 'planter_b', file: 'prop_planter_long.glb', x: 5.2, z: 2.4, footprint: { w: 2.0, d: 0.55 } },
   { id: 'snack_cart', file: 'prop_snack_cart.glb', x: 7.9, z: 1.1, footprint: { w: 1.4, d: 0.8 } },
@@ -95,7 +144,7 @@ export const PLACEMENTS: readonly Placement[] = [
   { id: 'floor_lamp_lounge', file: 'prop_floor_lamp.glb', x: -3.7, z: 5.2, footprint: { w: 0.4, d: 0.4 } },
   { id: 'floor_lamp_east', file: 'prop_floor_lamp.glb', x: 8.5, z: -0.6, footprint: { w: 0.4, d: 0.4 } },
   { id: 'bin_lobby', file: 'prop_trash_bin.glb', x: -2.6, z: -0.6, footprint: { w: 0.46, d: 0.46 } },
-  { id: 'bin_annex', file: 'prop_trash_bin.glb', x: 10.0, z: 1.9, footprint: { w: 0.46, d: 0.46 } },
+  { id: 'bin_annex', file: 'prop_trash_bin.glb', x: 10.5, z: 1.9, footprint: { w: 0.46, d: 0.46 } },
   { id: 'signpost', file: 'prop_signpost_arrows.glb', x: 3.9, z: 1.5, footprint: { w: 0.7, d: 0.28 } },
   // F5: a theme beside each room
   { id: 'reef_rocks', file: 'prop_reef_rocks_dry.glb', x: -8.0, z: -3.7, footprint: { w: 1.4, d: 1.0 } },
@@ -123,7 +172,7 @@ export const PLACEMENTS: readonly Placement[] = [
   { id: 'shop_goods_table', file: 'shop_goods_table.glb', ...inShop(0.1, 0.5), footprint: { w: 1.0, d: 0.7 } },
   { id: 'shop_tank_low_a', file: 'shop_display_tank_low.glb', ...inShop(1.45, 0.35), footprint: { w: 1.21, d: 0.46 } },
   { id: 'shop_tank_low_b', file: 'shop_display_tank_low.glb', ...inShop(1.45, 1.25), footprint: { w: 1.21, d: 0.46 } },
-  { id: 'shop_fern', file: 'prop_fern_tall.glb', ...inShop(2.1, 1.7), footprint: { w: 0.6, d: 0.6 } },
+  { id: 'shop_fern', file: 'prop_fern_tall.glb', ...inShop(2.5, 1.7), footprint: { w: 0.6, d: 0.6 } },
   { id: 'shop_plant', file: 'shop_plant.glb', ...inShop(-2.05, 1.6), footprint: { w: 0.6, d: 0.6 } },
 ]
 

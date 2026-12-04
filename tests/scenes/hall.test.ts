@@ -17,7 +17,7 @@ import {
   obstacleRects,
   panDelta,
 } from '../../src/scenes/shop3d/hall'
-import { PLAZA_CELLS, SEA } from '../../src/scenes/shop3d/plaza'
+import { GROUND_FILES, MOUNTS, PLAZA_CELLS, SEA } from '../../src/scenes/shop3d/plaza'
 import { findPath, isFree } from '../../src/scenes/shop3d/walk'
 
 const dot = (a: { x: number; z: number }, b: { x: number; z: number }) => a.x * b.x + a.z * b.z
@@ -164,7 +164,8 @@ describe('camera', () => {
 })
 
 describe('plaza ground and edges', () => {
-  const ground = PLACEMENTS.filter((p) => p.id.startsWith('plaza_'))
+  const groundFiles = new Set(Object.values(GROUND_FILES))
+  const ground = PLACEMENTS.filter((p) => p.id.startsWith('plaza_') && groundFiles.has(p.file))
   it('lays exactly one ground tile on every plaza cell', () => {
     expect(ground).toHaveLength(PLAZA_CELLS.length)
     for (const c of PLAZA_CELLS) {
@@ -196,7 +197,7 @@ describe('plaza ground and edges', () => {
   })
   it('lets the keeper walk from the start to the middle of the plaza, the coast and the south gap', () => {
     const rects = obstacleRects()
-    for (const to of [{ x: 0, z: 15 }, { x: 17, z: 10 }, { x: 0, z: 20 }, { x: -6, z: 12 }]) {
+    for (const to of [{ x: 0, z: 17 }, { x: 17, z: 10 }, { x: 0, z: 20 }, { x: -6, z: 12 }]) {
       const path = findPath(START, to, rects, HALL_BOUNDS)
       expect(path.length, `${to.x},${to.z}`).toBeGreaterThan(0)
       expect(path[path.length - 1]).toEqual(to)
@@ -220,9 +221,9 @@ describe('main gate, steps and ocean tunnel', () => {
     expect(isFree({ x: 1.2, z: 3 }, rects, HALL_BOUNDS)).toBe(true)
   })
   it('lets the keeper walk straight through the gate, and up the steps, but not through the steps planters', () => {
-    const path = findPath({ x: 0, z: 0 }, { x: 0, z: 9 }, rects, HALL_BOUNDS)
+    const path = findPath({ x: 0, z: 0 }, { x: 0, z: 7 }, rects, HALL_BOUNDS)
     expect(path.length).toBeGreaterThan(0)
-    expect(path).toEqual([{ x: 0, z: 9 }]) // a straight line: nothing in the way, the gate is open
+    expect(path).toEqual([{ x: 0, z: 7 }]) // a straight line: nothing in the way, the gate is open
     expect(isFree({ x: 0, z: 4.5 }, rects, HALL_BOUNDS)).toBe(true)
     expect(isFree({ x: 2.5, z: 4.5 }, rects, HALL_BOUNDS)).toBe(false)
     expect(isFree({ x: -2.5, z: 4.5 }, rects, HALL_BOUNDS)).toBe(false)
@@ -256,5 +257,56 @@ describe('main gate, steps and ocean tunnel', () => {
       expect(inTunnel, id).toBe(false)
     }
     for (const gone of ['frame_fish', 'frame_set', 'wall_lamp_a', 'wall_lamp_b']) expect(PLACEMENTS.some((p) => p.id === gone), gone).toBe(false)
+  })
+})
+
+describe('plaza props', () => {
+  const at = (id: string) => PLACEMENTS.find((p) => p.id === id)
+  it('stands the whale fountain on the compass in the middle of the plaza, and a small fountain in the lobby', () => {
+    expect(at('fountain_whale')).toMatchObject({ x: 0, z: 12 })
+    expect(at('fountain_lobby')?.file).toBe('prop_fountain_small.glb')
+  })
+  it('sets four benches facing the fountain and four lamps around it', () => {
+    const benches = PLACEMENTS.filter((p) => p.id.startsWith('plaza_bench_'))
+    expect(benches).toHaveLength(4)
+    for (const b of benches) {
+      const toward = { x: -b.x, z: 12 - b.z } // from the bench to the fountain
+      const facing = { x: Math.sin(b.rotY ?? 0), z: Math.cos(b.rotY ?? 0) }
+      expect(facing.x * toward.x + facing.z * toward.z, b.id).toBeGreaterThan(0)
+    }
+    expect(PLACEMENTS.filter((p) => p.id.startsWith('plaza_lamp_'))).toHaveLength(4)
+  })
+  it('fills the café garden with tables, trees and flowers', () => {
+    const garden = PLACEMENTS.filter((p) => p.x >= 9 && p.z >= 5 && p.z <= 20 && !p.id.startsWith('plaza_') && !p.id.startsWith('rail_'))
+    expect(garden.length).toBeGreaterThanOrEqual(10)
+    for (const file of ['prop_cafe_table.glb', 'prop_tree_round.glb', 'prop_flower_bed.glb', 'prop_picnic_table.glb']) {
+      expect(garden.some((p) => p.file === file), file).toBe(true)
+    }
+  })
+  it('hangs pictures and lamps on the west wall without covering the wall mounts', () => {
+    const wall = PLACEMENTS.filter((p) => p.x === -8.85)
+    expect(wall.length).toBeGreaterThanOrEqual(4)
+    for (const w of wall) for (const m of MOUNTS) expect(Math.abs(w.z - m.z), `${w.id} vs ${m.id}`).toBeGreaterThanOrEqual(0.9)
+  })
+  it('does not stack solid props on top of each other', () => {
+    const solid = PLACEMENTS.filter((p) => p.footprint).map((p) => {
+      const f = p.footprint!
+      const rot = p.rotY ?? 0
+      const turned = Math.abs(Math.sin(rot)) > 0.5
+      const cx = p.x + (f.cx ?? 0) * Math.cos(rot) + (f.cz ?? 0) * Math.sin(rot)
+      const cz = p.z - (f.cx ?? 0) * Math.sin(rot) + (f.cz ?? 0) * Math.cos(rot)
+      const hw = (turned ? f.d : f.w) / 2
+      const hd = (turned ? f.w : f.d) / 2
+      return { id: p.id, minX: cx - hw, maxX: cx + hw, minZ: cz - hd, maxZ: cz + hd }
+    })
+    const overlaps: string[] = []
+    for (let i = 0; i < solid.length; i++) {
+      for (let j = i + 1; j < solid.length; j++) {
+        const a = solid[i]
+        const b = solid[j]
+        if (a.minX < b.maxX - 0.05 && a.maxX > b.minX + 0.05 && a.minZ < b.maxZ - 0.05 && a.maxZ > b.minZ + 0.05) overlaps.push(`${a.id}+${b.id}`)
+      }
+    }
+    expect(overlaps).toEqual([])
   })
 })

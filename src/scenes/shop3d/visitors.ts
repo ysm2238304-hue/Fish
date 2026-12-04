@@ -20,7 +20,7 @@ export const VISITOR_FILES: string[] = [
   'visitor_diver_fan.webp',
 ]
 
-/** Places visitors like to stop: in front of each room, by the benches, near the shop. All must be in the open. */
+/** Places visitors like to stop: in front of each room, by the benches, around the plaza, near the shop. All must be in the open. */
 export const VISIT_SPOTS: readonly Point2[] = [
   { x: -6, z: -4.3 },
   { x: 0, z: -4.3 },
@@ -33,8 +33,23 @@ export const VISIT_SPOTS: readonly Point2[] = [
   { x: 10.4, z: -6.4 },
   { x: 7.9, z: 2.1 }, // snack cart
   { x: 13.4, z: -0.4 }, // photo board
-  { x: 1.6, z: 2.1 }, // whale fountain
+  { x: 1.6, z: 2.1 }, // lobby fountain
   { x: 11.2, z: 0.3 }, // café table
+  // the plaza
+  { x: 0, z: 10 }, // whale fountain, north side
+  { x: 0, z: 14 }, // whale fountain, south side
+  { x: -2.3, z: 12 }, // beside the fountain
+  { x: 2.3, z: 12 },
+  { x: -4.5, z: 8.6 }, // in front of the ocean tunnel
+  { x: -4.4, z: 1.2 },
+  { x: 11, z: 10 }, // café garden
+  { x: 13.2, z: 12.6 },
+  { x: 11.6, z: 14.9 }, // picnic table
+  { x: 13.4, z: 8.6 },
+  { x: 5.4, z: 6.3 }, // the ticket booth
+  { x: -6.6, z: 12 }, // the gallery on the west wall
+  { x: -5.6, z: 17.1 },
+  { x: 1.8, z: 18.6 }, // by the street gap
   { x: 10.0, z: -6.7 }, // in front of the shop counter: where a visitor pays
 ]
 
@@ -68,7 +83,7 @@ export function saleAmount(rush: boolean): number {
 }
 
 /** Indexes (into VISIT_SPOTS) of the spots in front of a tank: a visitor looking at the fish there may leave a tip. */
-export const TIP_SPOT_INDEXES: readonly number[] = [0, 1, 2]
+export const TIP_SPOT_INDEXES: readonly number[] = [0, 1, 2, 13, 14, 17, 18]
 /** One tip at most this often (two coins each, so about 40 coins an hour at most). */
 export const TIP_COOLDOWN_MS = 180_000
 
