@@ -1,0 +1,33 @@
+import { describe, it, expect } from 'vitest'
+import { describeEconomyError, newFishId } from '../../src/game/shopActions'
+import { EconomyError, type EconomyErrorCode } from '../../src/game/economy'
+
+describe('describeEconomyError', () => {
+  it('explains every economy error in plain Chinese', () => {
+    const expected: Record<EconomyErrorCode, string> = {
+      poor: '金幣不夠',
+      'not-for-sale': '這種魚不能購買',
+      'no-stock': '庫存不足',
+      full: '這個魚缸放不下了',
+      'full-stomach': '已經吃飽了',
+      'not-found': '找不到這個項目',
+    }
+    for (const [code, text] of Object.entries(expected)) {
+      expect(describeEconomyError(new EconomyError(code as EconomyErrorCode))).toBe(text)
+    }
+  })
+
+  it('does not leak other errors to the player', () => {
+    expect(describeEconomyError(new Error('TypeError: x is undefined'))).toBe('發生錯誤，請再試一次')
+    expect(describeEconomyError('weird')).toBe('發生錯誤，請再試一次')
+  })
+})
+
+describe('newFishId', () => {
+  it('starts with f and differs even when called twice in the same millisecond with the same random', () => {
+    const a = newFishId(1_800_000_000_000, () => 0.5)
+    const b = newFishId(1_800_000_000_000, () => 0.5)
+    expect(a.startsWith('f')).toBe(true)
+    expect(a).not.toBe(b)
+  })
+})

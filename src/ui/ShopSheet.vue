@@ -1,0 +1,226 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { assetUrl } from '../data/assets'
+import { fishPrice, sellPrice } from '../data/economy'
+import { DECOR, FOODS } from '../data/items'
+import { SPECIES } from '../data/species'
+import { ZONES, type Species, type Zone } from '../data/types'
+import type { Game } from '../game/game'
+import { buyFish, buyItem, sellFish } from '../game/economy'
+import { describeEconomyError, newFishId } from '../game/shopActions'
+import { ZONE_LABELS } from '../scenes/tank2d/layout'
+import type { SaveData } from '../storage/types'
+
+const props = defineProps<{ game: Game }>()
+const emit = defineEmits<{ close: []; changed: [] }>()
+
+type Tab = 'fish' | 'food' | 'decor' | 'sell'
+const TABS: Array<[Tab, string]> = [['fish', '魚'], ['food', '飼料'], ['decor', '裝飾'], ['sell', '賣魚']]
+const STAGE_LABELS = { egg: '魚卵', fry: '幼魚', juvenile: '成長期', adult: '成魚' } as const
+
+const tab = ref<Tab>('fish')
+const zone = ref<Zone>('freshwater')
+const message = ref('')
+const version = ref(0) // the game's save is not reactive, so bump this after every change
+
+const coins = computed(() => (version.value, props.game.save.player.coins))
+const forSale = computed(() => SPECIES.filter((s) => s.zone === zone.value && fishPrice(s) !== null))
+const decorHere = computed(() => DECOR.filter((d) => d.zone === zone.value))
+const myFish = computed(() => {
+  void version.value
+  return props.game.save.fish.map((f) => {
+    const species = SPECIES.find((s) => s.id === f.speciesId)
+    return { fish: f, species, label: species?.zh ?? '不明的魚', price: species ? sellPrice(species) : 20 }
+  })
+})
+const owned = (id: string) => (version.value, props.game.save.inventory[id] ?? 0)
+
+const bg = {
+  '--shop-land': `url(${assetUrl('shop_bg_landscape.webp')})`,
+  '--shop-port': `url(${assetUrl('shop_bg_portrait.webp')})`,
+}
+
+function run(action: (save: SaveData) => SaveData, ok: string): void {
+  try {
+    props.game.apply(action)
+    message.value = ok
+  } catch (e) {
+    message.value = describeEconomyError(e)
+  }
+  version.value++
+  emit('changed')
+}
+
+const buySpecies = (s: Species) => run((save) => buyFish(save, s.id, newFishId(Date.now())), `買了 ${s.zh}！`)
+const buyThing = (id: string, zh: string) => run((save) => buyItem(save, id), `買了 ${zh}`)
+const sell = (id: string, zh: string, price: number) => run((save) => sellFish(save, id), `賣出 ${zh}，得到 ${price} 幣`)
+</script>
+
+<template>
+  <section class="shop" role="dialog" aria-label="進貨商店" :style="bg">
+    <div class="panel">
+      <header class="top">
+        <div class="sign" :style="{ backgroundImage: `url(${assetUrl('shop_sign.webp')})` }"><span>進貨商店</span></div>
+        <span class="purse" aria-label="金幣"><img :src="assetUrl('icon_coin.webp')" alt="" /> {{ coins }}</span>
+        <button type="button" class="close" @click="emit('close')">關閉</button>
+      </header>
+      <nav class="tabs">
+        <button v-for="[id, label] in TABS" :key="id" type="button" :class="{ on: tab === id }" :aria-pressed="tab === id" @click="tab = id">{{ label }}</button>
+      </nav>
+      <nav v-if="tab === 'fish' || tab === 'decor'" class="tabs sub">
+        <button v-for="z in ZONES" :key="z" type="button" :class="{ on: zone === z }" :aria-pressed="zone === z" @click="zone = z">{{ ZONE_LABELS[z] }}</button>
+      </nav>
+      <p class="msg" role="status">{{ message }}</p>
+      <div class="grid">
+        <template v-if="tab === 'fish'">
+          <article v-for="s in forSale" :key="s.id" class="card">
+            <img :src="assetUrl(`fish/${s.file}`)" :alt="s.zh" loading="lazy" />
+            <strong>{{ s.zh }}</strong>
+            <button type="button" @click="buySpecies(s)">{{ fishPrice(s) }} 幣</button>
+          </article>
+        </template>
+        <template v-else-if="tab === 'food'">
+          <article v-for="f in FOODS" :key="f.id" class="card">
+            <img :src="assetUrl(f.icon)" :alt="f.zh" />
+            <strong>{{ f.zh }}</strong>
+            <small>持有 {{ owned(f.id) }}</small>
+            <button type="button" @click="buyThing(f.id, f.zh)">{{ f.price }} 幣</button>
+          </article>
+        </template>
+        <template v-else-if="tab === 'decor'">
+          <article v-for="d in decorHere" :key="d.id" class="card">
+            <img :src="assetUrl(d.file)" :alt="d.zh" loading="lazy" />
+            <strong>{{ d.zh }}</strong>
+            <small>持有 {{ owned(d.id) }}</small>
+            <button type="button" @click="buyThing(d.id, d.zh)">{{ d.price }} 幣</button>
+          </article>
+        </template>
+        <template v-else>
+          <p v-if="!myFish.length" class="empty">魚缸裡沒有魚。</p>
+          <article v-for="m in myFish" :key="m.fish.id" class="card">
+            <img v-if="m.species" :src="assetUrl(`fish/${m.species.file}`)" :alt="m.label" loading="lazy" />
+            <strong>{{ m.label }}</strong>
+            <small>{{ STAGE_LABELS[m.fish.stage] }}</small>
+            <button type="button" @click="sell(m.fish.id, m.label, m.price)">賣 {{ m.price }} 幣</button>
+          </article>
+        </template>
+      </div>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.shop {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  background: var(--shop-land) center / cover, var(--water);
+}
+@media (orientation: portrait) {
+  .shop {
+    background: var(--shop-port) center / cover, var(--water);
+  }
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  width: min(100%, 44rem);
+  padding: 0.6rem;
+  box-sizing: border-box;
+  background: rgba(246, 251, 253, 0.88);
+  backdrop-filter: blur(2px);
+}
+.top {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.sign {
+  width: 7rem;
+  height: 4.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: center / contain no-repeat;
+  color: #5a3a1a;
+  font-weight: bold;
+  font-size: 0.85rem;
+}
+.purse {
+  margin-right: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 1.1rem;
+}
+.purse img {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+button {
+  border: 1px solid var(--water-deep);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 0.3rem 0.8rem;
+  font: inherit;
+  cursor: pointer;
+}
+.tabs {
+  display: flex;
+  gap: 0.4rem;
+}
+.tabs button {
+  flex: 1;
+}
+.tabs button.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.tabs.sub button.on {
+  background: var(--water-deep);
+  border-color: var(--water-deep);
+}
+.msg {
+  margin: 0;
+  min-height: 1.3em;
+  font-size: 0.9rem;
+}
+.grid {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: 0.5rem;
+  align-content: start;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.4rem;
+  background: var(--paper);
+  border: 1px solid var(--water-deep);
+  border-radius: 12px;
+  font-size: 0.85rem;
+  text-align: center;
+}
+.card img {
+  width: 4.5rem;
+  height: 4.5rem;
+  object-fit: contain;
+}
+.card small {
+  opacity: 0.7;
+}
+.empty {
+  grid-column: 1 / -1;
+  text-align: center;
+}
+</style>

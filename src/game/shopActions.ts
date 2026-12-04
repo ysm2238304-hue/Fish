@@ -1,0 +1,24 @@
+import { EconomyError } from './economy'
+
+const MESSAGES: Record<EconomyError['code'], string> = {
+  poor: '金幣不夠',
+  'not-for-sale': '這種魚不能購買',
+  'no-stock': '庫存不足',
+  full: '這個魚缸放不下了',
+  'full-stomach': '已經吃飽了',
+  'not-found': '找不到這個項目',
+}
+
+/** A message a player can read for anything an action threw. */
+export function describeEconomyError(e: unknown): string {
+  return e instanceof EconomyError ? MESSAGES[e.code] : '發生錯誤，請再試一次'
+}
+
+let sequence = 0
+
+/** A new id for a fish or a placed decoration. The counter keeps two calls in one millisecond apart. */
+export function newFishId(now: number, random: () => number = Math.random): string {
+  sequence = (sequence + 1) % 1_679_616 // 36^4
+  const noise = Math.floor(random() * 1_679_616)
+  return `f${now.toString(36)}${sequence.toString(36).padStart(4, '0')}${noise.toString(36).padStart(4, '0')}`
+}

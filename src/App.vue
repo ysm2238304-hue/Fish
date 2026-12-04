@@ -10,6 +10,7 @@ import { Aquarium3DScene } from './scenes/aquarium3d/Aquarium3DScene'
 import { ZONE_LABELS } from './scenes/tank2d/layout'
 import type { SceneId } from './scenes/types'
 import { ZONES, type Zone } from './data/types'
+import ShopSheet from './ui/ShopSheet.vue'
 
 const props = defineProps<{ game: Game; store: SaveStore; saveStatus: { failed: boolean } }>()
 
@@ -22,6 +23,7 @@ const exportCode = ref('')
 const importText = ref('')
 const message = ref('')
 const zone = ref<Zone>('freshwater')
+const showShop = ref(false)
 const toast = ref('')
 let toastTimer = 0
 let tank: Tank2DScene | null = null
@@ -115,6 +117,7 @@ onBeforeUnmount(() => {
       <nav class="tabs">
         <button type="button" :class="{ on: active === 'tank2d' }" :aria-pressed="active === 'tank2d'" @click="show('tank2d')">2D 魚缸</button>
         <button type="button" :class="{ on: active === 'aquarium3d' }" :aria-pressed="active === 'aquarium3d'" @click="show('aquarium3d')">3D 水族館</button>
+        <button type="button" @click="showShop = true">商店</button>
         <button type="button" @click="openBackup">存檔</button>
       </nav>
     </header>
@@ -128,6 +131,7 @@ onBeforeUnmount(() => {
     </nav>
     <main ref="container" class="stage"></main>
     <p v-if="toast" class="toast" role="status">{{ toast }}</p>
+    <ShopSheet v-if="showShop" :game="game" @close="showShop = false" @changed="refresh" />
     <section v-if="showBackup" class="sheet" role="dialog" aria-label="存檔備份">
       <div class="sheet-body">
         <h2>存檔備份</h2>
