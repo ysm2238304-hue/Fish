@@ -3,6 +3,15 @@ import type { FishState } from '../sim/fish'
 
 export const SAVE_VERSION = 1
 
+/** What is left of a fish that lived its whole life: kept in the memorial book. */
+export interface MemorialPearl {
+  fishId: string
+  speciesId: number
+  diedAt: number
+  /** How long it lived, in milliseconds. */
+  livedMs: number
+}
+
 /** A decoration standing in a tank. x and y are fractions (0-1) of the tank; y is the bottom edge. */
 export interface PlacedDecor {
   uid: string
@@ -24,6 +33,8 @@ export interface SaveData {
   decor: PlacedDecor[]
   /** How dirty each tank is, 0 (clean) to 100. */
   dirt: Record<Zone, number>
+  /** Fish that have lived their whole life, oldest first. */
+  memorial: MemorialPearl[]
 }
 
 export type SaveErrorCode = 'corrupt' | 'newer-version' | 'storage-unavailable' | 'invalid-code'

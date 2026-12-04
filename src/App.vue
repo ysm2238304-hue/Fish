@@ -16,6 +16,8 @@ import ShopSheet from './ui/ShopSheet.vue'
 import CharacterSheet from './ui/CharacterSheet.vue'
 import { assetUrl } from './data/assets'
 import ToolBar from './ui/ToolBar.vue'
+import MemorialSheet from './ui/MemorialSheet.vue'
+import { SPECIES } from './data/species'
 import type { ToolState } from './scenes/tank2d/interact'
 import { downloadBlob } from './scenes/tank2d/photo'
 
@@ -31,6 +33,8 @@ const importText = ref('')
 const message = ref('')
 const zone = ref<Zone>('freshwater')
 const showShop = ref(false)
+const showMemorial = ref(false)
+let pearlCount = props.game.save.memorial.length
 const avatar = ref(props.game.save.player.avatar)
 const firstRun = props.game.save.player.avatar === null
 const showCharacter = ref(firstRun)
@@ -76,6 +80,13 @@ function refresh(): void {
   inventory.value = { ...props.game.save.inventory }
   care.value = careCount(props.game.save.fish)
   avatar.value = props.game.save.player.avatar
+  const pearls = props.game.save.memorial
+  if (pearls.length > pearlCount) {
+    const last = pearls[pearls.length - 1]
+    const zh = SPECIES.find((s) => s.id === last.speciesId)?.zh ?? '一條魚'
+    say(`${zh} 安詳離世，化成了一顆紀念珍珠（在紀念冊裡）`)
+  }
+  pearlCount = pearls.length
 }
 
 function pickTool(t: ToolState): void {
@@ -170,6 +181,7 @@ onBeforeUnmount(() => {
       <nav class="tabs">
         <button type="button" :class="{ on: active === 'tank2d' }" :aria-pressed="active === 'tank2d'" @click="show('tank2d')">2D 魚缸</button>
         <button type="button" :class="{ on: active === 'aquarium3d' }" :aria-pressed="active === 'aquarium3d'" @click="show('aquarium3d')">3D 水族館</button>
+        <button type="button" @click="showMemorial = true">紀念冊</button>
         <button type="button" @click="openBackup">存檔</button>
       </nav>
     </header>
@@ -185,6 +197,7 @@ onBeforeUnmount(() => {
     <ToolBar v-if="active === 'tank2d'" :tool="tool" :inventory="inventory" :zone="zone" @pick="pickTool" @photo="takePhoto" />
     <p v-if="toast" class="toast" role="status">{{ toast }}</p>
     <CharacterSheet v-if="showCharacter" :game="game" :required="props.game.save.player.avatar === null" @done="showCharacter = false; refresh()" @close="showCharacter = false" />
+    <MemorialSheet v-if="showMemorial" :game="game" @close="showMemorial = false" />
     <ShopSheet v-if="showShop" :game="game" @close="showShop = false" @changed="refresh" />
     <section v-if="showBackup" class="sheet" role="dialog" aria-label="存檔備份">
       <div class="sheet-body">

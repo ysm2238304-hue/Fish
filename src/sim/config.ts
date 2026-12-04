@@ -9,6 +9,8 @@ export const SIM_CONFIG = {
   warnSatiety: 25,
   /** A first-aid potion leaves a fish with at least this much satiety, so it does not fall sick again at once. */
   healSatietyFloor: 30,
+  /** How long a fish lives, counted from the egg. It then leaves as a memorial pearl; 45 days, so time away costs nothing real. */
+  lifespanMs: 45 * 86_400_000,
   /** Dirt (0-100) a tank gains per millisecond: completely dirty after 12 hours. */
   dirtPerMs: 100 / (12 * 3_600_000),
   /** From this dirt level on, a tank's fish earn half as many coins. */

@@ -2,6 +2,7 @@ import { coinRateFor } from '../data/economy'
 import { settleDirt } from '../sim/dirt'
 import { createFish } from '../sim/fish'
 import { settleOffline } from '../sim/offline'
+import { graceAfterAbsence, retireOldFish } from './lifespan'
 import { SAVE_VERSION, type SaveData, type SaveStore } from '../storage/types'
 
 /** A new aquarium. The three starter fish are framework placeholders so the tank is not empty. */
@@ -14,6 +15,7 @@ export function createNewSave(now: number, playerName = '我的水族館'): Save
     inventory: { food_basic: 5, potion: 1 },
     decor: [],
     dirt: { freshwater: 0, coral: 0, deepsea: 0 },
+    memorial: [],
     fish: [1, 2, 3].map((n) => createFish(`f${n}`, n, 'adult')),
   }
 }
@@ -22,6 +24,6 @@ export function createNewSave(now: number, playerName = '我的水族館'): Save
 export async function loadOrCreate(store: SaveStore, now: number): Promise<SaveData> {
   const loaded = await store.load()
   if (!loaded) return createNewSave(now)
-  const fish = settleOffline(loaded.fish, loaded.savedAt, now, (f) => coinRateFor(f, loaded.dirt))
-  return { ...loaded, savedAt: now, fish, dirt: settleDirt(loaded.dirt, now - loaded.savedAt) }
+  const fish = graceAfterAbsence(loaded.fish, settleOffline(loaded.fish, loaded.savedAt, now, (f) => coinRateFor(f, loaded.dirt)))
+  return retireOldFish({ ...loaded, savedAt: now, fish, dirt: settleDirt(loaded.dirt, now - loaded.savedAt) }, now)
 }

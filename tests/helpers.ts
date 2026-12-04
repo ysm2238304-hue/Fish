@@ -13,6 +13,7 @@ export function sampleSave(): SaveData {
     decor: [],
     dirt: { freshwater: 0, coral: 0, deepsea: 0 },
     fish: [createFish('f1', 1, 'adult'), createFish('f2', 2)],
+    memorial: [],
   }
 }
 

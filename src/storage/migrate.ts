@@ -1,6 +1,6 @@
 import { ZONES, type Zone } from '../data/types'
 import { STAGES, type FishState } from '../sim/fish'
-import { SAVE_VERSION, SaveError, type PlacedDecor, type SaveData } from './types'
+import { SAVE_VERSION, SaveError, type MemorialPearl, type PlacedDecor, type SaveData } from './types'
 
 const corrupt = (why: string) => new SaveError(`Corrupt save: ${why}`, 'corrupt')
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
@@ -36,6 +36,17 @@ function parseDecor(raw: unknown): PlacedDecor[] {
     if (!isObj(d) || typeof d.uid !== 'string' || !d.uid || typeof d.itemId !== 'string') throw corrupt(`decor[${i}]`)
     if (!(ZONES as readonly unknown[]).includes(d.zone) || !isNum(d.x) || !isNum(d.y)) throw corrupt(`decor[${i}]`)
     return { uid: d.uid, itemId: d.itemId, zone: d.zone as Zone, x: d.x, y: d.y }
+  })
+}
+
+function parseMemorial(raw: unknown): MemorialPearl[] {
+  if (raw === undefined) return []
+  if (!Array.isArray(raw)) throw corrupt('memorial')
+  return raw.map((m, i) => {
+    if (!isObj(m) || typeof m.fishId !== 'string' || !Number.isInteger(m.speciesId) || !isNum(m.diedAt) || !isNum(m.livedMs)) {
+      throw corrupt(`memorial[${i}]`)
+    }
+    return { fishId: m.fishId, speciesId: m.speciesId as number, diedAt: m.diedAt, livedMs: m.livedMs }
   })
 }
 
@@ -80,5 +91,6 @@ export function parseSave(raw: unknown): SaveData {
     inventory: parseInventory(raw.inventory),
     decor: parseDecor(raw.decor),
     dirt: parseDirt(raw.dirt),
+    memorial: parseMemorial(raw.memorial),
   }
 }
