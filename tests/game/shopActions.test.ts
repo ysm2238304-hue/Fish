@@ -21,6 +21,10 @@ describe('describeEconomyError', () => {
       cooling: '這個委託要過一陣子才會再來',
       'market-open': '市集已經開張了',
       'need-stars': '口碑星等還不夠，要 ★3 才能開市集',
+      'furniture-limit': '家具已滿 60 件',
+      blocked: '這裡擺不下，會擋住路',
+      'bad-mount': '這個掛點不能掛這件',
+      'cap-in-use': '這個缸還有魚在展出，先收回魚',
     }
     for (const [code, text] of Object.entries(expected)) {
       expect(describeEconomyError(new EconomyError(code as EconomyErrorCode))).toBe(text)
