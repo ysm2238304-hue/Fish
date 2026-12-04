@@ -23,7 +23,7 @@ describe('loadOrCreate', () => {
   it('creates a new save when the store is empty', async () => {
     const s = await loadOrCreate(fakeStore(null), NOW)
     expect(s.openedAt).toBe(NOW)
-    expect(s.fish).toHaveLength(3)
+    expect(s.fish).toHaveLength(6)
   })
 
   it('settles fish for the time the player was away', async () => {

@@ -25,7 +25,8 @@ import {
 } from './hall'
 import { disposeWorld, instantiate, loadWorld, waterVolumes } from './hallLoader'
 import { moveToward, type Point2, type Rect } from './layout'
-import { FishSwarm, buildTankWater } from './tankWater'
+import { Bubbles, FishSwarm, buildTankWater } from './tankWater'
+import { readyCoinsByZone } from '../../game/hints'
 import { VISITOR_FILES, VISIT_SPOTS, createVisitor, stepVisitor, type Visitor, type VisitorControl } from './visitors'
 import { facingAfter, findPath, walkBob } from './walk'
 
@@ -65,6 +66,8 @@ interface Runtime {
   billboards: Billboard[]
   hitBoxes: THREE_NS.Mesh[]
   swarms: { zone: Zone; swarm: FishSwarm }[]
+  bubbles: Bubbles[]
+  labels: Map<string, { set(text: string): void; text: string }>
   visitors: { state: Visitor; bb: Billboard; sprite: CharacterSprite }[]
   visitorControl: VisitorControl
   textures: Map<string, THREE_NS.Texture>
@@ -136,6 +139,7 @@ export class Shop3DScene implements Scene {
       c.removeEventListener('pointercancel', this.onCancel)
       c.removeEventListener('wheel', this.onWheel)
       rt.swarms.forEach((s) => s.swarm.dispose())
+      rt.bubbles.forEach((b) => b.dispose())
       rt.billboards.forEach((b) => b.dispose())
       rt.scene.traverse((o) => {
         const m = o as THREE_NS.Mesh
@@ -214,6 +218,8 @@ export class Shop3DScene implements Scene {
       billboards: [],
       hitBoxes: [],
       swarms: [],
+      bubbles: [],
+      labels: new Map(),
       visitors: [],
       visitorControl: {
         choose: (from) => {
@@ -247,7 +253,9 @@ export class Shop3DScene implements Scene {
       if (!p.zone) continue
       const volumes = waterVolumes(T, obj).map((v) => v.box)
       const kind = p.zone === 'deepsea' ? 'cylinder' : 'box'
-      scene.add(buildTankWater(T, volumes, p.zone, kind))
+      const water = buildTankWater(T, volumes, p.zone, kind)
+      scene.add(water)
+      rt.bubbles.push(new Bubbles(T, water, volumes))
       const layer = new T.Group()
       scene.add(layer)
       const capacity = kind === 'cylinder' ? volumes.length : BIG_TANK_FISH
@@ -264,7 +272,7 @@ export class Shop3DScene implements Scene {
       hit.userData.hotspotId = h.id
       scene.add(hit)
       rt.hitBoxes.push(hit)
-      scene.add(this.buildLabel(rt, h.label, h.labelAt))
+      scene.add(this.buildLabel(rt, h.id, h.label, h.labelAt))
     }
 
     // people
@@ -289,6 +297,7 @@ export class Shop3DScene implements Scene {
     this.rt = rt
     this.syncKeeperAvatar()
     this.syncFish()
+    this.syncLabels()
 
     canvas.addEventListener('pointerdown', this.onDown)
     canvas.addEventListener('pointermove', this.onMove)
@@ -301,29 +310,52 @@ export class Shop3DScene implements Scene {
     this.kick()
   }
 
-  private buildLabel(rt: Runtime, text: string, at: { x: number; y: number; z: number }): THREE_NS.Sprite {
+  private buildLabel(rt: Runtime, id: string, text: string, at: { x: number; y: number; z: number }): THREE_NS.Sprite {
     const { T } = rt
     const c = document.createElement('canvas')
-    c.width = 256
+    c.width = 320
     c.height = 72
     const ctx = c.getContext('2d')!
-    ctx.fillStyle = 'rgba(255,255,255,0.9)'
-    ctx.beginPath()
-    ctx.roundRect(4, 4, 248, 64, 32)
-    ctx.fill()
-    ctx.fillStyle = '#2f4a57'
-    ctx.font = 'bold 34px sans-serif'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText(text, 128, 38)
     const tex = new T.CanvasTexture(c)
     tex.colorSpace = T.SRGBColorSpace
-    rt.textures.set(`label:${text}`, tex)
+    rt.textures.set(`label:${id}`, tex)
+    const handle = {
+      text: '',
+      set(next: string) {
+        if (next === handle.text) return
+        handle.text = next
+        ctx.clearRect(0, 0, 320, 72)
+        ctx.fillStyle = 'rgba(255,255,255,0.92)'
+        ctx.beginPath()
+        ctx.roundRect(4, 4, 312, 64, 32)
+        ctx.fill()
+        ctx.fillStyle = '#2f4a57'
+        ctx.font = 'bold 34px sans-serif'
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillText(next, 160, 38)
+        tex.needsUpdate = true
+      },
+    }
+    handle.set(text)
+    rt.labels.set(id, handle)
     const s = new T.Sprite(new T.SpriteMaterial({ map: tex, depthTest: false, transparent: true }))
-    s.scale.set(1.5, 1.5 * (72 / 256), 1)
+    s.scale.set(1.8, 1.8 * (72 / 320), 1)
     s.position.set(at.x, at.y, at.z)
     s.renderOrder = 10
     return s
+  }
+
+  /** Show how many coins are waiting in each tank on its name tag. */
+  private syncLabels(): void {
+    const rt = this.rt
+    if (!rt) return
+    const ready = readyCoinsByZone(this.game.save)
+    for (const h of HOTSPOTS) {
+      if (h.action.kind !== 'tank') continue
+      const n = ready[h.action.zone]
+      rt.labels.get(h.id)?.set(n > 0 ? `${h.label}  🪙${n}` : h.label)
+    }
   }
 
   /** Load a picture from public/assets as a texture; `onReady` runs once it is usable. A failed load just leaves it out. */
@@ -530,10 +562,12 @@ export class Shop3DScene implements Scene {
       v.sprite.update(v.state.moving, v.state.walked)
     }
     for (const s of rt.swarms) s.swarm.update(this.clock)
+    for (const b of rt.bubbles) b.update(this.clock)
     if (now - this.lastSync > 700) {
       this.lastSync = now
       this.syncKeeperAvatar()
       this.syncFish()
+      this.syncLabels()
     }
     this.updateCamera()
     rt.renderer.render(rt.scene, rt.camera)

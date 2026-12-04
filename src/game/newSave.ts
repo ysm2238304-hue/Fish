@@ -5,6 +5,9 @@ import { settleOffline } from '../sim/offline'
 import { graceAfterAbsence, retireOldFish } from './lifespan'
 import { SAVE_VERSION, type SaveData, type SaveStore } from '../storage/types'
 
+/** Two fish for each tank, so every room has something swimming from the first minute. */
+const STARTER_SPECIES = [1, 2, 36, 41, 71, 72]
+
 /** A new aquarium. The three starter fish are framework placeholders so the tank is not empty. */
 export function createNewSave(now: number, playerName = '我的水族館'): SaveData {
   return {
@@ -16,7 +19,7 @@ export function createNewSave(now: number, playerName = '我的水族館'): Save
     decor: [],
     dirt: { freshwater: 0, coral: 0, deepsea: 0 },
     memorial: [],
-    fish: [1, 2, 3].map((n) => createFish(`f${n}`, n, 'adult')),
+    fish: STARTER_SPECIES.map((speciesId, i) => createFish(`f${i + 1}`, speciesId, 'adult')),
   }
 }
 

@@ -3,7 +3,7 @@ import { createNewSave } from '../../src/game/newSave'
 import { NOW } from '../helpers'
 
 describe('createNewSave', () => {
-  it('starts a fresh aquarium with 100 coins and three adult starter fish', () => {
+  it('starts a fresh aquarium with 100 coins and two adult starter fish in every tank', () => {
     const s = createNewSave(NOW)
     expect(s).toMatchObject({
       version: 1,
@@ -14,7 +14,10 @@ describe('createNewSave', () => {
     expect(s.fish.map((f) => [f.id, f.speciesId, f.stage])).toEqual([
       ['f1', 1, 'adult'],
       ['f2', 2, 'adult'],
-      ['f3', 3, 'adult'],
+      ['f3', 36, 'adult'],
+      ['f4', 41, 'adult'],
+      ['f5', 71, 'adult'],
+      ['f6', 72, 'adult'],
     ])
   })
 

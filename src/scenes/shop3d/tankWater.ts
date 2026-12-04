@@ -15,7 +15,7 @@ export function buildTankWater(T: THREE, volumes: readonly Box[], zone: Zone, ki
     const size = box.getSize(new T.Vector3())
     const center = box.getCenter(new T.Vector3())
     const geo = kind === 'cylinder' ? new T.CylinderGeometry(size.x / 2, size.x / 2, size.y, 28) : new T.BoxGeometry(size.x, size.y, size.z)
-    const mat = new T.MeshBasicMaterial({ color: ZONE_WATER[zone], transparent: true, opacity: 0.3, depthWrite: false })
+    const mat = new T.MeshBasicMaterial({ color: ZONE_WATER[zone], transparent: true, opacity: 0.38, depthWrite: false })
     const mesh = new T.Mesh(geo, mat)
     mesh.position.copy(center)
     mesh.renderOrder = 5
@@ -58,7 +58,7 @@ export class FishSwarm {
     shown.forEach((file, i) => {
       const box = this.volumes[i % this.volumes.length]
       const size = box.getSize(new this.T.Vector3())
-      const h = Math.min(0.45, size.y * 0.4)
+      const h = Math.min(0.6, size.y * 0.4)
       const bb = createBillboard(this.T, {})
       this.layer.add(bb.root)
       const s: Swimmer = { bb, box, phase: i * 2.3, speed: 0.35 + (i % 3) * 0.1, h }
@@ -94,4 +94,83 @@ export class FishSwarm {
     this.clear()
     this.signature = ''
   }
+}
+
+interface Bubble {
+  x: number
+  z: number
+  speed: number
+  phase: number
+}
+
+/** Small bubbles rising through the water of a tank room. */
+export class Bubbles {
+  private readonly tex: THREE_NS.Texture
+  private readonly layers: { points: THREE_NS.Points; box: Box; bubbles: Bubble[] }[] = []
+
+  constructor(
+    private readonly T: THREE,
+    parent: THREE_NS.Group,
+    volumes: readonly Box[],
+    perVolume = 14,
+  ) {
+    const c = document.createElement('canvas')
+    c.width = c.height = 32
+    const ctx = c.getContext('2d')!
+    const g = ctx.createRadialGradient(16, 16, 2, 16, 16, 15)
+    g.addColorStop(0, 'rgba(255,255,255,0.25)')
+    g.addColorStop(0.75, 'rgba(255,255,255,0.35)')
+    g.addColorStop(0.9, 'rgba(255,255,255,0.95)')
+    g.addColorStop(1, 'rgba(255,255,255,0)')
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, 32, 32)
+    this.tex = new T.CanvasTexture(c)
+    for (const box of volumes) {
+      const size = box.getSize(new T.Vector3())
+      const bubbles: Bubble[] = Array.from({ length: perVolume }, (_, i) => ({
+        x: (pseudo(i * 3 + 1) - 0.5) * size.x * 0.8,
+        z: (pseudo(i * 3 + 2) - 0.5) * size.z * 0.6,
+        speed: 0.12 + pseudo(i * 3 + 3) * 0.16,
+        phase: pseudo(i * 7 + 5),
+      }))
+      const geo = new T.BufferGeometry()
+      geo.setAttribute('position', new T.BufferAttribute(new Float32Array(perVolume * 3), 3))
+      const mat = new T.PointsMaterial({ map: this.tex, size: 0.1, transparent: true, depthWrite: false, sizeAttenuation: true })
+      const points = new T.Points(geo, mat)
+      points.frustumCulled = false
+      points.renderOrder = 6
+      points.raycast = () => {}
+      parent.add(points)
+      this.layers.push({ points, box, bubbles })
+    }
+  }
+
+  update(t: number): void {
+    for (const l of this.layers) {
+      const c = l.box.getCenter(new this.T.Vector3())
+      const size = l.box.getSize(new this.T.Vector3())
+      const attr = l.points.geometry.getAttribute('position') as THREE_NS.BufferAttribute
+      l.bubbles.forEach((b, i) => {
+        const u = (t * b.speed + b.phase) % 1
+        attr.setXYZ(i, c.x + b.x + Math.sin(t * 1.3 + b.phase * 9) * 0.03, l.box.min.y + u * size.y, c.z + b.z)
+      })
+      attr.needsUpdate = true
+    }
+  }
+
+  dispose(): void {
+    for (const l of this.layers) {
+      l.points.removeFromParent()
+      l.points.geometry.dispose()
+      ;(l.points.material as THREE_NS.Material).dispose()
+    }
+    this.layers.length = 0
+    this.tex.dispose()
+  }
+}
+
+/** A repeatable pseudo-random number in 0..1 for an index. */
+function pseudo(n: number): number {
+  const x = Math.sin(n * 12.9898) * 43758.5453
+  return x - Math.floor(x)
 }
