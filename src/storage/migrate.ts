@@ -64,6 +64,7 @@ export function parseSave(raw: unknown): SaveData {
   if (!isObj(player) || typeof player.name !== 'string' || !isNum(player.coins) || !isNum(player.hearts)) {
     throw corrupt('player')
   }
+  if (player.avatar !== undefined && player.avatar !== null && typeof player.avatar !== 'string') throw corrupt('player.avatar')
   if (!Array.isArray(raw.fish)) throw corrupt('fish list')
   const ids = new Set<string>()
   const fish = raw.fish.map((f, i) => {
@@ -74,6 +75,7 @@ export function parseSave(raw: unknown): SaveData {
   })
   return {
     ...(raw as unknown as SaveData),
+    player: { name: player.name, coins: player.coins, hearts: player.hearts, avatar: (player.avatar as string | null | undefined) ?? null },
     fish,
     inventory: parseInventory(raw.inventory),
     decor: parseDecor(raw.decor),

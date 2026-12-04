@@ -130,7 +130,7 @@ describe('Game', () => {
 
   it('replace swaps in another save and restarts the clock from now', () => {
     const game = new Game(eggSave(), NOW)
-    const other: SaveData = { ...sampleSave(), player: { name: '別館', coins: 7, hearts: 1 }, fish: [createFish('z', 5)] }
+    const other: SaveData = { ...sampleSave(), player: { name: '別館', coins: 7, hearts: 1, avatar: null }, fish: [createFish('z', 5)] }
     game.replace(other, NOW + HOUR)
     expect(game.save.player.name).toBe('別館')
     game.tick(NOW + HOUR + 5 * MIN)

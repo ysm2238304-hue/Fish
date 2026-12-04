@@ -8,7 +8,7 @@ export function sampleSave(): SaveData {
     version: 1,
     savedAt: NOW,
     openedAt: NOW - 1_000_000,
-    player: { name: '小魚館', coins: 120, hearts: 3 },
+    player: { name: '小魚館', coins: 120, hearts: 3, avatar: 'keeper_01' },
     inventory: { food_basic: 2 },
     decor: [],
     dirt: { freshwater: 0, coral: 0, deepsea: 0 },

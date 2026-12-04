@@ -10,7 +10,7 @@ export function createNewSave(now: number, playerName = '我的水族館'): Save
     version: SAVE_VERSION,
     savedAt: now,
     openedAt: now,
-    player: { name: playerName, coins: 100, hearts: 0 },
+    player: { name: playerName, coins: 100, hearts: 0, avatar: null },
     inventory: { food_basic: 5, potion: 1 },
     decor: [],
     dirt: { freshwater: 0, coral: 0, deepsea: 0 },

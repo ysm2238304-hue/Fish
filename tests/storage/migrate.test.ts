@@ -85,4 +85,19 @@ describe('parseSave', () => {
       expect(codeOf(() => parseSave(raw))).toBe('corrupt')
     })
   })
+
+  describe('the avatar', () => {
+    it('is null for a save from before characters existed', () => {
+      const raw = JSON.parse(JSON.stringify(sampleSave()))
+      delete raw.player.avatar
+      expect(parseSave(raw).player.avatar).toBeNull()
+    })
+
+    it('keeps a valid avatar and rejects one that is not a string or null', () => {
+      expect(parseSave(JSON.parse(JSON.stringify(sampleSave()))).player.avatar).toBe('keeper_01')
+      const bad = JSON.parse(JSON.stringify(sampleSave()))
+      bad.player.avatar = 5
+      expect(codeOf(() => parseSave(bad))).toBe('corrupt')
+    })
+  })
 })
