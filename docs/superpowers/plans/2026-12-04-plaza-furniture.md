@@ -4,7 +4,7 @@
 
 **Goal:** 把展館南側重構成一座漂亮的水族海生館大廣場；玩家能用金幣在「家具商店」買家具並自己擺放；再用可購買的展示缸模組提高各區的展出上限。
 
-**Architecture:** 三個階段、各自可獨立上線。P1 只改場景資料（`hall.ts` 的擺設、地面、邊界、訪客停留點），不動存檔。P2 新增家具目錄（`src/data/furniture.ts`）、存檔欄位 `furniture`、純函式的擺放規則（含「不得堵死」的連通檢查）、3D 場景的動態擺設與佈置模式。P3 把「展出上限」從常數改成「基本上限＋已擺放的展示缸容量」，並讓 3D 魚群依缸分配。
+**Architecture:** 三個階段、各自可獨立上線。P1 主要改場景資料（`hall.ts` 的擺設、地面、邊界、訪客停留點），只多一個存檔欄位 `market`（市集是否解鎖）。P2 新增家具目錄（`src/data/furniture.ts`）、存檔欄位 `furniture`、純函式的擺放規則（含「不得堵死」的連通檢查）、3D 場景的動態擺設與佈置模式。P3 把「展出上限」從常數改成「基本上限＋已擺放的展示缸容量」，並讓 3D 魚群依缸分配。
 
 **Tech Stack:** Vue 3 + Vite + TypeScript、three.js（懶載入）、Vitest（純邏輯）、Playwright（截圖驗證）。
 
@@ -54,7 +54,7 @@
 
 ---
 
-# P1：水族海生館大廣場（只動場景，不動存檔）
+# P1：水族海生館大廣場與海洋市集（場景為主，存檔只加 `market`）
 
 **已交付可用的美術（V12，G1 包，已在 `public/assets/models/`）**
 
@@ -70,25 +70,28 @@
 **新地形（世界座標，格子 6 m；相機從東南看向西北）**
 
 ```
-        x: -9      -3       3        9       15
-z=-9  ┌────────┬────────┬────────┬────────────────┐
-      │ 珊瑚廳 │ 淡水廳 │ 水母廳 │  進貨商店       │  ← 北排：不動
-z=-3  ├────────┼────────┼────────┼────────────────┤
-      │ 大廳（舊，鯨魚噴水池換成小噴泉）   │ 商店前空地 │
-z=3   ├──────矮牆───[ 大門 + 階梯 ]───矮牆──┼──────┤  ← 展館正面：大門取代 x=0 的矮牆
- 隧道 │ 隧道前 │ 波浪磚 │ 羅盤磚 │ 波浪磚 │ 海 │
- z -3~9│        │（鯨魚噴水池在羅盤磚中心 (0,12)）│ 岸 │
-      ├────────┤        │        │        │ 步 │
- 高牆 │        │                              │ 道 │
- z 9~21│        │ 波浪磚 │ 大理石 │ 波浪磚 │ 海 │
-      └────────┴────────┴──[街口]─┴────────┴────┘  ← 南緣：矮欄杆，x -3~3 留 6 m 街口
+        x: -9      -3       3        9      15       21
+z=-9  ┌────────┬────────┬────────┬────────┬────────┐
+      │ 珊瑚廳 │ 淡水廳 │ 水母廳 │ 進貨商店│ 倉庫後院│ ← 北排不動；後院用圍欄封住
+z=-3  ├────────┼────────┼────────┼────────┼────────┤
+      │ 大廳（舊，鯨魚噴水池換小噴泉）│ 店前空地│ 市集街 │ 海
+z=3   ├──────矮牆──[大門+階梯]──矮牆──┼────────┼────────┤  ← 展館正面：大門取代 x=0 的矮牆
+ 隧道 │ 隧道前 │ 波浪磚 │ 羅盤磚 │ 波浪磚 │ 草地   │ 海岸   │ 海
+ z -3~9│        │（鯨魚噴水池在羅盤磚中心 (0,12)）│ 咖啡花園│ 步道   │
+      ├────────┤        │        │        │        │
+ 高牆 │        │                            │        │ 海
+ z 9~21│        │ 波浪磚 │ 大理石 │ 波浪磚 │ 草地   │ 海岸   │ 海
+      └────────┴────────┴─[街口]──┴────────┴────────┘  ← 南緣：矮欄杆，x -3~3 留 6 m 街口
 ```
 
-- 新邊界：`HALL_BOUNDS = { minX: -8.7, maxX: 14.6, minZ: -8.7, maxZ: 20.4 }`。
+- **市集擴建（x 15~21）：** 一開始用施工圍欄擋住，口碑 ★3 並付 800 金幣後解鎖（`unlockMarket`）。未解鎖時只是一塊障礙矩形，解鎖後移除，不改地圖邊界。
+- 東欄 x=18、z=0/6/12/18：`plaza_tile_waterfront_6m` 轉 `rotY=π/2`（海面朝東，x 19~21 不可走）。市集街 = x 15~19 的步道帶，擺小吃推車、商品桌、貨架、遮陽。
+
+- 新邊界：`HALL_BOUNDS = { minX: -8.7, maxX: 20.6, minZ: -8.7, maxZ: 20.4 }`。
 - 地面：
   - 廣場 x=-6/0/6、z=6/12/18：(0,12) 用 `plaza_tile_compass_6m`；(±6, 12)、(±6, 18)、(±6, 6) 用 `plaza_tile_wave_6m`（左右鏡射或轉 π 增加變化）；(0,6)、(0,18) 用 `kit_floor_lobby.glb`。
-  - 東側 x=12、z=6/12/18：`plaza_tile_waterfront_6m` 轉 `rotY=π/2`（海面朝東）。海面 x≥13.0 要加障礙（不可走）。
-  - 東側 x=12、z=0 的商店前空地維持現狀（草地小徑），海岸步道從 z=3 往南接續。
+  - x=12、z=6/12/18：`kit_floor_grass_6m.glb`（咖啡花園）。x=12、z=0 的商店前空地維持現狀（草地小徑）。
+  - x=18、z=0/6/12/18：`plaza_tile_waterfront_6m` 轉 `rotY=π/2`（海面朝東）。海面 x≥19.0 要加障礙（不可走）。
 - 展館正面（z=3 線）：`gate_aquarium_main` 放 (0, 3)，朝南（rotY 0），障礙只有兩個門柱（各 1.45×0.94）；`gate_ticket_booth` 放 (-4.4, 4.2)；`plaza_steps_wide_6m` 放大門前 (0, 4.5)（朝北升高，與大門銜接）；x=±6 的矮牆 `low_wall_-6`、`low_wall_6` 保留當大門兩翼，x=0 那段與 `low_corner_se` 移除。
 - 階梯高度：階梯是會升高的，所以加一個純函式 `groundHeight(x, z)`（階梯範圍內依 z 內插 0.15~0.45，其餘 0），館長與訪客的 y 都加上它，不然腳會陷進階梯。大門內側就是大廳（高度 0），階梯頂與門檻之間的落差由 `groundHeight` 在門檻處平順下降。
 - 西側（高牆，相機看不到背面）：`hall_ocean_tunnel.glb` 轉 `rotY=π/2`、z 中心 3（覆蓋 z -3~9）；z 9~21 用兩段 `kit_wall_straight.glb` 轉 `π/2`（含 4 個牆面掛點）。牆背面貼在 x=-9。舊的 `hall_entrance.glb` 不用了（檔案保留）。
@@ -96,11 +99,12 @@ z=3   ├──────矮牆───[ 大門 + 階梯 ]───矮牆─�
 - 舊的 `wall_w2`（舷窗牆）、`corner_sw`、`low_wall_0`、`low_corner_se`、商店前空地的 `annex` 方塊（6×0.2×2）移除；沙發角落搬到隧道前。
 - 區域擺設（現有模型，不需新美術）：
   - 噴泉廣場：鯨魚噴水池搬到羅盤磚中心 (0, 12)；四張長椅沿十字軸；四根路燈在外圈；四個花槽。大廳中央改放小噴泉＋圓地毯。
-  - 海岸步道（東）：咖啡桌椅 2 組、野餐桌、拍照立牌（原有的搬過來）、救生圈與船錨當景、長椅面向海。
+  - 咖啡花園（x=12）：咖啡桌椅 2 組、野餐桌、拍照立牌（原有的搬過來）、花圃、樹。
+  - 海岸市集（x=18，解鎖後）：小吃推車、商品桌、貨架、遮陽、長椅面向海、救生圈與船錨當景。
   - 大門前：路標、導覽牌、2 塊海報板、花槽。
   - 隧道前：2 個展示台、導覽牌、2 張長椅、沙發角落。
   - 西牆（z 9~21）：橫幅、救生圈（掛點之後讓玩家自己掛）。
-- 訪客：從南緣街口 `ENTRANCE ≈ (0, 20.2)` 走進來、走出去；停留點增加到約 24 個；`TIP_SPOT_INDEXES` 加上隧道前與噴泉；售票亭前加一個停留點。
+- 訪客：市集解鎖後才去市集的停留點；從南緣街口 `ENTRANCE ≈ (0, 20.2)` 走進來、走出去；停留點增加到約 24 個；`TIP_SPOT_INDEXES` 加上隧道前與噴泉；售票亭前加一個停留點。
 - 相機：`INITIAL_TARGET` 與 `CAM_LIMITS.maxDist` 要能一眼看完整座廣場（預計 maxDist 40）。
 - 陰影：太陽光的陰影範圍改成跟著相機目標移動（±14 m），貼圖 4096。
 
@@ -114,18 +118,18 @@ z=3   ├──────矮牆───[ 大門 + 階梯 ]───矮牆─�
 **Interfaces:**
 - Produces（`plaza.ts`）：
   - `export type Ground = 'lobby' | 'compass' | 'wave' | 'waterfront' | 'grass' | 'wood'`
-  - `export const PLAZA_CELLS: readonly { x: number; z: number; ground: Ground; rotY: number }[]`（廣場新增的 12 個 6 m 格，中心座標；配置見上圖）
-  - `export const PLAZA_AREA: Rect`（x -9~15、z 3~21）、`export const SEA: Rect`（東側海面 x 13.0~15、z 3~21，不可走）
+  - `export const PLAZA_CELLS: readonly { x: number; z: number; ground: Ground; rotY: number }[]`（廣場 12 格＋市集 4 格，中心座標；配置見上圖）
+  - `export const PLAZA_AREA: Rect`（x -9~15、z 3~21）、`export const MARKET_AREA: Rect`（x 15~21、z -9~21）、`export const SEA: Rect`（x 19.0~21、z -3~21，不可走）
   - `export const BUILD_AREA: Rect`、`export const NO_BUILD: readonly Rect[]`（隧道前走道、入口前走道、噴泉周圍）
   - `export const MOUNTS: readonly { id: string; x: number; y: number; z: number; rotY: number }[]`（西牆 z 9~21 的 6 個掛點，x=-8.85）
   - `export function groundHeight(x: number, z: number): number`（階梯上的高度，其餘 0）
 
 - [ ] **Step 1: 寫測試** `tests/scenes/plaza.test.ts`：
-  - `plaza cells are unique, on the 6 m grid, and cover PLAZA_AREA exactly (12 cells)`
-  - `BUILD_AREA lies inside HALL_BOUNDS and no NO_BUILD rect leaves BUILD_AREA`
+  - `plaza cells are unique, on the 6 m grid, and cover PLAZA_AREA plus the x=18 column (16 cells)`
+  - `BUILD_AREA lies inside HALL_BOUNDS and no NO_BUILD rect leaves BUILD_AREA; MARKET_AREA is inside HALL_BOUNDS and SEA is inside MARKET_AREA`
   - `mount points are on the west wall and 1.2–2.0 m up`、`groundHeight is 0 outside the steps, 0.15 at the south edge of the steps, 0.45 at the north edge, and never negative`
 - [ ] **Step 2:** 跑測試確認失敗（`plaza.ts` 不存在）。
-- [ ] **Step 3: 實作** `plaza.ts` 常數；`hall.ts` 的 `HALL_BOUNDS` 改為 `{ minX: -8.7, maxX: 14.6, minZ: -8.7, maxZ: 20.4 }`；`CAM_LIMITS.maxDist = 40`；`INITIAL_TARGET` 維持（開場先看大廳），另加 `PLAZA_TARGET`（噴泉廣場中心）供之後的「逛廣場」鏡頭用。
+- [ ] **Step 3: 實作** `plaza.ts` 常數；`hall.ts` 的 `HALL_BOUNDS` 改為 `{ minX: -8.7, maxX: 20.6, minZ: -8.7, maxZ: 20.4 }`；`CAM_LIMITS.maxDist = 40`；`INITIAL_TARGET` 維持（開場先看大廳），另加 `PLAZA_TARGET`（噴泉廣場中心）供之後的「逛廣場」鏡頭用。
 - [ ] **Step 4:** 跑 `npx vitest run tests/scenes`；既有 `hall.test.ts` 的「障礙在邊界內」會因邊界變大仍通過。
 - [ ] **Step 5: Commit** `feat(plaza): plaza constants and larger hall bounds`
 
@@ -171,13 +175,40 @@ z=3   ├──────矮牆───[ 大門 + 階梯 ]───矮牆─�
 - Test: `tests/scenes/hall.test.ts`、`tests/scenes/visitors.test.ts`
 
 **Interfaces:**
-- Produces: `VISIT_SPOTS`（約 24 個，`SHOP_SPOT_INDEX` 仍指向最後一個）、`ENTRANCE: Point2`（改為南緣街口 (0, 20.2)）、`TIP_SPOT_INDEXES`（加入隧道前與噴泉）。
+- Produces: `VISIT_SPOTS`（約 24 個，不含市集；市集的停留點在 Task 4b，`SHOP_SPOT_INDEX` 仍指向最後一個）、`ENTRANCE: Point2`（改為南緣街口 (0, 20.2)）、`TIP_SPOT_INDEXES`（加入隧道前與噴泉）。
 
 - [ ] **Step 1: 寫測試**（沿用既有「停留點在空地」測試並擴充）：`every visit spot is free and reachable from START`、`there are between 20 and 30 spots and they spread over at least four plaza areas`（以 z 與 x 分區計數）、`the entrance is free and visitors can path from it to every spot`、`the counter is still the last spot`。
 - [ ] **Step 2:** 跑測試確認失敗。
 - [ ] **Step 3: 實作** 依上方區域清單擺設：每件都附 `footprint`（尺寸用已量測值：長椅 1.4×0.48、花槽 2.0×0.55、野餐桌 1.8×1.4、小噴泉 1.2×1.2、展示台 0.8×0.8、小木橋 2.4×1.0（可走過，不給 footprint）、踏石（可走過）、海報板 1.2×0.12、船錨 0.94×0.5、雨水桶 0.67×0.67、欄杆 2.02×0.09）。更新 `ENTRANCE` 與停留點。
 - [ ] **Step 4:** 跑全部測試與 build；Playwright 截圖五個區域；記下三角面總數（`renderer.info.render.triangles`），超過 12 萬就回頭減量。
 - [ ] **Step 5: Commit** `feat(plaza): fill the plaza, new visitor spots and entrance`
+
+### Task 4b: 海洋市集（施工圍欄與解鎖）
+
+**Files:**
+- Modify: `src/scenes/shop3d/hall.ts`（`Placement.market?: 'open' | 'closed'`、`obstacleRects(marketOpen: boolean)`）、`src/scenes/shop3d/visitors.ts`（`visitSpots(marketOpen)`）、`src/scenes/shop3d/Shop3DScene.ts`、`src/data/economy.ts`、`src/game/economy.ts`、`src/game/shopActions.ts`、`src/storage/{types,migrate}.ts`、`src/game/{newSave,game}.ts`、`tests/helpers.ts`、`src/ui/ShopSheet.vue`（先在「裝飾」分頁放一個「市集擴建」商品；P2 起移到家具分頁）
+- Test: `tests/game/market.test.ts`、`tests/scenes/hall.test.ts`、`tests/scenes/visitors.test.ts`、`tests/storage/migrate.test.ts`
+
+**Interfaces:**
+- Produces:
+  - `SaveData.market: boolean`（預設 `false`；`parseSave` 只接受 `true`）
+  - `export const MARKET_UNLOCK = { price: 800, stars: 3 }`（`src/data/economy.ts`）
+  - `unlockMarket(save: SaveData): SaveData`（錯誤碼新增 `'market-open'` 已解鎖、`'need-stars'` 星等不足、`'poor'` 金幣不足）
+  - `obstacleRects(marketOpen?: boolean): Rect[]`（預設 `false`；未解鎖時多一塊 `MARKET_AREA` 的障礙；每次回新陣列）
+  - `visitSpots(marketOpen?: boolean): readonly Point2[]`（解鎖後加入市集的停留點；`SHOP_SPOT_INDEX` 仍是商店櫃台，維持在基本清單最後一個）
+  - `Placement.market`：`'closed'` 的擺設（施工圍欄、木箱）只在未解鎖時顯示；`'open'` 的（攤位）只在解鎖後顯示。
+
+- [ ] **Step 1: 寫測試**：
+  - `unlockMarket spends 800 coins, sets market true and needs 3 stars`（`starsFor(save.reputation) >= 3`）
+  - `unlockMarket refuses with 'need-stars' below 3 stars, 'poor' below 800 coins, 'market-open' when already open, and leaves the save unchanged`
+  - `parseSave gives market false for an old save and ignores non-true values`
+  - `obstacleRects(false) blocks the whole market area and obstacleRects(true) does not`
+  - `no walkable spot of the base visit spots lies in the market area`、`visitSpots(true) adds at least 4 spots in the market, all free and reachable from START when open`
+  - `every 'closed' placement lies on the market line and every 'open' placement lies inside MARKET_AREA`
+- [ ] **Step 2:** 跑測試確認失敗。
+- [ ] **Step 3: 實作**：`unlockMarket` 與存檔欄位；`hall.ts` 加施工圍欄（`prop_fence_2m` 沿 x=14.9，z -3~21 共 12 段）、木箱與後院圍欄（`closed`）；攤位（小吃推車、商品桌、貨架、遮陽、長椅、救生圈、船錨，`open`，附 `footprint`）；`Shop3DScene` 依 `game.save.market` 切換可見性，並在解鎖時以新陣列取代 `rt.obstacles`、重建訪客停留點，顯示「市集開張了」的提示。
+- [ ] **Step 4:** 跑全部測試與型別檢查；Playwright 灌入 `market: false/true` 兩份存檔各截一張；把 `starsFor`、金幣調到剛好解鎖，走一次買的流程。
+- [ ] **Step 5: Commit** `feat(market): ocean market behind construction fences, unlocked with 3 stars and 800 coins`
 
 ### Task 5: 陰影跟隨、README、部署（P1 收尾）
 
