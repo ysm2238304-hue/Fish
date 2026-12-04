@@ -1,0 +1,228 @@
+{
+  "batch": "G1",
+  "description": "Grand Marine Museum Plaza Terrain & Main Entrance Gate Pack (6 pieces, 6x6m grid compatible)",
+  "assets": [
+    {
+      "file": "public/assets/models/gate_aquarium_main.glb",
+      "vertices": 4351,
+      "triangles": 2474,
+      "min": [
+        -3.02,
+        0.0,
+        -0.62
+      ],
+      "max": [
+        3.02,
+        4.196,
+        0.737
+      ],
+      "size": [
+        6.04,
+        4.196,
+        1.357
+      ],
+      "bytes": 146276,
+      "materials": [
+        "navy",
+        "wall_white",
+        "wood",
+        "mid_blue",
+        "teal_trim",
+        "light_aqua",
+        "butter_yellow",
+        "eye_black"
+      ],
+      "nodes": [
+        "gate_aquarium_main",
+        "gate_pillars",
+        "gate_lanterns",
+        "arch_canopy",
+        "whale_crest_sculpture"
+      ]
+    },
+    {
+      "file": "public/assets/models/gate_ticket_booth.glb",
+      "vertices": 2020,
+      "triangles": 780,
+      "min": [
+        -1.1,
+        0.0,
+        -0.816
+      ],
+      "max": [
+        1.1,
+        2.538,
+        0.85
+      ],
+      "size": [
+        2.2,
+        2.538,
+        1.666
+      ],
+      "bytes": 67716,
+      "materials": [
+        "navy",
+        "wall_white",
+        "light_aqua",
+        "teal_trim",
+        "wood_light",
+        "coral_pink",
+        "butter_yellow",
+        "wood",
+        "wood_dark"
+      ],
+      "nodes": [
+        "gate_ticket_booth",
+        "booth_body",
+        "ticket_counter",
+        "roof_awning"
+      ]
+    },
+    {
+      "file": "public/assets/models/plaza_tile_wave_6m.glb",
+      "vertices": 876,
+      "triangles": 292,
+      "min": [
+        -3.0,
+        -0.2,
+        -3.0
+      ],
+      "max": [
+        3.0,
+        0.0,
+        3.0
+      ],
+      "size": [
+        6.0,
+        0.2,
+        6.0
+      ],
+      "bytes": 29332,
+      "materials": [
+        "rock_warm",
+        "tile_beige",
+        "tile_beige_alt",
+        "light_aqua",
+        "mid_blue"
+      ],
+      "nodes": [
+        "plaza_tile_wave_6m",
+        "plaza_stone_base",
+        "plaza_pavers",
+        "ocean_wave_inlay"
+      ]
+    },
+    {
+      "file": "public/assets/models/plaza_tile_compass_6m.glb",
+      "vertices": 2120,
+      "triangles": 1040,
+      "min": [
+        -3.0,
+        -0.2,
+        -3.0
+      ],
+      "max": [
+        3.0,
+        0.007,
+        3.0
+      ],
+      "size": [
+        6.0,
+        0.207,
+        6.0
+      ],
+      "bytes": 70684,
+      "materials": [
+        "rock_warm",
+        "tile_beige",
+        "navy",
+        "wall_white",
+        "light_aqua",
+        "sand",
+        "mid_blue",
+        "coral_pink",
+        "teal_trim"
+      ],
+      "nodes": [
+        "plaza_tile_compass_6m",
+        "plaza_base",
+        "compass_mosaic"
+      ]
+    },
+    {
+      "file": "public/assets/models/plaza_tile_waterfront_6m.glb",
+      "vertices": 1682,
+      "triangles": 1100,
+      "min": [
+        -3.0,
+        -0.2,
+        -3.0
+      ],
+      "max": [
+        3.0,
+        0.588,
+        3.0
+      ],
+      "size": [
+        6.0,
+        0.788,
+        6.0
+      ],
+      "bytes": 61880,
+      "materials": [
+        "rock_warm",
+        "tile_beige",
+        "wall_white",
+        "navy",
+        "mid_blue",
+        "light_aqua",
+        "wood_light",
+        "sand"
+      ],
+      "nodes": [
+        "plaza_tile_waterfront_6m",
+        "seaside_promenade",
+        "stylized_sea_edge",
+        "nautical_bollards"
+      ]
+    },
+    {
+      "file": "public/assets/models/plaza_steps_wide_6m.glb",
+      "vertices": 1002,
+      "triangles": 804,
+      "min": [
+        -3.01,
+        0.0,
+        -0.91
+      ],
+      "max": [
+        3.01,
+        0.755,
+        0.91
+      ],
+      "size": [
+        6.02,
+        0.755,
+        1.82
+      ],
+      "bytes": 42424,
+      "materials": [
+        "wall_white",
+        "tile_beige",
+        "navy",
+        "wood",
+        "wood_dark",
+        "leaf_green",
+        "leaf_dark",
+        "coral_pink",
+        "butter_yellow",
+        "pale_pink"
+      ],
+      "nodes": [
+        "plaza_steps_wide_6m",
+        "welcome_steps",
+        "cheek_planters"
+      ]
+    }
+  ]
+}
