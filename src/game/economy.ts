@@ -2,10 +2,11 @@ import { fishPrice, sellPrice } from '../data/economy'
 import { getItem, isDecor, isFood, MAX_DECOR_PER_ZONE } from '../data/items'
 import { SPECIES } from '../data/species'
 import type { Zone } from '../data/types'
+import { SIM_CONFIG } from '../sim/config'
 import { createFish, feed } from '../sim/fish'
 import type { SaveData } from '../storage/types'
 
-export type EconomyErrorCode = 'poor' | 'not-for-sale' | 'no-stock' | 'not-found' | 'full' | 'full-stomach'
+export type EconomyErrorCode = 'poor' | 'not-for-sale' | 'no-stock' | 'not-found' | 'full' | 'full-stomach' | 'not-sick'
 
 export class EconomyError extends Error {
   constructor(readonly code: EconomyErrorCode) {
@@ -68,6 +69,20 @@ export function feedFish(save: SaveData, fishId: string, foodId: string): SaveDa
   if (target.satiety >= 95) throw new EconomyError('full-stomach')
   const fed = mapFish(save, fishId, (f) => ({ ...feed(f, food.satiety), intimacy: f.intimacy + 1 }))
   return withInventory(fed, foodId, -1)
+}
+
+/** Use a first-aid potion on a sick fish. */
+export function healFish(save: SaveData, fishId: string): SaveData {
+  const fish = save.fish.find((f) => f.id === fishId)
+  if (!fish) throw new EconomyError('not-found')
+  if ((save.inventory.potion ?? 0) < 1) throw new EconomyError('no-stock')
+  if (fish.sickUntil === null) throw new EconomyError('not-sick')
+  const cured = mapFish(save, fishId, (f) => ({
+    ...f,
+    sickUntil: null,
+    satiety: Math.max(f.satiety, SIM_CONFIG.healSatietyFloor),
+  }))
+  return withInventory(cured, 'potion', -1)
 }
 
 /** Move the whole coins a fish has earned into the purse; the fraction stays in its pool. */

@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { existsSync } from 'node:fs'
-import { DECOR, FOODS, getItem, isDecor, isFood, MAX_DECOR_PER_ZONE } from '../../src/data/items'
+import { DECOR, FOODS, MEDICINES, getItem, isDecor, isFood, isMedicine, MAX_DECOR_PER_ZONE } from '../../src/data/items'
 import { assetUrl } from '../../src/data/assets'
 
 describe('item catalog', () => {
   it('has unique ids', () => {
-    const ids = [...FOODS, ...DECOR].map((i) => i.id)
+    const ids = [...FOODS, ...MEDICINES, ...DECOR].map((i) => i.id)
     expect(new Set(ids).size).toBe(ids.length)
   })
 
@@ -18,7 +18,7 @@ describe('item catalog', () => {
 
   it('points every item at an image that exists', () => {
     for (const d of DECOR) expect(existsSync(`public/assets/${d.file}`), d.file).toBe(true)
-    for (const f of FOODS) expect(existsSync(`public/assets/${f.icon}`), f.icon).toBe(true)
+    for (const f of [...FOODS, ...MEDICINES]) expect(existsSync(`public/assets/${f.icon}`), f.icon).toBe(true)
   })
 
   it('prices foods and decor as designed', () => {
@@ -39,5 +39,13 @@ describe('item catalog', () => {
 
   it('builds asset urls under the app base path', () => {
     expect(assetUrl('icon_coin.webp')).toMatch(/assets\/icon_coin\.webp$/)
+  })
+
+  it('has a 20-coin first-aid potion that is neither food nor decor', () => {
+    const potion = getItem('potion')!
+    expect(potion).toMatchObject({ zh: '急救藥水', price: 20, icon: 'icon_tool_potion.webp' })
+    expect(isMedicine(potion)).toBe(true)
+    expect(isFood(potion)).toBe(false)
+    expect(isDecor(potion)).toBe(false)
   })
 })

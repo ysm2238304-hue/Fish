@@ -35,7 +35,7 @@ describe('loadOrCreate', () => {
     const s = await loadOrCreate(fakeStore(saved), NOW)
     expect(s.player.coins).toBe(120)
     expect(s.fish[0].satiety).toBe(0)
-    expect(s.fish[0].sickUntil).toBe(NOW + 24 * HOUR)
+    expect(s.fish[0].sickUntil).toBe(NOW + 12 * HOUR)
     expect(s.savedAt).toBe(NOW)
   })
 

@@ -54,16 +54,27 @@ export function tickFish(fish: FishState, elapsedMs: number, now: number, coinPe
   const cap = coinPerMs * SIM_CONFIG.coinPoolCapMs
   const grown = Math.min(cap, fish.coinPool + paidMs * coinPerMs)
   const coinPool = Math.round(Math.max(fish.coinPool, grown) * 1e6) / 1e6
-  const sickUntil = satiety === 0 && fish.sickUntil === null ? now + SIM_CONFIG.sickGraceMs : fish.sickUntil
+  // A starving fish is sick and its recovery timer restarts; a fed one recovers once the timer runs out.
+  let sickUntil = fish.sickUntil
+  if (satiety === 0) sickUntil = now + SIM_CONFIG.sickRecoverMs
+  else if (sickUntil !== null && now >= sickUntil) sickUntil = null
 
   return { ...fish, stage, stageElapsedMs: stageElapsed, ageMs: fish.ageMs + elapsed, satiety, sickUntil, coinPool }
 }
 
 export function feed(fish: FishState, amount = 40): FishState {
-  return { ...fish, satiety: Math.min(100, fish.satiety + amount), sickUntil: null }
+  return { ...fish, satiety: Math.min(100, fish.satiety + amount) }
 }
 
 export function stageProgress(fish: FishState): number {
   if (fish.stage === 'adult') return 1
   return fish.stageElapsedMs / SIM_CONFIG.stageMs[fish.stage]
+}
+
+export type FishStatus = 'ok' | 'warning' | 'sick'
+
+/** How the fish is doing: sick (no coins, slow), warning (getting hungry) or ok. */
+export function fishStatus(fish: FishState): FishStatus {
+  if (fish.sickUntil !== null) return 'sick'
+  return fish.satiety < SIM_CONFIG.warnSatiety ? 'warning' : 'ok'
 }

@@ -18,9 +18,9 @@ describe('createNewSave', () => {
     ])
   })
 
-  it('starts with five basic foods, no decor and clean tanks', () => {
+  it('starts with five basic foods, one potion, no decor and clean tanks', () => {
     const s = createNewSave(NOW)
-    expect(s.inventory).toEqual({ food_basic: 5 })
+    expect(s.inventory).toEqual({ food_basic: 5, potion: 1 })
     expect(s.decor).toEqual([])
     expect(s.dirt).toEqual({ freshwater: 0, coral: 0, deepsea: 0 })
   })

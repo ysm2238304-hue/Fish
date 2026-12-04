@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { createFish, tickFish, feed, stageProgress } from '../../src/sim/fish'
+import { createFish, tickFish, feed, stageProgress, fishStatus } from '../../src/sim/fish'
 
 const MIN = 60_000
 const HOUR = 3_600_000
@@ -51,7 +51,7 @@ describe('tickFish hunger', () => {
     expect(half.sickUntil).toBeNull()
     const empty = tickFish(createFish('a', 1, 'adult'), 20 * HOUR, NOW)
     expect(empty.satiety).toBe(0)
-    expect(empty.sickUntil).toBe(NOW + 24 * HOUR)
+    expect(empty.sickUntil).toBe(NOW + 12 * HOUR)
   })
 
   it('does not drain an egg while it is still an egg', () => {
@@ -63,18 +63,18 @@ describe('tickFish hunger', () => {
     expect(f.satiety).toBeCloseTo(50, 5)
   })
 
-  it('keeps an existing sickness deadline instead of extending it', () => {
+  it('keeps pushing the recovery timer forward while the fish is still starving', () => {
     const f = { ...createFish('a', 1, 'adult'), satiety: 0, sickUntil: NOW + HOUR }
-    expect(tickFish(f, 5 * MIN, NOW).sickUntil).toBe(NOW + HOUR)
+    expect(tickFish(f, 5 * MIN, NOW).sickUntil).toBe(NOW + 12 * HOUR)
   })
 })
 
 describe('feed', () => {
-  it('adds 40 satiety by default, caps at 100 and clears sickness', () => {
+  it('adds 40 satiety by default and caps at 100, but does not cure sickness by itself', () => {
     const hungry = { ...createFish('a', 1, 'adult'), satiety: 30, sickUntil: NOW }
     const fed = feed(hungry)
     expect(fed.satiety).toBe(70)
-    expect(fed.sickUntil).toBeNull()
+    expect(fed.sickUntil).toBe(NOW)
     expect(feed(createFish('a', 1, 'adult')).satiety).toBe(100)
     expect(feed({ ...hungry, satiety: 0 }, 15).satiety).toBe(15)
   })
@@ -130,5 +130,35 @@ describe('tickFish coin production', () => {
   it('never lowers a pool that is already above a smaller cap', () => {
     const full = { ...adult(), coinPool: 100 }
     expect(tickFish(full, HOUR, NOW, RATE).coinPool).toBe(100)
+  })
+})
+
+
+describe('sickness and recovery', () => {
+  const sick = (until: number) => ({ ...createFish('a', 1, 'adult'), satiety: 50, sickUntil: until })
+
+  it('a fed sick fish recovers once its timer has passed, and not before', () => {
+    expect(tickFish(sick(NOW - 1), 1000, NOW).sickUntil).toBeNull()
+    expect(tickFish(sick(NOW), 1000, NOW).sickUntil).toBeNull()
+    expect(tickFish(sick(NOW + 1), 1000, NOW).sickUntil).toBe(NOW + 1)
+  })
+
+  it('a sick fish that is fed and left alone for 12 hours is healthy again', () => {
+    const fed = feed({ ...createFish('a', 1, 'adult'), satiety: 0, sickUntil: NOW + 12 * HOUR }, 100)
+    const later = tickFish(fed, 12 * HOUR, NOW + 12 * HOUR)
+    expect(later.satiety).toBeGreaterThan(0)
+    expect(later.sickUntil).toBeNull()
+  })
+})
+
+describe('fishStatus', () => {
+  const fish = (satiety: number, sickUntil: number | null = null) => ({ ...createFish('a', 1, 'adult'), satiety, sickUntil })
+
+  it('is ok, warning below 25 satiety, and sick whenever sickUntil is set', () => {
+    expect(fishStatus(fish(100))).toBe('ok')
+    expect(fishStatus(fish(25))).toBe('ok')
+    expect(fishStatus(fish(24.9))).toBe('warning')
+    expect(fishStatus(fish(0, NOW))).toBe('sick')
+    expect(fishStatus(fish(90, NOW))).toBe('sick')
   })
 })

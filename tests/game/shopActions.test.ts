@@ -11,6 +11,7 @@ describe('describeEconomyError', () => {
       full: '這個魚缸放不下了',
       'full-stomach': '已經吃飽了',
       'not-found': '找不到這個項目',
+      'not-sick': '這條魚沒有生病',
     }
     for (const [code, text] of Object.entries(expected)) {
       expect(describeEconomyError(new EconomyError(code as EconomyErrorCode))).toBe(text)

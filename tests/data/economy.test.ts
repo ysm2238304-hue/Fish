@@ -24,6 +24,11 @@ describe('coin rates', () => {
     expect(coinRateFor(createFish('x', 99999, 'adult'), { freshwater: 0, coral: 0, deepsea: 0 })).toBe(0)
   })
 
+  it('pays nothing while the fish is sick', () => {
+    const sick = { ...createFish('s', idOf('original'), 'adult'), sickUntil: 123 }
+    expect(coinRateFor(sick, { freshwater: 0, coral: 0, deepsea: 0 })).toBe(0)
+  })
+
   it('looks up the dirt of the fish\'s own tank', () => {
     const coral = SPECIES.find((s) => s.zone === 'coral' && s.kind === 'original')!
     const fish = createFish('c', coral.id, 'adult')

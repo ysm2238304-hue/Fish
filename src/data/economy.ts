@@ -16,6 +16,7 @@ export function coinRatePerMs(speciesId: number, dirtLevel: number): number {
 
 /** The rate for a specific fish, looking up the dirt of the tank it lives in. */
 export function coinRateFor(fish: FishState, dirt: Record<Zone, number>): number {
+  if (fish.sickUntil !== null) return 0 // a sick fish earns nothing until it is better
   const species = SPECIES.find((s) => s.id === fish.speciesId)
   return coinRatePerMs(fish.speciesId, species ? dirt[species.zone] : 0)
 }

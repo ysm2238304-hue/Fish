@@ -17,13 +17,25 @@ export interface DecorItem {
   price: number
 }
 
-export type Item = FoodItem | DecorItem
+export interface MedicineItem {
+  id: string
+  zh: string
+  icon: string
+  price: number
+  cures: true
+}
+
+export type Item = FoodItem | DecorItem | MedicineItem
 
 export const MAX_DECOR_PER_ZONE = 12
 
 export const FOODS: readonly FoodItem[] = [
   { id: 'food_basic', zh: '普通飼料', icon: 'icon_food_basic.webp', price: 5, satiety: 40 },
   { id: 'food_shrimp', zh: '速長鮮蝦粒', icon: 'icon_food_shrimp.webp', price: 15, satiety: 80 },
+]
+
+export const MEDICINES: readonly MedicineItem[] = [
+  { id: 'potion', zh: '急救藥水', icon: 'icon_tool_potion.webp', price: 20, cures: true },
 ]
 
 const DECOR_ROWS: ReadonlyArray<readonly [string, string, Zone]> = [
@@ -61,7 +73,7 @@ export const DECOR: readonly DecorItem[] = DECOR_ROWS.map(([key, zh, zone]) => (
   price: 30,
 }))
 
-const BY_ID = new Map<string, Item>([...FOODS, ...DECOR].map((i) => [i.id, i]))
+const BY_ID = new Map<string, Item>([...FOODS, ...MEDICINES, ...DECOR].map((i) => [i.id, i]))
 
 export function getItem(id: string): Item | undefined {
   return BY_ID.get(id)
@@ -73,4 +85,8 @@ export function isFood(item: Item): item is FoodItem {
 
 export function isDecor(item: Item): item is DecorItem {
   return 'zone' in item
+}
+
+export function isMedicine(item: Item): item is MedicineItem {
+  return 'cures' in item
 }

@@ -11,7 +11,7 @@ export function createNewSave(now: number, playerName = '我的水族館'): Save
     savedAt: now,
     openedAt: now,
     player: { name: playerName, coins: 100, hearts: 0 },
-    inventory: { food_basic: 5 },
+    inventory: { food_basic: 5, potion: 1 },
     decor: [],
     dirt: { freshwater: 0, coral: 0, deepsea: 0 },
     fish: [1, 2, 3].map((n) => createFish(`f${n}`, n, 'adult')),
