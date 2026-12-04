@@ -66,6 +66,50 @@ function lineClear(a: Point2, b: Point2, rects: readonly Rect[], bounds: Rect): 
   return true
 }
 
+/**
+ * The targets the keeper cannot walk to from `from`: one flood fill over the same grid the path finder uses, so asking
+ * about dozens of targets costs about as much as asking about one. Pass a new `rects` array whenever the obstacles change.
+ */
+export function unreachable(from: Point2, targets: readonly Point2[], rects: readonly Rect[], bounds: Rect): Point2[] {
+  const { cols, rows, blocked } = gridFor(rects, bounds)
+  const cellOf = (p: Point2) => ({
+    i: Math.min(cols - 1, Math.max(0, Math.round((p.x - bounds.minX) / CELL))),
+    j: Math.min(rows - 1, Math.max(0, Math.round((p.z - bounds.minZ) / CELL))),
+  })
+  const reached = new Uint8Array(cols * rows)
+  const s = cellOf(nearestFree(clampTo(bounds, from), rects, bounds))
+  const queue: number[] = [s.j * cols + s.i]
+  reached[queue[0]] = 1
+  for (let head = 0; head < queue.length; head++) {
+    const cur = queue[head]
+    const ci = cur % cols
+    const cj = (cur - ci) / cols
+    for (let dj = -1; dj <= 1; dj++) {
+      for (let di = -1; di <= 1; di++) {
+        const ni = ci + di
+        const nj = cj + dj
+        if ((di === 0 && dj === 0) || ni < 0 || nj < 0 || ni >= cols || nj >= rows) continue
+        const n = nj * cols + ni
+        if (reached[n] || blocked[n]) continue
+        if (di !== 0 && dj !== 0 && (blocked[cj * cols + ni] || blocked[nj * cols + ci])) continue // no cutting corners
+        reached[n] = 1
+        queue.push(n)
+      }
+    }
+  }
+  return targets.filter((t) => {
+    const c = cellOf(nearestFree(clampTo(bounds, t), rects, bounds))
+    for (let dj = -1; dj <= 1; dj++) {
+      for (let di = -1; di <= 1; di++) {
+        const i = c.i + di
+        const j = c.j + dj
+        if (i >= 0 && j >= 0 && i < cols && j < rows && reached[j * cols + i]) return false
+      }
+    }
+    return true
+  })
+}
+
 /** A minimal binary min-heap of [priority, node] pairs. */
 class Heap {
   private pri: number[] = []

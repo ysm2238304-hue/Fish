@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { Rect } from '../../src/scenes/shop3d/layout'
-import { KEEPER_RADIUS, facingAfter, findPath, isFree, nearestFree, walkBob } from '../../src/scenes/shop3d/walk'
+import { KEEPER_RADIUS, facingAfter, findPath, isFree, nearestFree, unreachable, walkBob } from '../../src/scenes/shop3d/walk'
 
 const BOUNDS: Rect = { minX: -2.45, maxX: 2.45, minZ: -1.9, maxZ: 1.95 }
 const BOX: Rect = { minX: -0.3, maxX: 0.3, minZ: -0.3, maxZ: 0.3 }
@@ -80,6 +80,28 @@ describe('findPath', () => {
     expect(() => findPath({ x: -1.5, z: 1 }, { x: 1.4, z: 0 }, wall, BOUNDS)).not.toThrow()
     const path = findPath({ x: -1.5, z: 1 }, { x: 1.4, z: 0 }, wall, BOUNDS)
     if (path.length > 0) expect(pathIsClear({ x: -1.5, z: 1 }, path, wall)).toBe(true)
+  })
+})
+
+describe('unreachable', () => {
+  const pen: Rect[] = [
+    { minX: 0.8, maxX: 1.0, minZ: -0.5, maxZ: 0.5 },
+    { minX: 1.8, maxX: 2.0, minZ: -0.5, maxZ: 0.5 },
+    { minX: 0.8, maxX: 2.0, minZ: -0.5, maxZ: -0.3 },
+    { minX: 0.8, maxX: 2.0, minZ: 0.3, maxZ: 0.5 },
+  ]
+  const from = { x: -1.5, z: 1 }
+  it('lists nothing when every target can be walked to', () => {
+    expect(unreachable(from, [{ x: 1.4, z: 1.5 }, { x: -2, z: -1 }], [BOX], BOUNDS)).toEqual([])
+  })
+  it('lists the targets that are walled in, and only those', () => {
+    const inside = { x: 1.4, z: 0 }
+    const outside = { x: 1.4, z: 1.5 }
+    expect(unreachable(from, [inside, outside], pen, BOUNDS)).toEqual([inside])
+  })
+  it('lists everything when the start itself is walled in', () => {
+    const t = { x: -2, z: -1 }
+    expect(unreachable({ x: 1.4, z: 0 }, [t], pen, BOUNDS)).toEqual([t])
   })
 })
 
