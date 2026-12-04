@@ -1,6 +1,33 @@
+import type * as THREE_NS from 'three'
+import { assetUrl } from '../../data/assets'
+import { SPECIES } from '../../data/species'
+import type { Zone } from '../../data/types'
 import type { Game } from '../../game/game'
 import type { Scene } from '../types'
-import type { HotspotAction } from './hall'
+import { createBillboard, type Billboard } from './billboard'
+import {
+  CAM_DIR,
+  CAM_FOV,
+  CAM_LIMITS,
+  HALL_BOUNDS,
+  HOTSPOTS,
+  INITIAL_TARGET,
+  PLACEMENTS,
+  START,
+  WORLD_FILES,
+  clampDist,
+  clampTarget,
+  hotspotById,
+  obstacleRects,
+  panDelta,
+  type HotspotAction,
+} from './hall'
+import { disposeWorld, instantiate, loadWorld, waterVolumes } from './hallLoader'
+import { moveToward, type Point2, type Rect } from './layout'
+import { FishSwarm, buildTankWater } from './tankWater'
+import { facingAfter, findPath, walkBob } from './walk'
+
+type THREE = typeof THREE_NS
 
 /** What the 3D hall needs from the page around it. */
 export interface Shop3DHooks {
@@ -8,22 +35,469 @@ export interface Shop3DHooks {
   act(action: HotspotAction): void
   /** Show a short message to the player. */
   say(message: string): void
-  /** 3D cannot be shown on this device; the page should fall back to 2D. */
+  /** 3D cannot be shown on this device (no WebGL, nothing loaded); the page should fall back to 2D. */
   unavailable(): void
 }
 
-/** Placeholder until the hall scene is built (next task). */
+const WALK_SPEED = 2.6 // metres per second
+const KEEPER_HEIGHT = 0.95
+const PENGUIN_HEIGHT = 0.85
+const PENGUIN_AT: Point2 = { x: 11.3, z: -8.4 }
+const BIG_TANK_FISH = 6
+const DEFAULT_KEEPER = 'keeper_01'
+const TAP_SLOP_PX = 8
+const WARM = 0xfff1e2 // multiplied into the 2D characters so they sit in the room's light
+
+interface Runtime {
+  T: THREE
+  renderer: THREE_NS.WebGLRenderer
+  scene: THREE_NS.Scene
+  camera: THREE_NS.PerspectiveCamera
+  raycaster: THREE_NS.Raycaster
+  keeper: Billboard
+  billboards: Billboard[]
+  hitBoxes: THREE_NS.Mesh[]
+  swarms: { zone: Zone; swarm: FishSwarm }[]
+  textures: Map<string, THREE_NS.Texture>
+  world: Map<string, THREE_NS.Object3D>
+  obstacles: Rect[]
+}
+
 export class Shop3DScene implements Scene {
   readonly id = 'aquarium3d' as const
+  private host: HTMLElement | null = null
+  private rt: Runtime | null = null
+  private observer: ResizeObserver | null = null
+  private raf = 0
+  private running = false
+  private disposed = false
+  private lastTime = 0
+  private clock = 0
+  private lastSync = 0
+  private pos: Point2 = { ...START }
+  private route: Point2[] = []
+  private pending: HotspotAction | null = null
+  private walked = 0
+  private facing: 1 | -1 = 1
+  private avatarShown: string | null = null
+  private camTarget: Point2 = { ...INITIAL_TARGET }
+  private camDist: number = CAM_LIMITS.initialDist
+  private sized = false
+  private pointers = new Map<number, Point2>()
+  private downAt: Point2 | null = null
+  private dragged = false
+  private pinchSpan = 0
+
   constructor(
     private readonly game: Game,
     private readonly hooks: Shop3DHooks,
   ) {}
-  mount(): void {
-    void this.game
+
+  mount(container: HTMLElement): void {
+    const host = document.createElement('div')
+    host.style.cssText = 'position:relative;width:100%;height:100%;overflow:hidden'
+    container.appendChild(host)
+    this.host = host
+    void this.init().catch((e) => this.fail(e))
+  }
+
+  start(): void {
+    this.running = true
+    this.kick()
+  }
+
+  stop(): void {
+    this.running = false
+    cancelAnimationFrame(this.raf)
+    this.raf = 0
+  }
+
+  unmount(): void {
+    this.disposed = true
+    this.stop()
+    this.observer?.disconnect()
+    this.observer = null
+    const rt = this.rt
+    this.rt = null
+    if (rt) {
+      const c = rt.renderer.domElement
+      c.removeEventListener('pointerdown', this.onDown)
+      c.removeEventListener('pointermove', this.onMove)
+      c.removeEventListener('pointerup', this.onUp)
+      c.removeEventListener('pointercancel', this.onCancel)
+      c.removeEventListener('wheel', this.onWheel)
+      rt.swarms.forEach((s) => s.swarm.dispose())
+      rt.billboards.forEach((b) => b.dispose())
+      rt.scene.traverse((o) => {
+        const m = o as THREE_NS.Mesh
+        m.geometry?.dispose()
+        const mat = m.material as THREE_NS.Material | THREE_NS.Material[] | undefined
+        if (Array.isArray(mat)) mat.forEach((x) => x.dispose())
+        else mat?.dispose()
+      })
+      disposeWorld(rt.world)
+      rt.textures.forEach((t) => t.dispose())
+      rt.renderer.dispose()
+      rt.renderer.forceContextLoss()
+      c.remove()
+    }
+    this.host?.remove()
+    this.host = null
+    this.pointers.clear()
+  }
+
+  private fail(e: unknown): void {
+    if (this.disposed) return
+    console.warn('3D hall unavailable', e)
+    if (this.host) {
+      this.host.textContent = '這個裝置無法顯示 3D 畫面，先用 2D 魚缸吧。'
+      this.host.style.cssText += ';display:flex;align-items:center;justify-content:center;color:var(--ink);text-align:center;padding:24px'
+    }
+    this.hooks.say('這個裝置無法顯示 3D 畫面')
     this.hooks.unavailable()
   }
-  start(): void {}
-  stop(): void {}
-  unmount(): void {}
+
+  private async init(): Promise<void> {
+    const [T, { GLTFLoader }] = await Promise.all([
+      import('three'),
+      import('three/examples/jsm/loaders/GLTFLoader.js'),
+    ])
+    if (this.disposed || !this.host) return
+    const world = await loadWorld(T, GLTFLoader, WORLD_FILES, (f) => assetUrl(`models/${f}`))
+    if (this.disposed || !this.host) {
+      disposeWorld(world) // unmounted while the models loaded: nothing else was allocated yet
+      return
+    }
+
+    const renderer = new T.WebGLRenderer({ antialias: true, alpha: true })
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+    renderer.shadowMap.enabled = true
+    renderer.shadowMap.type = T.PCFSoftShadowMap
+    const canvas = renderer.domElement
+    canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none'
+    this.host.appendChild(canvas)
+
+    const scene = new T.Scene()
+    const camera = new T.PerspectiveCamera(CAM_FOV, 1, 0.5, 140)
+    scene.add(new T.HemisphereLight(0xffffff, 0xcfc2b0, 1.6))
+    const sun = new T.DirectionalLight(0xffffff, 2.2)
+    const mid = { x: 2.5, z: -3 }
+    sun.position.set(mid.x + 9, 18, mid.z + 11)
+    sun.target.position.set(mid.x, 0, mid.z)
+    sun.castShadow = true
+    sun.shadow.mapSize.set(2048, 2048)
+    sun.shadow.bias = -0.0005
+    sun.shadow.normalBias = 0.03
+    Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 2, far: 50 })
+    scene.add(sun, sun.target)
+
+    const textures = new Map<string, THREE_NS.Texture>()
+    const rt: Runtime = {
+      T, renderer, scene, camera,
+      raycaster: new T.Raycaster(),
+      keeper: createBillboard(T, { tint: WARM, shadow: 0.28 }),
+      billboards: [],
+      hitBoxes: [],
+      swarms: [],
+      textures,
+      world,
+      obstacles: obstacleRects(),
+    }
+    rt.billboards.push(rt.keeper)
+
+    // ground: a wide plate under everything, and the floor of the open strip in front of the shop
+    const plate = new T.Mesh(new T.BoxGeometry(200, 0.1, 160), new T.MeshStandardMaterial({ color: 0xe6ddcc, roughness: 1 }))
+    plate.position.set(mid.x, -0.3, mid.z)
+    plate.receiveShadow = true
+    scene.add(plate)
+    const annex = new T.Mesh(new T.BoxGeometry(6, 0.2, 8), new T.MeshStandardMaterial({ color: 0xefe6d2, roughness: 1 }))
+    annex.position.set(12, -0.103, -1)
+    annex.receiveShadow = true
+    scene.add(annex)
+
+    // the building
+    for (const p of PLACEMENTS) {
+      const src = world.get(p.file)
+      if (!src) continue // this file failed to load: the hall shows without it
+      const obj = instantiate(src, p)
+      scene.add(obj)
+      if (!p.zone) continue
+      const volumes = waterVolumes(T, obj).map((v) => v.box)
+      const kind = p.zone === 'deepsea' ? 'cylinder' : 'box'
+      scene.add(buildTankWater(T, volumes, p.zone, kind))
+      const layer = new T.Group()
+      scene.add(layer)
+      const capacity = kind === 'cylinder' ? volumes.length : BIG_TANK_FISH
+      rt.swarms.push({
+        zone: p.zone,
+        swarm: new FishSwarm(T, layer, volumes, capacity, (file, ready) => this.texture(rt, `fish/${file}`, ready)),
+      })
+    }
+
+    // things to tap
+    for (const h of HOTSPOTS) {
+      const hit = new T.Mesh(new T.BoxGeometry(h.hit.w, h.hit.h, h.hit.d), new T.MeshBasicMaterial({ visible: false }))
+      hit.position.set(h.hit.x, h.hit.y, h.hit.z)
+      hit.userData.hotspotId = h.id
+      scene.add(hit)
+      rt.hitBoxes.push(hit)
+      scene.add(this.buildLabel(rt, h.label, h.labelAt))
+    }
+
+    // people
+    const penguin = createBillboard(T, { tint: WARM, shadow: 0.25 })
+    penguin.root.position.set(PENGUIN_AT.x, 0, PENGUIN_AT.z)
+    rt.billboards.push(penguin)
+    scene.add(penguin.root, rt.keeper.root)
+    this.texture(rt, 'helper_penguin.webp', (t) => penguin.setTexture(t, PENGUIN_HEIGHT))
+
+    this.rt = rt
+    this.syncKeeperAvatar()
+    this.syncFish()
+
+    canvas.addEventListener('pointerdown', this.onDown)
+    canvas.addEventListener('pointermove', this.onMove)
+    canvas.addEventListener('pointerup', this.onUp)
+    canvas.addEventListener('pointercancel', this.onCancel)
+    canvas.addEventListener('wheel', this.onWheel, { passive: false })
+    this.observer = new ResizeObserver(() => this.resize())
+    this.observer.observe(this.host)
+    this.resize()
+    this.kick()
+  }
+
+  private buildLabel(rt: Runtime, text: string, at: { x: number; y: number; z: number }): THREE_NS.Sprite {
+    const { T } = rt
+    const c = document.createElement('canvas')
+    c.width = 256
+    c.height = 72
+    const ctx = c.getContext('2d')!
+    ctx.fillStyle = 'rgba(255,255,255,0.9)'
+    ctx.beginPath()
+    ctx.roundRect(4, 4, 248, 64, 32)
+    ctx.fill()
+    ctx.fillStyle = '#2f4a57'
+    ctx.font = 'bold 34px sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(text, 128, 38)
+    const tex = new T.CanvasTexture(c)
+    tex.colorSpace = T.SRGBColorSpace
+    rt.textures.set(`label:${text}`, tex)
+    const s = new T.Sprite(new T.SpriteMaterial({ map: tex, depthTest: false, transparent: true }))
+    s.scale.set(1.5, 1.5 * (72 / 256), 1)
+    s.position.set(at.x, at.y, at.z)
+    s.renderOrder = 10
+    return s
+  }
+
+  /** Load a picture from public/assets as a texture; `onReady` runs once it is usable. A failed load just leaves it out. */
+  private texture(rt: Runtime, file: string, onReady: (t: THREE_NS.Texture) => void, onError?: () => void): void {
+    const known = rt.textures.get(file)
+    if (known?.image) return onReady(known)
+    new rt.T.TextureLoader().load(
+      assetUrl(file),
+      (t) => {
+        if (this.disposed || this.rt !== rt) return t.dispose()
+        t.colorSpace = rt.T.SRGBColorSpace
+        rt.textures.set(file, t)
+        onReady(t)
+      },
+      undefined,
+      () => onError?.(),
+    )
+  }
+
+  /** Keep the keeper's picture in step with the save (the player may pick one while the hall is showing). */
+  private syncKeeperAvatar(): void {
+    const rt = this.rt
+    if (!rt) return
+    const wanted = this.game.save.player.avatar ?? DEFAULT_KEEPER
+    if (wanted === this.avatarShown) return
+    this.avatarShown = wanted
+    const apply = (t: THREE_NS.Texture) => {
+      if (this.avatarShown === wanted || wanted === DEFAULT_KEEPER) rt.keeper.setTexture(t, KEEPER_HEIGHT)
+    }
+    this.texture(rt, `${wanted}.webp`, apply, () => {
+      if (wanted !== DEFAULT_KEEPER) this.texture(rt, `${DEFAULT_KEEPER}.webp`, apply)
+    })
+  }
+
+  /** Put the fish that live in each tank into its room; the swarms rebuild only when the set of fish changes. */
+  private syncFish(): void {
+    const rt = this.rt
+    if (!rt) return
+    const speciesById = new Map(SPECIES.map((s) => [s.id, s]))
+    const byZone: Record<Zone, string[]> = { freshwater: [], coral: [], deepsea: [] }
+    for (const f of this.game.save.fish) {
+      const sp = speciesById.get(f.speciesId)
+      if (!sp || f.stage === 'egg') continue
+      byZone[sp.zone].push(sp.file)
+    }
+    for (const s of rt.swarms) s.swarm.setFish(byZone[s.zone])
+  }
+
+  private updateCamera(): void {
+    const rt = this.rt
+    if (!rt) return
+    const dir = new rt.T.Vector3(CAM_DIR.x, CAM_DIR.y, CAM_DIR.z).normalize()
+    const look = new rt.T.Vector3(this.camTarget.x, 0, this.camTarget.z)
+    rt.camera.position.copy(look).addScaledVector(dir, this.camDist)
+    rt.camera.lookAt(look)
+  }
+
+  private resize(): void {
+    const rt = this.rt
+    if (!rt || !this.host) return
+    const w = Math.max(1, this.host.clientWidth)
+    const h = Math.max(1, this.host.clientHeight)
+    rt.renderer.setSize(w, h, false)
+    rt.camera.aspect = w / h
+    rt.camera.updateProjectionMatrix()
+    if (!this.sized) {
+      this.sized = true
+      // a tall phone screen sees less across, so start further back
+      this.camDist = clampDist(CAM_LIMITS.initialDist * Math.min(1.8, Math.max(1, 1.1 / (w / h))))
+      if (w / h < 0.8) this.camTarget = clampTarget({ x: INITIAL_TARGET.x + 1.5, z: INITIAL_TARGET.z })
+    }
+    this.updateCamera()
+    rt.renderer.render(rt.scene, rt.camera)
+  }
+
+  private onDown = (ev: PointerEvent): void => {
+    const rt = this.rt
+    if (!rt) return
+    rt.renderer.domElement.setPointerCapture?.(ev.pointerId)
+    this.pointers.set(ev.pointerId, { x: ev.clientX, z: ev.clientY })
+    if (this.pointers.size === 1) {
+      this.downAt = { x: ev.clientX, z: ev.clientY }
+      this.dragged = false
+    } else {
+      this.dragged = true // a second finger: this is a pinch, not a tap
+      this.pinchSpan = this.span()
+    }
+  }
+
+  private span(): number {
+    const [a, b] = [...this.pointers.values()]
+    return a && b ? Math.hypot(a.x - b.x, a.z - b.z) : 0
+  }
+
+  private onMove = (ev: PointerEvent): void => {
+    const rt = this.rt
+    const prev = this.pointers.get(ev.pointerId)
+    if (!rt || !prev) return
+    const next = { x: ev.clientX, z: ev.clientY }
+    this.pointers.set(ev.pointerId, next)
+    if (this.pointers.size >= 2) {
+      const span = this.span()
+      if (this.pinchSpan > 0 && span > 0) this.camDist = clampDist((this.camDist * this.pinchSpan) / span)
+      this.pinchSpan = span
+      return
+    }
+    if (!this.dragged && this.downAt && Math.hypot(next.x - this.downAt.x, next.z - this.downAt.z) > TAP_SLOP_PX) this.dragged = true
+    if (!this.dragged) return
+    const rect = rt.renderer.domElement.getBoundingClientRect()
+    const d = panDelta(next.x - prev.x, next.z - prev.z, rect.height, this.camDist, CAM_FOV)
+    this.camTarget = clampTarget({ x: this.camTarget.x + d.x, z: this.camTarget.z + d.z })
+  }
+
+  private onUp = (ev: PointerEvent): void => {
+    const had = this.pointers.delete(ev.pointerId)
+    if (this.pointers.size < 2) this.pinchSpan = 0
+    if (had && this.pointers.size === 0 && !this.dragged) this.pick(ev)
+    if (this.pointers.size === 0) this.dragged = false
+  }
+
+  private onCancel = (ev: PointerEvent): void => {
+    this.pointers.delete(ev.pointerId)
+    if (this.pointers.size < 2) this.pinchSpan = 0
+    if (this.pointers.size === 0) this.dragged = false
+  }
+
+  private onWheel = (ev: WheelEvent): void => {
+    ev.preventDefault()
+    this.camDist = clampDist(this.camDist * Math.exp(ev.deltaY * 0.0012))
+  }
+
+  /** A tap: a hotspot sends the keeper there to act; bare ground just sends the keeper there. */
+  private pick(ev: PointerEvent): void {
+    const rt = this.rt
+    if (!rt) return
+    const rect = rt.renderer.domElement.getBoundingClientRect()
+    const ndc = new rt.T.Vector2(((ev.clientX - rect.left) / rect.width) * 2 - 1, -((ev.clientY - rect.top) / rect.height) * 2 + 1)
+    rt.raycaster.setFromCamera(ndc, rt.camera)
+    const hit = rt.raycaster.intersectObjects(rt.hitBoxes, false)[0] // nearest first
+    const spot = hit ? hotspotById(hit.object.userData.hotspotId) : undefined
+    if (spot) return this.walkTo(spot.stand, spot.action)
+    const ground = new rt.T.Vector3()
+    if (rt.raycaster.ray.intersectPlane(new rt.T.Plane(new rt.T.Vector3(0, 1, 0), 0), ground)) {
+      this.walkTo({ x: ground.x, z: ground.z }, null)
+    }
+  }
+
+  /** Walk around the furniture to a spot; a new target replaces the old one together with its pending action. */
+  private walkTo(p: Point2, action: HotspotAction | null): void {
+    const rt = this.rt
+    if (!rt) return
+    const route = findPath(this.pos, p, rt.obstacles, HALL_BOUNDS)
+    this.pending = null
+    this.route = route
+    if (route.length === 0) {
+      if (action) this.hooks.say('走不過去')
+      return
+    }
+    this.pending = action
+  }
+
+  private kick(): void {
+    if (this.raf || !this.running || !this.rt) return
+    this.lastTime = performance.now()
+    this.raf = requestAnimationFrame(this.frame)
+  }
+
+  private frame = (now: number): void => {
+    this.raf = 0
+    const rt = this.rt
+    if (!rt || !this.running) return
+    const dt = Math.min(100, now - this.lastTime)
+    this.lastTime = now
+    this.clock += dt / 1000
+
+    let moving = false
+    if (this.route.length > 0) {
+      const next = this.route[0]
+      const step = moveToward(this.pos, next, WALK_SPEED, dt)
+      const dx = step.pos.x - this.pos.x
+      this.walked += Math.hypot(dx, step.pos.z - this.pos.z)
+      this.facing = facingAfter(this.facing, dx)
+      this.pos = step.pos
+      moving = true
+      if (step.arrived) {
+        this.route.shift()
+        if (this.route.length === 0) {
+          moving = false
+          const action = this.pending
+          this.pending = null
+          if (action) {
+            this.hooks.act(action)
+            if (this.rt !== rt) return // the action switched scenes and this one was torn down
+          }
+        }
+      }
+    }
+    const bob = moving ? walkBob(this.walked) : { lift: 0, squash: 1 }
+    rt.keeper.root.position.set(this.pos.x, 0, this.pos.z)
+    rt.keeper.setPose({ lift: bob.lift, squash: bob.squash, facing: this.facing })
+
+    for (const s of rt.swarms) s.swarm.update(this.clock)
+    if (now - this.lastSync > 700) {
+      this.lastSync = now
+      this.syncKeeperAvatar()
+      this.syncFish()
+    }
+    this.updateCamera()
+    rt.renderer.render(rt.scene, rt.camera)
+    this.raf = requestAnimationFrame(this.frame)
+  }
 }
