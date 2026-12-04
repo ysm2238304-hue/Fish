@@ -58,6 +58,7 @@ const inventory = ref<Record<string, number>>({ ...props.game.save.inventory })
 const toast = ref('')
 /** Build mode: null when off; itemId null while tidying. */
 const build = ref<{ itemId: string | null; tile: Ground | null } | null>(null)
+const buildZone = ref<Zone>('freshwater')
 const stock = ref<Record<string, number>>({ ...props.game.save.furnitureStock })
 const placedCount = ref(props.game.save.furniture.length)
 const charm = ref(charmOf(props.game.save))
@@ -94,7 +95,10 @@ function startBuild(itemId: string | null): void {
   if (active.value !== 'aquarium3d' || manager?.active() !== 'aquarium3d') show('aquarium3d')
   const scene = manager?.scene()
   if (itemId === null) scene?.setOrganizeMode?.()
-  else scene?.setBuildMode?.(itemId)
+  else {
+    scene?.setBuildZone?.(buildZone.value)
+    scene?.setBuildMode?.(itemId)
+  }
   build.value = { itemId, tile: null }
 }
 
@@ -103,6 +107,12 @@ function startTile(ground: Ground): void {
   if (manager?.active() !== 'aquarium3d') show('aquarium3d')
   manager?.scene()?.setTileMode?.(ground)
   build.value = { itemId: null, tile: ground }
+}
+
+/** Which fish room the display tank being placed belongs to. */
+function pickBuildZone(z: Zone): void {
+  buildZone.value = z
+  manager?.scene()?.setBuildZone?.(z)
 }
 
 function endBuild(): void {
@@ -273,7 +283,7 @@ onBeforeUnmount(() => {
     <OrdersSheet v-if="showOrders" :game="game" @close="showOrders = false" @changed="refresh" />
     <MemorialSheet v-if="showMemorial" :game="game" @close="showMemorial = false" />
     <ShopSheet v-if="showShop" :game="game" @close="showShop = false" @changed="refresh" @build="startBuild" />
-    <BuildBar v-if="build" :item-id="build.itemId" :tile="build.tile" :stock="stock" :charm="charm" :placed="placedCount" @pick="startBuild" @organize="startBuild(null)" @tile="startTile" @done="endBuild" />
+    <BuildBar v-if="build" :item-id="build.itemId" :tile="build.tile" :zone="buildZone" :stock="stock" :charm="charm" :placed="placedCount" @pick="startBuild" @organize="startBuild(null)" @tile="startTile" @zone="pickBuildZone" @done="endBuild" />
     <section v-if="showBackup" class="sheet" role="dialog" aria-label="存檔備份">
       <div class="sheet-body">
         <h2>存檔備份</h2>

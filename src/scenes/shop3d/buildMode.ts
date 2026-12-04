@@ -1,4 +1,5 @@
 import type * as THREE_NS from 'three'
+import { ZONES, type Zone } from '../../data/types'
 import { furnitureById, type FurnitureDef, type PlacedFurniture } from '../../data/furniture'
 import { EconomyError } from '../../game/economy'
 import { moveFurniture, placeFurniture, stowFurniture, type FurnitureSpot } from '../../game/furniture'
@@ -18,6 +19,8 @@ export interface Builder {
   click(ev: { clientX: number; clientY: number; button: number }): void
   /** Returns true when the key was used. */
   key(ev: { key: string }): boolean
+  /** For display tanks: which fish room the next tank belongs to. */
+  setZone?(zone: Zone): void
 }
 
 /** What build mode needs from the 3D hall around it. */
@@ -40,6 +43,7 @@ export interface BuildContext {
   ended(): void
 }
 
+const ZONE_NAMES: Record<Zone, string> = { freshwater: '淡水', coral: '珊瑚礁', deepsea: '深海' }
 const GOOD = 0x4cd47a
 const BAD = 0xe85a5a
 
@@ -49,6 +53,7 @@ const BAD = 0xe85a5a
  */
 export class BuildMode implements Builder {
   private rot: Rot = 0
+  private zone: Zone = 'freshwater'
   private ghost: THREE_NS.Object3D | null = null
   private ghostMaterials: THREE_NS.Material[] = []
   private holding: string | null = null
@@ -143,6 +148,11 @@ export class BuildMode implements Builder {
       this.refreshGhost()
       return true
     }
+    if (k === 'z' && this.positioning() && furnitureById(this.positioning() as string)?.tank) {
+      this.setZone(ZONES[(ZONES.indexOf(this.zone) + 1) % ZONES.length])
+      this.ctx.say(`這個缸放${ZONE_NAMES[this.zone]}的魚`)
+      return true
+    }
     if (k === 'escape') {
       if (this.holding) {
         this.release()
@@ -155,6 +165,12 @@ export class BuildMode implements Builder {
       return true
     }
     return false
+  }
+
+  /** Which fish room the next display tank belongs to (a tank already placed keeps its own). */
+  setZone(zone: Zone): void {
+    this.zone = zone
+    if (this.spot && this.positioning() && furnitureById(this.positioning() as string)?.tank) this.spot = { ...this.spot, zone }
   }
 
   /** The item being positioned now: the stock item, or the piece in hand. */
@@ -174,7 +190,7 @@ export class BuildMode implements Builder {
       return mount ? { x: mount.x, z: mount.z, rot: 0, mount: mount.id } : null
     }
     const s = snap(ground)
-    return { x: s.x, z: s.z, rot: this.rot }
+    return { x: s.x, z: s.z, rot: this.rot, ...(def.tank ? { zone: this.zone } : {}) }
   }
 
   private candidate(def: FurnitureDef, spot: FurnitureSpot): PlacedFurniture {

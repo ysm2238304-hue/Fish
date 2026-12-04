@@ -3,13 +3,16 @@ import { computed } from 'vue'
 import { GROUND_PRICE } from '../data/economy'
 import { CHARM_CAP, MAX_FURNITURE, furnitureById } from '../data/furniture'
 import { RETILE_GROUNDS, type Ground } from '../scenes/shop3d/plaza'
+import { ZONES, type Zone } from '../data/types'
+import { ZONE_LABELS } from '../scenes/tank2d/layout'
 
-const props = defineProps<{ itemId: string | null; tile: Ground | null; stock: Record<string, number>; charm: number; placed: number }>()
-const emit = defineEmits<{ pick: [id: string]; organize: []; tile: [ground: Ground]; done: [] }>()
+const props = defineProps<{ itemId: string | null; tile: Ground | null; zone: Zone; stock: Record<string, number>; charm: number; placed: number }>()
+const emit = defineEmits<{ pick: [id: string]; organize: []; tile: [ground: Ground]; zone: [zone: Zone]; done: [] }>()
 
 const TILE_NAMES: Record<Ground, string> = { lobby: '大廳磚', compass: '羅盤磚', wave: '波浪磚', grass: '草地', wood: '木地板', waterfront: '海岸磚' }
 
 const holding = computed(() => (props.itemId ? furnitureById(props.itemId)?.name : undefined))
+const isTank = computed(() => !props.tile && !!props.itemId && !!furnitureById(props.itemId)?.tank)
 const chips = computed(() =>
   Object.entries(props.stock)
     .filter(([, n]) => n > 0)
@@ -26,6 +29,10 @@ const chips = computed(() =>
     <p v-else class="line">
       <strong>{{ holding ? `佈置：${holding}` : '整理：點家具拿起來移動' }}</strong>
       <span>左鍵{{ holding ? '放置' : '拿起／放下' }}・R 旋轉・右鍵收回・Esc 離開</span>
+    </p>
+    <p v-if="isTank" class="line zones" role="group" aria-label="這個缸放哪一區的魚">
+      <span>這個缸放哪一區的魚（Z 切換）：</span>
+      <button v-for="z in ZONES" :key="z" type="button" :class="{ on: z === zone }" :aria-pressed="z === zone" @click="emit('zone', z)">{{ ZONE_LABELS[z] }}</button>
     </p>
     <p class="line nums" role="status">魅力 {{ Math.min(charm, CHARM_CAP) }}/{{ CHARM_CAP }}　家具 {{ placed }}/{{ MAX_FURNITURE }}</p>
     <div class="chips">
@@ -65,6 +72,9 @@ const chips = computed(() =>
 .line span {
   opacity: 0.7;
   font-size: 0.82rem;
+}
+.zones {
+  align-items: center;
 }
 .nums {
   opacity: 0.85;

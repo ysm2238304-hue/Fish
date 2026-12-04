@@ -32,7 +32,10 @@ import { TileMode } from './tileMode'
 import { furnitureObstacles, furniturePlacement } from './placement'
 import { GROUND_FILES, PLAZA_TARGET, RETILE_CELLS, cellKey, groundHeight, type Ground } from './plaza'
 import { groundAt } from '../../game/furniture'
-import { Bubbles, FishSwarm, ZONE_WATER, buildTankWater } from './tankWater'
+import { Bubbles, FishSwarm, ZONE_WATER, buildTankWater, distributeFish } from './tankWater'
+import { tankSlots } from '../../game/tanks'
+import { BASE_DISPLAY_CAP } from '../../data/economy'
+import { furnitureById } from '../../data/furniture'
 import { CHARM_CAP } from '../../data/furniture'
 import { charmOf } from '../../game/furniture'
 import { readyCoinsByZone } from '../../game/hints'
@@ -104,6 +107,8 @@ interface Runtime {
   furnitureFailed: Set<string>
   /** The ground tile standing on each re-tilable plaza cell (key "x,z"). */
   tiles: Map<string, { obj: THREE_NS.Object3D; ground: Ground }>
+  /** The water, bubbles and fish of each placed display tank, by furniture uid. */
+  tankRigs: Map<string, { zone: Zone; water: THREE_NS.Group; layer: THREE_NS.Group; bubbles: Bubbles; swarm: FishSwarm }>
   Loader: typeof GLTFLoaderType
   sun: THREE_NS.DirectionalLight
   /** The shadow region last applied, so the shadow box is only rebuilt when it changes. */
@@ -138,6 +143,7 @@ export class Shop3DScene implements Scene {
   private dragged = false
   private pinchSpan = 0
   private build: Builder | null = null
+  private buildZone: Zone = 'freshwater'
   /** A build mode asked for while the models were still loading. */
   private pendingBuild: { itemId: string | null } | null = null
 
@@ -199,6 +205,10 @@ export class Shop3DScene implements Scene {
       c.removeEventListener('contextmenu', this.onContext)
       rt.swarms.forEach((s) => s.swarm.dispose())
       rt.bubbles.forEach((b) => b.dispose())
+      rt.tankRigs.forEach((r) => {
+        r.swarm.dispose()
+        r.bubbles.dispose()
+      })
       rt.billboards.forEach((b) => b.dispose())
       rt.scene.traverse((o) => {
         const m = o as THREE_NS.Mesh
@@ -271,6 +281,12 @@ export class Shop3DScene implements Scene {
     return rt.raycaster.ray.intersectPlane(new rt.T.Plane(new rt.T.Vector3(0, 1, 0), 0), at) ? { x: at.x, z: at.z } : null
   }
 
+  /** Which fish room the next display tank belongs to. */
+  setBuildZone(zone: Zone): void {
+    this.buildZone = zone
+    this.build?.setZone?.(zone)
+  }
+
   private startBuild(itemId: string | null): void {
     const rt = this.rt
     if (!rt) {
@@ -317,6 +333,7 @@ export class Shop3DScene implements Scene {
       },
       itemId,
     )
+    this.build.setZone?.(this.buildZone)
     this.build.start()
     window.addEventListener('keydown', this.onKey)
     rt.renderer.domElement.style.cursor = 'crosshair'
@@ -421,6 +438,7 @@ export class Shop3DScene implements Scene {
       furnitureLoading: false,
       furnitureFailed: new Set(),
       tiles: new Map(),
+      tankRigs: new Map(),
       Loader: GLTFLoader,
       sun,
       sunAt: { x: NaN, z: NaN, half: 0 },
@@ -750,6 +768,41 @@ export class Shop3DScene implements Scene {
     return false
   }
 
+  /** Fill a placed display tank with water, bubbles and a swarm of fish, taken from the model's `water_volume*` nodes. */
+  private addTankRig(rt: Runtime, uid: string, zone: Zone, obj: THREE_NS.Object3D): void {
+    const found = waterVolumes(rt.T, obj)
+    if (found.length === 0) return // a tank model without water volumes shows no fish
+    const volumes = found.map((v) => v.box)
+    const round = found.every((v) => v.name.startsWith('water_volume_round'))
+    const water = buildTankWater(rt.T, volumes, zone, round ? 'cylinder' : 'box')
+    rt.scene.add(water)
+    const layer = new rt.T.Group()
+    rt.scene.add(layer)
+    const capacity = furnitureById(this.game.save.furniture.find((p) => p.uid === uid)?.itemId ?? '')?.tank?.capacity ?? 1
+    rt.tankRigs.set(uid, {
+      zone,
+      water,
+      layer,
+      bubbles: new Bubbles(rt.T, water, volumes, 8),
+      swarm: new FishSwarm(rt.T, layer, volumes, capacity, (file, ready) => this.texture(rt, `fish/${file}`, ready)),
+    })
+  }
+
+  private removeTankRig(rt: Runtime, uid: string): void {
+    const rig = rt.tankRigs.get(uid)
+    if (!rig) return
+    rig.swarm.dispose()
+    rig.bubbles.dispose()
+    rig.layer.removeFromParent()
+    rig.water.removeFromParent()
+    rig.water.traverse((o) => {
+      const m = o as THREE_NS.Mesh
+      m.geometry?.dispose()
+      ;(m.material as THREE_NS.Material | undefined)?.dispose()
+    })
+    rt.tankRigs.delete(uid)
+  }
+
   /** Lay the tiles the player chose on the plaza cells (swapping the model on a cell only when its ground changed). */
   private syncGround(): void {
     const rt = this.rt
@@ -786,6 +839,7 @@ export class Shop3DScene implements Scene {
       if (keep.has(uid) && now && entry.key === JSON.stringify(now)) continue
       entry.obj.removeFromParent()
       rt.furniture.delete(uid)
+      this.removeTankRig(rt, uid)
     }
     for (const p of placed) {
       if (rt.furniture.has(p.uid)) continue
@@ -795,8 +849,10 @@ export class Shop3DScene implements Scene {
       const obj = instantiate(src, placement)
       rt.scene.add(obj)
       rt.furniture.set(p.uid, { obj, key: JSON.stringify(p) })
+      if (p.zone && furnitureById(p.itemId)?.tank) this.addTankRig(rt, p.uid, p.zone, obj)
     }
     this.rebuildNavigation(rt)
+    this.syncFish()
   }
 
   /** Put the fish on display into the room of their tank; the swarms rebuild only when the set of fish changes. */
@@ -810,7 +866,13 @@ export class Shop3DScene implements Scene {
       if (!sp || f.stage === 'egg' || !f.shown) continue
       byZone[sp.zone].push(sp.file)
     }
-    for (const s of rt.swarms) s.swarm.setFish(byZone[s.zone])
+    for (const zone of ['freshwater', 'coral', 'deepsea'] as const) {
+      // the room's own tank takes its usual share, every placed tank of that room takes its share by capacity
+      const slots = [{ id: `room:${zone}`, capacity: BASE_DISPLAY_CAP[zone] }, ...tankSlots(this.game.save).filter((t) => t.zone === zone).map((t) => ({ id: t.uid, capacity: t.capacity }))]
+      const given = distributeFish(byZone[zone], slots)
+      for (const sw of rt.swarms) if (sw.zone === zone) sw.swarm.setFish(given.get(`room:${zone}`) ?? [])
+      for (const [uid, rig] of rt.tankRigs) if (rig.zone === zone) rig.swarm.setFish(given.get(uid) ?? [])
+    }
   }
 
   /** Keep the sun's shadow box over what the camera sees (rebuilt only when the snapped region changes). */
@@ -1016,6 +1078,10 @@ export class Shop3DScene implements Scene {
     }
     for (const s of rt.swarms) s.swarm.update(this.clock)
     for (const b of rt.bubbles) b.update(this.clock)
+    for (const rig of rt.tankRigs.values()) {
+      rig.swarm.update(this.clock)
+      rig.bubbles.update(this.clock)
+    }
     if (now - this.lastSync > 700) {
       this.lastSync = now
       this.syncKeeperAvatar()

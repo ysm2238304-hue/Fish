@@ -36,6 +36,37 @@ export function buildTankWater(T: THREE, volumes: readonly Box[], zone: Zone, ki
   return g
 }
 
+/**
+ * Split the fish on display over the tanks that can hold them, in proportion to each tank's capacity (no tank gets more
+ * than it holds). The same input always gives the same answer, and the fish stay in order: the first slot takes the first
+ * ones. Fish that do not fit anywhere are left out.
+ */
+export function distributeFish(files: readonly string[], slots: readonly { id: string; capacity: number }[]): Map<string, string[]> {
+  const out = new Map<string, string[]>(slots.map((s) => [s.id, []]))
+  const total = slots.reduce((sum, s) => sum + Math.max(0, s.capacity), 0)
+  const n = Math.min(files.length, total)
+  if (n === 0) return out
+  const shares = slots.map((s) => (n * Math.max(0, s.capacity)) / total)
+  const counts = shares.map((x) => Math.floor(x))
+  let left = n - counts.reduce((a, b) => a + b, 0)
+  const byRemainder = slots
+    .map((_, i) => ({ i, rem: shares[i] - counts[i] }))
+    .sort((a, b) => b.rem - a.rem || a.i - b.i)
+  for (const { i } of byRemainder) {
+    if (left === 0) break
+    if (counts[i] < Math.max(0, slots[i].capacity)) {
+      counts[i]++
+      left--
+    }
+  }
+  let next = 0
+  slots.forEach((s, i) => {
+    out.get(s.id)?.push(...files.slice(next, next + counts[i]))
+    next += counts[i]
+  })
+  return out
+}
+
 interface Swimmer {
   bb: Billboard
   box: Box

@@ -56,3 +56,48 @@ describe('cameraDistance', () => {
     expect(cameraDistance(1, fov, 6)).toBeCloseTo(cameraDistance(1, fov, 3) * 2, 6)
   })
 })
+
+import { distributeFish } from '../../src/scenes/shop3d/tankWater'
+
+describe('distributeFish', () => {
+  const fish = (n: number) => Array.from({ length: n }, (_, i) => `fish_${i}.webp`)
+  const count = (m: Map<string, string[]>, id: string) => m.get(id)?.length ?? 0
+
+  it('gives each slot at most its capacity', () => {
+    for (let n = 0; n <= 12; n++) {
+      const out = distributeFish(fish(n), [{ id: 'room', capacity: 6 }, { id: 'mini', capacity: 1 }, { id: 'col', capacity: 2 }])
+      expect(count(out, 'room')).toBeLessThanOrEqual(6)
+      expect(count(out, 'mini')).toBeLessThanOrEqual(1)
+      expect(count(out, 'col')).toBeLessThanOrEqual(2)
+    }
+  })
+  it('distributes in proportion to capacity and gives the same answer every time', () => {
+    const slots = [{ id: 'room', capacity: 6 }, { id: 'tank', capacity: 6 }]
+    const a = distributeFish(fish(6), slots)
+    expect(count(a, 'room')).toBe(3)
+    expect(count(a, 'tank')).toBe(3)
+    expect(distributeFish(fish(6), slots)).toEqual(a)
+    const big = distributeFish(fish(9), [{ id: 'room', capacity: 6 }, { id: 'tank', capacity: 3 }])
+    expect([count(big, 'room'), count(big, 'tank')]).toEqual([6, 3])
+  })
+  it('returns every fish when the total capacity is enough, and no fish twice', () => {
+    for (let n = 0; n <= 9; n++) {
+      const out = distributeFish(fish(n), [{ id: 'a', capacity: 6 }, { id: 'b', capacity: 1 }, { id: 'c', capacity: 2 }])
+      const all = [...out.values()].flat()
+      expect(all.slice().sort()).toEqual(fish(n).sort())
+    }
+  })
+  it('keeps what fits when there is too little room, and keeps the fish in order', () => {
+    const out = distributeFish(fish(5), [{ id: 'a', capacity: 2 }, { id: 'b', capacity: 1 }])
+    expect([...out.values()].flat()).toEqual(['fish_0.webp', 'fish_1.webp', 'fish_2.webp'])
+  })
+  it('lists every slot, even an empty one, and returns an empty map with no slots', () => {
+    expect([...distributeFish(fish(0), [{ id: 'a', capacity: 2 }]).keys()]).toEqual(['a'])
+    expect(distributeFish(fish(3), []).size).toBe(0)
+  })
+  it('ignores a slot with no capacity', () => {
+    const out = distributeFish(fish(2), [{ id: 'a', capacity: 0 }, { id: 'b', capacity: 2 }])
+    expect(count(out, 'a')).toBe(0)
+    expect(count(out, 'b')).toBe(2)
+  })
+})

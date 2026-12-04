@@ -1,3 +1,4 @@
+import type { Zone } from '../data/types'
 import type { Ground } from './shop3d/plaza'
 
 export type SceneId = 'tank2d' | 'aquarium3d'
@@ -14,4 +15,6 @@ export interface Scene {
   setOrganizeMode?(): void
   /** Lay this tile on plaza cells the player clicks (null leaves the mode). */
   setTileMode?(ground: Ground | null): void
+  /** Which fish room the next display tank belongs to. */
+  setBuildZone?(zone: Zone): void
 }
