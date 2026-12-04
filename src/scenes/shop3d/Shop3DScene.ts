@@ -25,7 +25,7 @@ import {
 } from './hall'
 import { disposeWorld, instantiate, loadWorld, waterVolumes } from './hallLoader'
 import { moveToward, type Point2, type Rect } from './layout'
-import { Bubbles, FishSwarm, buildTankWater } from './tankWater'
+import { Bubbles, FishSwarm, ZONE_WATER, buildTankWater } from './tankWater'
 import { readyCoinsByZone } from '../../game/hints'
 import { EMOTES, TIP_SPOT_INDEXES, VISITOR_FILES, VISIT_SPOTS, createVisitor, stepVisitor, tipDue, type Visitor, type VisitorControl } from './visitors'
 import { facingAfter, findPath, walkBob } from './walk'
@@ -193,8 +193,8 @@ export class Shop3DScene implements Scene {
 
     const scene = new T.Scene()
     const camera = new T.PerspectiveCamera(CAM_FOV, 1, 0.5, 140)
-    scene.add(new T.HemisphereLight(0xffffff, 0xcfc2b0, 1.6))
-    const sun = new T.DirectionalLight(0xffffff, 2.2)
+    scene.add(new T.HemisphereLight(0xf0f7ff, 0xe3d2b8, 1.6))
+    const sun = new T.DirectionalLight(0xfff0d6, 2.3)
     const mid = { x: 2.5, z: -3 }
     sun.position.set(mid.x + 9, 18, mid.z + 11)
     sun.target.position.set(mid.x, 0, mid.z)
@@ -252,6 +252,11 @@ export class Shop3DScene implements Scene {
       const kind = p.zone === 'deepsea' ? 'cylinder' : 'box'
       const water = buildTankWater(T, volumes, p.zone, kind)
       scene.add(water)
+      // the water throws a soft glow of its own colour into the room
+      const glow = new T.PointLight(ZONE_WATER[p.zone], 2.2, 4.5, 2)
+      const mid = volumes.reduce((c, v) => c.add(v.getCenter(new T.Vector3())), new T.Vector3()).divideScalar(Math.max(1, volumes.length))
+      glow.position.set(mid.x, mid.y + 0.4, mid.z + 0.8)
+      scene.add(glow)
       rt.bubbles.push(new Bubbles(T, water, volumes))
       const layer = new T.Group()
       scene.add(layer)

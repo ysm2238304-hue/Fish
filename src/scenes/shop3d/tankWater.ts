@@ -21,6 +21,17 @@ export function buildTankWater(T: THREE, volumes: readonly Box[], zone: Zone, ki
     mesh.renderOrder = 5
     mesh.raycast = () => {} // never catches taps
     g.add(mesh)
+    // a brighter skin on the surface, so the top of the water catches the light
+    const topGeo = kind === 'cylinder' ? new T.CircleGeometry(size.x / 2, 28) : new T.PlaneGeometry(size.x, size.z)
+    const top = new T.Mesh(
+      topGeo,
+      new T.MeshBasicMaterial({ color: new T.Color(ZONE_WATER[zone]).lerp(new T.Color(0xffffff), 0.55), transparent: true, opacity: 0.55, depthWrite: false }),
+    )
+    top.rotation.x = -Math.PI / 2
+    top.position.set(center.x, box.max.y - 0.01, center.z)
+    top.renderOrder = 6
+    top.raycast = () => {}
+    g.add(top)
   }
   return g
 }
