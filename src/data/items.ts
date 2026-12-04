@@ -25,9 +25,28 @@ export interface MedicineItem {
   cures: true
 }
 
-export type Item = FoodItem | DecorItem | MedicineItem
+/** A tool that is bought once and then works by itself. */
+export interface GadgetItem {
+  id: string
+  zh: string
+  icon: string
+  price: number
+  /** What it does, shown in the shop. */
+  about: string
+  gadget: true
+}
+
+export type Item = FoodItem | DecorItem | MedicineItem | GadgetItem
 
 export const MAX_DECOR_PER_ZONE = 12
+
+export const AUTO_FEEDER_ID = 'auto_feeder'
+/** The auto feeder gives a serving to any hatched fish below this satiety. */
+export const AUTO_FEED_BELOW = 35
+
+export const GADGETS: readonly GadgetItem[] = [
+  { id: AUTO_FEEDER_ID, zh: '自動餵食器', icon: 'icon_food_basic.webp', price: 250, about: '魚餓了會自己從庫存拿飼料吃，先用便宜的', gadget: true },
+]
 
 export const FOODS: readonly FoodItem[] = [
   { id: 'food_basic', zh: '普通飼料', icon: 'icon_food_basic.webp', price: 5, satiety: 40 },
@@ -73,7 +92,7 @@ export const DECOR: readonly DecorItem[] = DECOR_ROWS.map(([key, zh, zone]) => (
   price: 30,
 }))
 
-const BY_ID = new Map<string, Item>([...FOODS, ...MEDICINES, ...DECOR].map((i) => [i.id, i]))
+const BY_ID = new Map<string, Item>([...FOODS, ...MEDICINES, ...GADGETS, ...DECOR].map((i) => [i.id, i]))
 
 export function getItem(id: string): Item | undefined {
   return BY_ID.get(id)
@@ -89,4 +108,8 @@ export function isDecor(item: Item): item is DecorItem {
 
 export function isMedicine(item: Item): item is MedicineItem {
   return 'cures' in item
+}
+
+export function isGadget(item: Item): item is GadgetItem {
+  return 'gadget' in item
 }

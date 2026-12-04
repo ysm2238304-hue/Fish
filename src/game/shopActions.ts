@@ -8,6 +8,7 @@ const MESSAGES: Record<EconomyError['code'], string> = {
   'full-stomach': '已經吃飽了',
   'not-found': '找不到這個項目',
   'not-sick': '這條魚沒有生病',
+  owned: '已經有了',
 }
 
 /** A message a player can read for anything an action threw. */

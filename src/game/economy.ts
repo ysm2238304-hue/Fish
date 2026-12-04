@@ -1,12 +1,12 @@
 import { fishPrice, sellPrice } from '../data/economy'
-import { getItem, isDecor, isFood, MAX_DECOR_PER_ZONE } from '../data/items'
+import { AUTO_FEEDER_ID, AUTO_FEED_BELOW, FOODS, getItem, isDecor, isFood, isGadget, MAX_DECOR_PER_ZONE } from '../data/items'
 import { SPECIES } from '../data/species'
 import type { Zone } from '../data/types'
 import { SIM_CONFIG } from '../sim/config'
 import { createFish, feed } from '../sim/fish'
 import type { SaveData } from '../storage/types'
 
-export type EconomyErrorCode = 'poor' | 'not-for-sale' | 'no-stock' | 'not-found' | 'full' | 'full-stomach' | 'not-sick'
+export type EconomyErrorCode = 'poor' | 'not-for-sale' | 'no-stock' | 'not-found' | 'full' | 'full-stomach' | 'not-sick' | 'owned'
 
 export class EconomyError extends Error {
   constructor(readonly code: EconomyErrorCode) {
@@ -56,6 +56,7 @@ export function sellFish(save: SaveData, fishId: string): SaveData {
 export function buyItem(save: SaveData, itemId: string): SaveData {
   const item = getItem(itemId)
   if (!item) throw new EconomyError('not-found')
+  if (isGadget(item) && (save.inventory[itemId] ?? 0) >= 1) throw new EconomyError('owned')
   if (save.player.coins < item.price) throw new EconomyError('poor')
   return withInventory(withCoins(save, save.player.coins - item.price), itemId, 1)
 }
@@ -69,6 +70,23 @@ export function feedFish(save: SaveData, fishId: string, foodId: string): SaveDa
   if (target.satiety >= 95) throw new EconomyError('full-stomach')
   const fed = mapFish(save, fishId, (f) => ({ ...feed(f, food.satiety), intimacy: f.intimacy + 1 }))
   return withInventory(fed, foodId, -1)
+}
+
+/**
+ * What the auto feeder does: every hatched fish that is getting hungry eats one serving of the cheapest food in stock.
+ * Returns the very same save when the player has no feeder or nothing needed feeding.
+ */
+export function autoFeed(save: SaveData): SaveData {
+  if ((save.inventory[AUTO_FEEDER_ID] ?? 0) < 1) return save
+  const foods = [...FOODS].sort((a, b) => a.price - b.price)
+  let out = save
+  for (const fish of save.fish) {
+    if (fish.stage === 'egg' || fish.satiety >= AUTO_FEED_BELOW) continue
+    const food = foods.find((f) => (out.inventory[f.id] ?? 0) > 0)
+    if (!food) break
+    out = feedFish(out, fish.id, food.id)
+  }
+  return out
 }
 
 /** Use a first-aid potion on a sick fish. */

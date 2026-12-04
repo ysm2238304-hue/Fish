@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { assetUrl } from '../data/assets'
 import { fishPrice, sellPrice } from '../data/economy'
-import { DECOR, FOODS, MEDICINES } from '../data/items'
+import { DECOR, FOODS, GADGETS, MEDICINES } from '../data/items'
 import { SPECIES } from '../data/species'
 import { ZONES, type Species, type Zone } from '../data/types'
 import type { Game } from '../game/game'
@@ -80,6 +80,12 @@ const sell = (id: string, zh: string, price: number) => run((save) => sellFish(s
           </article>
         </template>
         <template v-else-if="tab === 'food'">
+          <article v-for="g in GADGETS" :key="g.id" class="card">
+            <img :src="assetUrl(g.icon)" :alt="g.zh" />
+            <strong>{{ g.zh }}</strong>
+            <small>{{ g.about }}</small>
+            <button type="button" :disabled="owned(g.id) > 0" @click="buyThing(g.id, g.zh)">{{ owned(g.id) > 0 ? '已擁有' : `${g.price} 幣` }}</button>
+          </article>
           <article v-for="m in MEDICINES" :key="m.id" class="card">
             <img :src="assetUrl(m.icon)" :alt="m.zh" />
             <strong>{{ m.zh }}</strong>
