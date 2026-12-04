@@ -1,0 +1,74 @@
+import { describe, it, expect } from 'vitest'
+import { Game } from '../../src/game/game'
+import { loadOrCreate } from '../../src/game/newSave'
+import { SaveError, type SaveData, type SaveStore } from '../../src/storage/types'
+import { createFish } from '../../src/sim/fish'
+import { NOW, sampleSave } from '../helpers'
+
+const MIN = 60_000
+const HOUR = 3_600_000
+
+function fakeStore(initial: SaveData | null | Error): SaveStore {
+  return {
+    async load() {
+      if (initial instanceof Error) throw initial
+      return initial
+    },
+    async save() {},
+    async clear() {},
+  }
+}
+
+describe('loadOrCreate', () => {
+  it('creates a new save when the store is empty', async () => {
+    const s = await loadOrCreate(fakeStore(null), NOW)
+    expect(s.openedAt).toBe(NOW)
+    expect(s.fish).toHaveLength(3)
+  })
+
+  it('settles fish for the time the player was away', async () => {
+    const saved: SaveData = {
+      ...sampleSave(),
+      savedAt: NOW - 10 * HOUR,
+      fish: [{ ...createFish('f1', 1, 'adult'), satiety: 40 }],
+    }
+    const s = await loadOrCreate(fakeStore(saved), NOW)
+    expect(s.player.coins).toBe(120)
+    expect(s.fish[0].satiety).toBe(0)
+    expect(s.fish[0].sickUntil).toBe(NOW + 24 * HOUR)
+    expect(s.savedAt).toBe(NOW)
+  })
+
+  it('passes a newer-version error through instead of overwriting the save', async () => {
+    const err = new SaveError('too new', 'newer-version')
+    await expect(loadOrCreate(fakeStore(err), NOW)).rejects.toBe(err)
+  })
+})
+
+describe('Game', () => {
+  const eggSave = (): SaveData => ({ ...sampleSave(), fish: [createFish('e', 1)] })
+
+  it('advances fish growth on tick', () => {
+    const game = new Game(eggSave(), NOW)
+    game.tick(NOW + 5 * MIN)
+    expect(game.save.fish[0].stage).toBe('fry')
+  })
+
+  it('ignores a tick whose time is earlier than the last one', () => {
+    const game = new Game(eggSave(), NOW)
+    game.tick(NOW + 2 * MIN)
+    const before = game.save.fish[0]
+    game.tick(NOW)
+    expect(game.save.fish[0]).toEqual(before)
+  })
+
+  it('snapshot stamps savedAt and is a copy that cannot change the live game', () => {
+    const game = new Game(eggSave(), NOW)
+    const snap = game.snapshot(NOW + 1)
+    expect(snap.savedAt).toBe(NOW + 1)
+    snap.player.coins = 9999
+    snap.fish[0].satiety = 0
+    expect(game.save.player.coins).toBe(120)
+    expect(game.save.fish[0].satiety).toBe(100)
+  })
+})
