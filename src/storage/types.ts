@@ -1,6 +1,16 @@
+import type { Zone } from '../data/types'
 import type { FishState } from '../sim/fish'
 
 export const SAVE_VERSION = 1
+
+/** A decoration standing in a tank. x and y are fractions (0-1) of the tank; y is the bottom edge. */
+export interface PlacedDecor {
+  uid: string
+  itemId: string
+  zone: Zone
+  x: number
+  y: number
+}
 
 export interface SaveData {
   version: number
@@ -8,6 +18,11 @@ export interface SaveData {
   openedAt: number
   player: { name: string; coins: number; hearts: number }
   fish: FishState[]
+  /** Items owned but not placed (foods and decorations): item id to count. */
+  inventory: Record<string, number>
+  decor: PlacedDecor[]
+  /** How dirty each tank is, 0 (clean) to 100. */
+  dirt: Record<Zone, number>
 }
 
 export type SaveErrorCode = 'corrupt' | 'newer-version' | 'storage-unavailable' | 'invalid-code'

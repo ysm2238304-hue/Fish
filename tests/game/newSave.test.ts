@@ -18,6 +18,13 @@ describe('createNewSave', () => {
     ])
   })
 
+  it('starts with five basic foods, no decor and clean tanks', () => {
+    const s = createNewSave(NOW)
+    expect(s.inventory).toEqual({ food_basic: 5 })
+    expect(s.decor).toEqual([])
+    expect(s.dirt).toEqual({ freshwater: 0, coral: 0, deepsea: 0 })
+  })
+
   it('uses the given aquarium name', () => {
     expect(createNewSave(NOW, '小魚館').player.name).toBe('小魚館')
   })

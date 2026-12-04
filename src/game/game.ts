@@ -35,6 +35,9 @@ export class Game {
       ...this.current,
       savedAt: Math.max(now, this.lastTickAt),
       player: { ...this.current.player },
+      inventory: { ...this.current.inventory },
+      decor: this.current.decor.map((d) => ({ ...d })),
+      dirt: { ...this.current.dirt },
       fish: this.current.fish.map((f) => ({ ...f })),
     }
   }

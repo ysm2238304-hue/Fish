@@ -1,5 +1,6 @@
+import { ZONES, type Zone } from '../data/types'
 import { STAGES, type FishState } from '../sim/fish'
-import { SAVE_VERSION, SaveError, type SaveData } from './types'
+import { SAVE_VERSION, SaveError, type PlacedDecor, type SaveData } from './types'
 
 const corrupt = (why: string) => new SaveError(`Corrupt save: ${why}`, 'corrupt')
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
@@ -13,7 +14,41 @@ function parseFish(raw: unknown, i: number): FishState {
   if (!(STAGES as readonly unknown[]).includes(stage)) throw corrupt(`fish[${i}].stage`)
   if (![stageElapsedMs, ageMs, satiety, intimacy].every(isNum)) throw corrupt(`fish[${i}] numbers`)
   if (sickUntil !== null && !isNum(sickUntil)) throw corrupt(`fish[${i}].sickUntil`)
-  return raw as unknown as FishState
+  if (raw.coinPool !== undefined && !isNum(raw.coinPool)) throw corrupt(`fish[${i}].coinPool`)
+  return { ...(raw as unknown as FishState), coinPool: raw.coinPool === undefined ? 0 : (raw.coinPool as number) }
+}
+
+function parseInventory(raw: unknown): Record<string, number> {
+  if (raw === undefined) return {}
+  if (!isObj(raw)) throw corrupt('inventory')
+  const out: Record<string, number> = {}
+  for (const [id, n] of Object.entries(raw)) {
+    if (!isNum(n) || !Number.isInteger(n) || n < 0) throw corrupt(`inventory.${id}`)
+    out[id] = n
+  }
+  return out
+}
+
+function parseDecor(raw: unknown): PlacedDecor[] {
+  if (raw === undefined) return []
+  if (!Array.isArray(raw)) throw corrupt('decor')
+  return raw.map((d, i) => {
+    if (!isObj(d) || typeof d.uid !== 'string' || !d.uid || typeof d.itemId !== 'string') throw corrupt(`decor[${i}]`)
+    if (!(ZONES as readonly unknown[]).includes(d.zone) || !isNum(d.x) || !isNum(d.y)) throw corrupt(`decor[${i}]`)
+    return { uid: d.uid, itemId: d.itemId, zone: d.zone as Zone, x: d.x, y: d.y }
+  })
+}
+
+function parseDirt(raw: unknown): Record<Zone, number> {
+  if (raw === undefined) return { freshwater: 0, coral: 0, deepsea: 0 }
+  if (!isObj(raw)) throw corrupt('dirt')
+  const out = {} as Record<Zone, number>
+  for (const z of ZONES) {
+    const v = raw[z]
+    if (!isNum(v)) throw corrupt(`dirt.${z}`)
+    out[z] = Math.min(100, Math.max(0, v))
+  }
+  return out
 }
 
 /** Validate untrusted data as a save of the current version. */
@@ -31,10 +66,17 @@ export function parseSave(raw: unknown): SaveData {
   }
   if (!Array.isArray(raw.fish)) throw corrupt('fish list')
   const ids = new Set<string>()
-  raw.fish.forEach((f, i) => {
-    const fish = parseFish(f, i)
-    if (ids.has(fish.id)) throw corrupt(`fish[${i}].id is a duplicate`)
-    ids.add(fish.id)
+  const fish = raw.fish.map((f, i) => {
+    const parsed = parseFish(f, i)
+    if (ids.has(parsed.id)) throw corrupt(`fish[${i}].id is a duplicate`)
+    ids.add(parsed.id)
+    return parsed
   })
-  return raw as unknown as SaveData
+  return {
+    ...(raw as unknown as SaveData),
+    fish,
+    inventory: parseInventory(raw.inventory),
+    decor: parseDecor(raw.decor),
+    dirt: parseDirt(raw.dirt),
+  }
 }

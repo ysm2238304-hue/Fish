@@ -9,6 +9,9 @@ export function sampleSave(): SaveData {
     savedAt: NOW,
     openedAt: NOW - 1_000_000,
     player: { name: '小魚館', coins: 120, hearts: 3 },
+    inventory: { food_basic: 2 },
+    decor: [],
+    dirt: { freshwater: 0, coral: 0, deepsea: 0 },
     fish: [createFish('f1', 1, 'adult'), createFish('f2', 2)],
   }
 }

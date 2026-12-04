@@ -12,12 +12,14 @@ export interface FishState {
   satiety: number
   intimacy: number
   sickUntil: number | null
+  /** Coins this fish has earned that the player has not collected yet (fractions kept). */
+  coinPool: number
 }
 
 const NEXT: Record<Exclude<Stage, 'adult'>, Stage> = { egg: 'fry', fry: 'juvenile', juvenile: 'adult' }
 
 export function createFish(id: string, speciesId: number, stage: Stage = 'egg'): FishState {
-  return { id, speciesId, stage, stageElapsedMs: 0, ageMs: 0, satiety: 100, intimacy: 0, sickUntil: null }
+  return { id, speciesId, stage, stageElapsedMs: 0, ageMs: 0, satiety: 100, intimacy: 0, sickUntil: null, coinPool: 0 }
 }
 
 export function tickFish(fish: FishState, elapsedMs: number, now: number): FishState {

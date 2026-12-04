@@ -62,6 +62,22 @@ describe('Game', () => {
     expect(game.save.fish[0]).toEqual(before)
   })
 
+  it('snapshot copies inventory, decor and dirt too', () => {
+    const base = sampleSave()
+    const placed = { uid: 'd1', itemId: 'decor_fw_marimo', zone: 'freshwater' as const, x: 0.5, y: 0.9 }
+    const game = new Game({ ...base, decor: [placed] }, NOW)
+    const snap = game.snapshot(NOW + 1)
+    expect(snap.inventory).toEqual({ food_basic: 2 })
+    expect(snap.decor).toEqual([placed])
+    expect(snap.dirt).toEqual({ freshwater: 0, coral: 0, deepsea: 0 })
+    snap.inventory.food_basic = 99
+    snap.decor[0].x = 0
+    snap.dirt.coral = 50
+    expect(game.save.inventory.food_basic).toBe(2)
+    expect(game.save.decor[0].x).toBe(0.5)
+    expect(game.save.dirt.coral).toBe(0)
+  })
+
   it('snapshot stamps savedAt and is a copy that cannot change the live game', () => {
     const game = new Game(eggSave(), NOW)
     const snap = game.snapshot(NOW + 1)
