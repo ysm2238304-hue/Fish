@@ -449,12 +449,6 @@ export class Shop3DScene implements Scene {
     }
     rt.billboards.push(rt.keeper)
 
-    // the open strip in front of the shop (the lobby tiles stop at x=9); the hall floats on a soft sky
-    const annex = new T.Mesh(new T.BoxGeometry(6, 0.2, 2), new T.MeshStandardMaterial({ color: 0xefe6d2, roughness: 1 }))
-    annex.position.set(12, -0.103, 2)
-    annex.receiveShadow = true
-    scene.add(annex)
-
     // the building
     for (const p of PLACEMENTS) {
       const src = world.get(p.file)

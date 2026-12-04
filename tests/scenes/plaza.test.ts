@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { CAM_LIMITS, HALL_BOUNDS } from '../../src/scenes/shop3d/hall'
 import type { Rect } from '../../src/scenes/shop3d/layout'
 import {
-  BUILD_AREA, GROUND_FILES, MARKET_AREA, MOUNTS, NO_BUILD, PLAZA_AREA, PLAZA_CELLS, PLAZA_TARGET, RETILE_CELLS, RETILE_GROUNDS, SEA, STEPS, cellAt, groundHeight,
+  BUILD_AREA, GROUND_FILES, MARKET_AREA, MOUNTS, NO_BUILD, PLAZA_AREA, PLAZA_CELLS, PLAZA_TARGET, RETILE_CELLS, RETILE_GROUNDS, SEA, STEPS, STONE_GROUNDS, cellAt, groundHeight,
 } from '../../src/scenes/shop3d/plaza'
 
 const inside = (inner: Rect, outer: Rect) =>
@@ -95,6 +95,12 @@ describe('camera', () => {
     expect(CAM_LIMITS.maxDist).toBeGreaterThanOrEqual(40)
     expect(PLAZA_TARGET.x).toBeGreaterThan(HALL_BOUNDS.minX)
     expect(PLAZA_TARGET.z).toBeLessThan(HALL_BOUNDS.maxZ)
+  })
+})
+
+describe('default ground', () => {
+  it('lays every default plaza cell with a stone tile, no lawn or deck', () => {
+    for (const c of PLAZA_CELLS) expect(STONE_GROUNDS, `${c.x},${c.z}`).toContain(c.ground)
   })
 })
 

@@ -102,6 +102,16 @@ describe('moveFurniture, stowFurniture and charmOf', () => {
   })
 })
 
+describe('a re-tiled café cell', () => {
+  it('keeps the player\'s tile over the new default, and untouched cells show the default', () => {
+    const cell = { x: 12, z: 6 }
+    expect(groundAt(rich(), cell)).toBe('wave')
+    const out = setGround(rich(), cell, 'grass')
+    expect(groundAt(out, cell)).toBe('grass')
+    expect(groundAt(out, { x: 12, z: 12 })).toBe('wave')
+  })
+})
+
 describe('setGround', () => {
   const cell = { x: 0, z: 12 } // the compass in the middle of the plaza
   it('charges 150 and swaps the tile', () => {

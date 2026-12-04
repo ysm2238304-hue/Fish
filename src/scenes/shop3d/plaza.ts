@@ -13,6 +13,9 @@ export const GROUND_FILES: Record<Ground, string> = {
   wood: 'kit_floor_wood_6m.glb',
 }
 
+/** The tiles the plaza is laid with by default: one stone family, no lawn or deck (the player may still re-tile with those). */
+export const STONE_GROUNDS: readonly Ground[] = ['lobby', 'compass', 'wave', 'waterfront']
+
 export interface PlazaCell {
   /** Centre of the 6 m cell, world metres. */
   x: number
@@ -36,10 +39,10 @@ export const PLAZA_CELLS: readonly PlazaCell[] = [
   { x: -6, z: 18, ground: 'wave', rotY: 0 },
   { x: 0, z: 18, ground: 'lobby', rotY: 0 },
   { x: 6, z: 18, ground: 'wave', rotY: Math.PI },
-  // the café garden
-  { x: 12, z: 6, ground: 'grass', rotY: 0 },
-  { x: 12, z: 12, ground: 'grass', rotY: 0 },
-  { x: 12, z: 18, ground: 'grass', rotY: 0 },
+  // the café garden: on the same stone tiles as the plaza (the trees and flower beds stand on them), mirrored from the column at x=6
+  { x: 12, z: 6, ground: 'wave', rotY: Math.PI },
+  { x: 12, z: 12, ground: 'wave', rotY: 0 },
+  { x: 12, z: 18, ground: 'wave', rotY: Math.PI },
   // the coast: the promenade is on the west half of each tile and the sea on the east
   { x: 18, z: 0, ground: 'waterfront', rotY: Q },
   { x: 18, z: 6, ground: 'waterfront', rotY: Q },

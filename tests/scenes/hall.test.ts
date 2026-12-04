@@ -378,3 +378,16 @@ describe('shadowRegion', () => {
     for (const x of h) expect(x % 2).toBe(0)
   })
 })
+
+
+describe('the strip east of the lobby', () => {
+  it('is paved with the lobby tile, not a lawn path', () => {
+    const files = PLACEMENTS.map((p) => p.file)
+    expect(files).not.toContain('kit_path_curve.glb')
+    for (const id of ['lobby_12_0', 'lobby_12_-6']) {
+      const t = PLACEMENTS.find((p) => p.id === id)
+      expect(t, id).toBeDefined()
+      expect(t?.file).toBe('kit_floor_lobby.glb')
+    }
+  })
+})

@@ -52,6 +52,9 @@ export const PLACEMENTS: readonly Placement[] = [
   { id: 'hall_jellyfish', file: 'hall_jellyfish.glb', x: 6, z: -6, hide: HIDE_FLOOR, zone: 'deepsea', footprint: { w: 4.8, d: 4.8 } },
   // lobby floor tiles under the rooms and in front of them
   ...TILE_ROWS.flatMap((z) => TILE_COLS.map((x) => ({ id: `lobby_${x}_${z}`, file: 'kit_floor_lobby.glb', x, z }))),
+  // the same tiles east of the lobby, under the shop and the strip in front of it (no lawn path)
+  { id: 'lobby_12_-6', file: 'kit_floor_lobby.glb', x: 12, z: -6 },
+  { id: 'lobby_12_0', file: 'kit_floor_lobby.glb', x: 12, z: 0 },
   // the building's west wall
   { id: 'wall_w1', file: 'kit_wall_straight.glb', x: -9, z: -6, rotY: Math.PI / 2 },
   { id: 'wall_w3', file: 'kit_wall_straight.glb', x: -9, z: 12, rotY: Math.PI / 2 },
@@ -189,7 +192,6 @@ export const PLACEMENTS: readonly Placement[] = [
   { id: 'step_stool', file: 'prop_step_stool.glb', x: 4.3, z: -3.0, footprint: { w: 0.6, d: 0.44 } },
   { id: 'crystals', file: 'prop_glow_crystals.glb', x: 8.1, z: -2.7, footprint: { w: 0.94, d: 0.88 } },
   // the open strip in front of the shop: lawn, a path, a café corner, a photo spot
-  { id: 'annex_path', file: 'kit_path_curve.glb', x: 12, z: -2 },
   { id: 'annex_tree', file: 'prop_tree_round.glb', x: 14.3, z: -3.7, footprint: { w: 0.5, d: 0.5 } },
   { id: 'annex_bush', file: 'prop_bush_round.glb', x: 9.8, z: 0.5, footprint: { w: 1.0, d: 0.9 } },
   { id: 'annex_lamp', file: 'prop_lamp_post.glb', x: 14.5, z: -1.4, footprint: { w: 0.4, d: 0.4 } },
