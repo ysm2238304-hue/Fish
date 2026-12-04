@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { MAX_FURNITURE, furnitureById, type PlacedFurniture } from '../../src/data/furniture'
 import { EconomyError } from '../../src/game/economy'
-import { buyFurniture, charmOf, moveFurniture, placeFurniture, stowFurniture, type PlaceCheck } from '../../src/game/furniture'
+import { GROUND_PRICE } from '../../src/data/economy'
+import { buyFurniture, charmOf, groundAt, moveFurniture, placeFurniture, setGround, stowFurniture, type PlaceCheck } from '../../src/game/furniture'
+import { RETILE_CELLS } from '../../src/scenes/shop3d/plaza'
 import { sampleSave } from '../helpers'
 
 const rich = () => {
@@ -97,5 +99,43 @@ describe('moveFurniture, stowFurniture and charmOf', () => {
     expect(charmOf(bought)).toBe(0)
     const out = placeFurniture(placeFurniture(bought, 'prop_bench', spot, 'a', ok), 'prop_fountain_small', { x: 4, z: 8, rot: 0 }, 'b', ok)
     expect(charmOf(out)).toBe(2 + 4)
+  })
+})
+
+describe('setGround', () => {
+  const cell = { x: 0, z: 12 } // the compass in the middle of the plaza
+  it('charges 150 and swaps the tile', () => {
+    expect(GROUND_PRICE).toBe(150)
+    expect(groundAt(rich(), cell)).toBe('compass')
+    const out = setGround(rich(), cell, 'grass')
+    expect(out.player.coins).toBe(1000 - 150)
+    expect(groundAt(out, cell)).toBe('grass')
+    expect(groundAt(out, { x: 0, z: 6 })).toBe('lobby') // the neighbours are untouched
+  })
+  it('refuses a cell outside the plaza, and the coast', () => {
+    expect(codeOf(() => setGround(rich(), { x: 0, z: 0 }, 'grass'))).toBe('not-found')
+    expect(codeOf(() => setGround(rich(), { x: 18, z: 6 }, 'grass'))).toBe('not-found')
+  })
+  it('refuses a ground that cannot be laid on land and when coins are short', () => {
+    expect(codeOf(() => setGround(rich(), cell, 'waterfront'))).toBe('not-found')
+    const poor = { ...sampleSave(), player: { ...sampleSave().player, coins: 149 } }
+    expect(codeOf(() => setGround(poor, cell, 'grass'))).toBe('poor')
+  })
+  it('is free and a no-op to the same ground', () => {
+    const save = rich()
+    expect(setGround(save, cell, 'compass')).toBe(save)
+    const changed = setGround(save, cell, 'wood')
+    const back = setGround(changed, cell, 'wood')
+    expect(back).toBe(changed)
+  })
+  it('puts a cell back to its original tile for the price of a re-tile and forgets the override', () => {
+    const swapped = setGround(rich(), cell, 'wood')
+    const back = setGround(swapped, cell, 'compass')
+    expect(groundAt(back, cell)).toBe('compass')
+    expect(back.ground).toEqual({})
+    expect(back.player.coins).toBe(1000 - 300)
+  })
+  it('knows every re-tilable cell', () => {
+    for (const c of RETILE_CELLS) expect(groundAt(rich(), c)).toBe(c.ground)
   })
 })

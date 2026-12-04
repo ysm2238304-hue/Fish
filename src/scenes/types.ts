@@ -1,3 +1,5 @@
+import type { Ground } from './shop3d/plaza'
+
 export type SceneId = 'tank2d' | 'aquarium3d'
 
 export interface Scene {
@@ -10,4 +12,6 @@ export interface Scene {
   setBuildMode?(itemId: string | null): void
   /** Tidy up what is already placed: pick pieces up, move them, put them away. */
   setOrganizeMode?(): void
+  /** Lay this tile on plaza cells the player clicks (null leaves the mode). */
+  setTileMode?(ground: Ground | null): void
 }

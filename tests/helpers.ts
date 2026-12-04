@@ -20,6 +20,7 @@ export function sampleSave(): SaveData {
     market: false,
     furniture: [],
     furnitureStock: {},
+    ground: {},
   }
 }
 

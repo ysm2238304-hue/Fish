@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { GROUND_PRICE } from '../data/economy'
 import { CHARM_CAP, MAX_FURNITURE, furnitureById } from '../data/furniture'
+import { RETILE_GROUNDS, type Ground } from '../scenes/shop3d/plaza'
 
-const props = defineProps<{ itemId: string | null; stock: Record<string, number>; charm: number; placed: number }>()
-const emit = defineEmits<{ pick: [id: string]; organize: []; done: [] }>()
+const props = defineProps<{ itemId: string | null; tile: Ground | null; stock: Record<string, number>; charm: number; placed: number }>()
+const emit = defineEmits<{ pick: [id: string]; organize: []; tile: [ground: Ground]; done: [] }>()
+
+const TILE_NAMES: Record<Ground, string> = { lobby: '大廳磚', compass: '羅盤磚', wave: '波浪磚', grass: '草地', wood: '木地板', waterfront: '海岸磚' }
 
 const holding = computed(() => (props.itemId ? furnitureById(props.itemId)?.name : undefined))
 const chips = computed(() =>
@@ -15,14 +19,19 @@ const chips = computed(() =>
 
 <template>
   <aside class="build" aria-label="佈置模式">
-    <p class="line">
+    <p v-if="tile" class="line">
+      <strong>鋪地磚：{{ TILE_NAMES[tile] }}</strong>
+      <span>點廣場上的一格（6 公尺見方）換地磚，每格 {{ GROUND_PRICE }} 幣・Esc 離開</span>
+    </p>
+    <p v-else class="line">
       <strong>{{ holding ? `佈置：${holding}` : '整理：點家具拿起來移動' }}</strong>
       <span>左鍵{{ holding ? '放置' : '拿起／放下' }}・R 旋轉・右鍵收回・Esc 離開</span>
     </p>
     <p class="line nums" role="status">魅力 {{ Math.min(charm, CHARM_CAP) }}/{{ CHARM_CAP }}　家具 {{ placed }}/{{ MAX_FURNITURE }}</p>
     <div class="chips">
-      <button v-for="c in chips" :key="c.id" type="button" :class="{ on: c.id === itemId }" @click="emit('pick', c.id)">{{ c.name }} ×{{ c.n }}</button>
-      <button v-if="holding" type="button" @click="emit('organize')">整理</button>
+      <button v-for="c in chips" :key="c.id" type="button" :class="{ on: c.id === itemId && !tile }" @click="emit('pick', c.id)">{{ c.name }} ×{{ c.n }}</button>
+      <button v-if="holding || tile" type="button" @click="emit('organize')">整理</button>
+      <button v-for="g in RETILE_GROUNDS" :key="g" type="button" :class="{ on: g === tile }" :title="`每格 ${GROUND_PRICE} 幣`" @click="emit('tile', g)">地磚・{{ TILE_NAMES[g] }}</button>
       <button type="button" class="done" @click="emit('done')">完成</button>
     </div>
   </aside>

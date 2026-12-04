@@ -27,9 +27,11 @@ import {
 } from './hall'
 import { disposeWorld, instantiate, loadMore, loadWorld, waterVolumes } from './hallLoader'
 import { moveToward, type Point2, type Rect } from './layout'
-import { BuildMode } from './buildMode'
+import { BuildMode, type Builder } from './buildMode'
+import { TileMode } from './tileMode'
 import { furnitureObstacles, furniturePlacement } from './placement'
-import { PLAZA_TARGET, groundHeight } from './plaza'
+import { GROUND_FILES, PLAZA_TARGET, RETILE_CELLS, cellKey, groundHeight, type Ground } from './plaza'
+import { groundAt } from '../../game/furniture'
 import { Bubbles, FishSwarm, ZONE_WATER, buildTankWater } from './tankWater'
 import { CHARM_CAP } from '../../data/furniture'
 import { charmOf } from '../../game/furniture'
@@ -100,6 +102,8 @@ interface Runtime {
   /** Files being fetched for newly placed furniture, and files that failed (not tried again). */
   furnitureLoading: boolean
   furnitureFailed: Set<string>
+  /** The ground tile standing on each re-tilable plaza cell (key "x,z"). */
+  tiles: Map<string, { obj: THREE_NS.Object3D; ground: Ground }>
   Loader: typeof GLTFLoaderType
   sun: THREE_NS.DirectionalLight
   /** The shadow region last applied, so the shadow box is only rebuilt when it changes. */
@@ -133,7 +137,7 @@ export class Shop3DScene implements Scene {
   private downAt: Point2 | null = null
   private dragged = false
   private pinchSpan = 0
-  private build: BuildMode | null = null
+  private build: Builder | null = null
   /** A build mode asked for while the models were still loading. */
   private pendingBuild: { itemId: string | null } | null = null
 
@@ -226,6 +230,47 @@ export class Shop3DScene implements Scene {
     this.startBuild(null)
   }
 
+  /** Lay this tile on plaza cells the player clicks; null leaves the mode. */
+  setTileMode(ground: Ground | null): void {
+    this.stopBuild()
+    if (ground === null) return
+    const rt = this.rt
+    if (!rt) return
+    this.route = []
+    this.pending = null
+    this.focus(PLAZA_TARGET, 22)
+    this.build = new TileMode(
+      {
+        T: rt.T,
+        scene: rt.scene,
+        game: this.game,
+        groundAt: (ev) => this.floorPoint(rt, ev),
+        changed: () => {
+          this.syncGround()
+          this.hooks.built()
+        },
+        say: (text) => this.hooks.say(text),
+        ended: () => {
+          this.stopBuild()
+          this.hooks.buildEnded()
+        },
+      },
+      ground,
+    )
+    this.build.start()
+    window.addEventListener('keydown', this.onKey)
+    rt.renderer.domElement.style.cursor = 'crosshair'
+  }
+
+  /** The floor point under a pointer position, or null. */
+  private floorPoint(rt: Runtime, ev: { clientX: number; clientY: number }): Point2 | null {
+    const rect = rt.renderer.domElement.getBoundingClientRect()
+    const ndc = new rt.T.Vector2(((ev.clientX - rect.left) / rect.width) * 2 - 1, -((ev.clientY - rect.top) / rect.height) * 2 + 1)
+    rt.raycaster.setFromCamera(ndc, rt.camera)
+    const at = new rt.T.Vector3()
+    return rt.raycaster.ray.intersectPlane(new rt.T.Plane(new rt.T.Vector3(0, 1, 0), 0), at) ? { x: at.x, z: at.z } : null
+  }
+
   private startBuild(itemId: string | null): void {
     const rt = this.rt
     if (!rt) {
@@ -248,10 +293,7 @@ export class Shop3DScene implements Scene {
         world: rt.world,
         game: this.game,
         marketOpen: () => rt.marketOpen,
-        groundAt: (ev) => {
-          const at = new rt.T.Vector3()
-          return ray(ev).ray.intersectPlane(new rt.T.Plane(new rt.T.Vector3(0, 1, 0), 0), at) ? { x: at.x, z: at.z } : null
-        },
+        groundAt: (ev) => this.floorPoint(rt, ev),
         pieceAt: (ev) => {
           const roots = [...rt.furniture.entries()].filter(([, e]) => e.obj.visible)
           const hit = ray(ev).intersectObjects(roots.map(([, e]) => e.obj), true)[0]
@@ -378,6 +420,7 @@ export class Shop3DScene implements Scene {
       furnitureSig: '',
       furnitureLoading: false,
       furnitureFailed: new Set(),
+      tiles: new Map(),
       Loader: GLTFLoader,
       sun,
       sunAt: { x: NaN, z: NaN, half: 0 },
@@ -396,6 +439,8 @@ export class Shop3DScene implements Scene {
       if (!src) continue // this file failed to load: the hall shows without it
       const obj = instantiate(src, p)
       scene.add(obj)
+      const tile = RETILE_CELLS.find((c) => p.id === `plaza_${c.ground}_${c.x}_${c.z}`)
+      if (tile) rt.tiles.set(cellKey(tile), { obj, ground: tile.ground })
       if (p.market) {
         obj.visible = (p.market === 'open') === marketOpen
         rt.marketModels[p.market].push(obj)
@@ -690,6 +735,39 @@ export class Shop3DScene implements Scene {
     }
   }
 
+  /** Are these model files loaded? If not, fetch them (one fetch at a time; files that fail are not tried again) and call `retry` afterwards. */
+  private ensureLoaded(rt: Runtime, files: readonly string[], retry: () => void): boolean {
+    const missing = [...new Set(files)].filter((f) => !rt.world.has(f) && !rt.furnitureFailed.has(f))
+    if (missing.length === 0) return true
+    if (!rt.furnitureLoading) {
+      rt.furnitureLoading = true
+      void loadMore(rt.T, rt.Loader, missing, (f) => assetUrl(`models/${f}`), rt.world).then(() => {
+        rt.furnitureLoading = false
+        for (const f of missing) if (!rt.world.has(f)) rt.furnitureFailed.add(f)
+        if (!this.disposed) retry()
+      })
+    }
+    return false
+  }
+
+  /** Lay the tiles the player chose on the plaza cells (swapping the model on a cell only when its ground changed). */
+  private syncGround(): void {
+    const rt = this.rt
+    if (!rt) return
+    for (const cell of RETILE_CELLS) {
+      const want = groundAt(this.game.save, cell)
+      const cur = rt.tiles.get(cellKey(cell))
+      if (!cur || cur.ground === want) continue
+      if (!this.ensureLoaded(rt, [GROUND_FILES[want]], () => this.syncGround())) continue
+      const src = rt.world.get(GROUND_FILES[want])
+      if (!src) continue
+      cur.obj.removeFromParent() // (the old tile's geometry is shared with its source: nothing to free)
+      const obj = instantiate(src, { id: `ground_${cellKey(cell)}`, file: GROUND_FILES[want], x: cell.x, z: cell.z, rotY: cell.rotY || undefined })
+      rt.scene.add(obj)
+      rt.tiles.set(cellKey(cell), { obj, ground: want })
+    }
+  }
+
   /**
    * Make the hall show the furniture the player placed: add, move and remove only what changed, then rebuild the
    * obstacles. Models that have not been fetched yet are loaded first (once); a file that fails is left out.
@@ -700,17 +778,7 @@ export class Shop3DScene implements Scene {
     const placed = this.game.save.furniture
     const sig = `${rt.marketOpen}|${placed.map((p) => `${p.uid}:${p.itemId}:${p.x}:${p.z}:${p.rot}:${p.mount ?? ''}`).join(';')}`
     if (sig === rt.furnitureSig) return
-    const missing = placed.map((p) => furniturePlacement(p).file).filter((f) => !rt.world.has(f) && !rt.furnitureFailed.has(f))
-    if (missing.length > 0) {
-      if (rt.furnitureLoading) return
-      rt.furnitureLoading = true
-      void loadMore(rt.T, rt.Loader, missing, (f) => assetUrl(`models/${f}`), rt.world).then(() => {
-        rt.furnitureLoading = false
-        for (const f of missing) if (!rt.world.has(f)) rt.furnitureFailed.add(f)
-        if (!this.disposed) this.syncFurniture()
-      })
-      return
-    }
+    if (!this.ensureLoaded(rt, placed.map((p) => furniturePlacement(p).file), () => this.syncFurniture())) return
     rt.furnitureSig = sig
     const keep = new Set(placed.map((p) => p.uid))
     for (const [uid, entry] of rt.furniture) {
@@ -955,6 +1023,7 @@ export class Shop3DScene implements Scene {
       this.syncLabels()
       this.syncMarket()
       this.syncFurniture()
+      this.syncGround()
     }
     this.updateCamera()
     this.updateSun()

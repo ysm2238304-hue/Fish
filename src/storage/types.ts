@@ -1,4 +1,5 @@
 import type { PlacedFurniture } from '../data/furniture'
+import type { Ground } from '../scenes/shop3d/plaza'
 import type { Zone } from '../data/types'
 import type { FishState } from '../sim/fish'
 
@@ -48,6 +49,8 @@ export interface SaveData {
   furniture: PlacedFurniture[]
   /** Furniture bought but not placed: item id to count. */
   furnitureStock: Record<string, number>
+  /** Plaza cells the player re-tiled: "x,z" of the cell to its ground (cells not listed keep their original tile). */
+  ground: Record<string, Ground>
 }
 
 export type SaveErrorCode = 'corrupt' | 'newer-version' | 'storage-unavailable' | 'invalid-code'

@@ -47,6 +47,20 @@ export const PLAZA_CELLS: readonly PlazaCell[] = [
   { x: 18, z: 18, ground: 'waterfront', rotY: Q },
 ]
 
+/** The cells the player may re-tile: the plaza and the café garden (the coast column is the sea-side promenade). */
+export const RETILE_CELLS: readonly PlazaCell[] = PLAZA_CELLS.filter((c) => c.x < 15)
+
+/** The land tiles a cell can be laid with. */
+export const RETILE_GROUNDS: readonly Ground[] = ['lobby', 'compass', 'wave', 'grass', 'wood']
+
+/** The key of a cell in the save's ground overrides. */
+export const cellKey = (c: { x: number; z: number }): string => `${c.x},${c.z}`
+
+/** The re-tilable cell under a floor point, or null when the point is elsewhere. */
+export function cellAt(p: Point2): PlazaCell | null {
+  return RETILE_CELLS.find((c) => Math.abs(p.x - c.x) < 3 && Math.abs(p.z - c.z) < 3) ?? null
+}
+
 /** The open plaza south of the lobby. */
 export const PLAZA_AREA: Rect = { minX: -9, maxX: 15, minZ: 3, maxZ: 21 }
 

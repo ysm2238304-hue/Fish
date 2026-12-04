@@ -1,6 +1,8 @@
+import { GROUND_PRICE } from '../data/economy'
 import { MAX_FURNITURE, furnitureById, type PlacedFurniture } from '../data/furniture'
 import type { Zone } from '../data/types'
 import type { SaveData } from '../storage/types'
+import { RETILE_CELLS, RETILE_GROUNDS, cellKey, type Ground } from '../scenes/shop3d/plaza'
 import { EconomyError } from './economy'
 
 /** Where a piece goes: the free-standing position and turn, plus the hanging spot or fish room if it needs one. */
@@ -75,4 +77,23 @@ export function stowFurniture(save: SaveData, uid: string): SaveData {
 /** The charm of everything standing in the hall (not yet capped). */
 export function charmOf(save: SaveData): number {
   return save.furniture.reduce((sum, p) => sum + (furnitureById(p.itemId)?.charm ?? 0), 0)
+}
+
+/** The ground of a plaza cell now: what the player laid, or the cell's original tile. */
+export function groundAt(save: SaveData, cell: { x: number; z: number }): Ground {
+  const original = RETILE_CELLS.find((c) => c.x === cell.x && c.z === cell.z)?.ground
+  return save.ground[cellKey(cell)] ?? original ?? 'wave'
+}
+
+/** Lay a new tile on one cell of the plaza for GROUND_PRICE; the same tile again is free and changes nothing. */
+export function setGround(save: SaveData, cell: { x: number; z: number }, ground: Ground): SaveData {
+  const original = RETILE_CELLS.find((c) => c.x === cell.x && c.z === cell.z)
+  if (!original || !(RETILE_GROUNDS as readonly Ground[]).includes(ground)) throw new EconomyError('not-found')
+  if (groundAt(save, cell) === ground) return save
+  if (save.player.coins < GROUND_PRICE) throw new EconomyError('poor')
+  const key = cellKey(cell)
+  const next = { ...save.ground }
+  if (ground === original.ground) delete next[key]
+  else next[key] = ground
+  return { ...save, player: { ...save.player, coins: save.player.coins - GROUND_PRICE }, ground: next }
 }

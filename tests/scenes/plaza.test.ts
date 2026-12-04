@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { CAM_LIMITS, HALL_BOUNDS } from '../../src/scenes/shop3d/hall'
 import type { Rect } from '../../src/scenes/shop3d/layout'
 import {
-  BUILD_AREA, GROUND_FILES, MARKET_AREA, MOUNTS, NO_BUILD, PLAZA_AREA, PLAZA_CELLS, PLAZA_TARGET, SEA, STEPS, groundHeight,
+  BUILD_AREA, GROUND_FILES, MARKET_AREA, MOUNTS, NO_BUILD, PLAZA_AREA, PLAZA_CELLS, PLAZA_TARGET, RETILE_CELLS, RETILE_GROUNDS, SEA, STEPS, cellAt, groundHeight,
 } from '../../src/scenes/shop3d/plaza'
 
 const inside = (inner: Rect, outer: Rect) =>
@@ -95,5 +95,23 @@ describe('camera', () => {
     expect(CAM_LIMITS.maxDist).toBeGreaterThanOrEqual(40)
     expect(PLAZA_TARGET.x).toBeGreaterThan(HALL_BOUNDS.minX)
     expect(PLAZA_TARGET.z).toBeLessThan(HALL_BOUNDS.maxZ)
+  })
+})
+
+describe('re-tiling', () => {
+  it('lets the plaza and the garden be re-tiled, but not the sea-side coast column', () => {
+    expect(RETILE_CELLS).toHaveLength(12)
+    expect(RETILE_CELLS.every((c) => c.x < 15)).toBe(true)
+  })
+  it('offers the five land tiles, each with a model file', () => {
+    expect([...RETILE_GROUNDS].sort()).toEqual(['compass', 'grass', 'lobby', 'wave', 'wood'])
+    for (const g of RETILE_GROUNDS) expect(GROUND_FILES[g]).toMatch(/\.glb$/)
+  })
+  it('finds the cell under a point, and none outside the plaza', () => {
+    expect(cellAt({ x: 0.5, z: 12.2 })).toMatchObject({ x: 0, z: 12 })
+    expect(cellAt({ x: 11, z: 7 })).toMatchObject({ x: 12, z: 6 })
+    expect(cellAt({ x: -8.9, z: 20.9 })).toMatchObject({ x: -6, z: 18 })
+    expect(cellAt({ x: 18, z: 6 })).toBeNull() // the coast
+    expect(cellAt({ x: 0, z: 0 })).toBeNull() // the lobby
   })
 })

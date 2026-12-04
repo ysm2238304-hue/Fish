@@ -152,3 +152,21 @@ describe('furniture in a save', () => {
     expect(parseSave(raw).furnitureStock).toEqual({ prop_bench: 2 })
   })
 })
+
+describe('ground in a save', () => {
+  it('is {} for an old save', () => {
+    const raw = JSON.parse(JSON.stringify(sampleSave()))
+    delete raw.ground
+    expect(parseSave(raw).ground).toEqual({})
+  })
+  it('keeps known cells with a land ground and drops unknown cells and grounds', () => {
+    const raw = JSON.parse(JSON.stringify(sampleSave()))
+    raw.ground = { '0,12': 'grass', '12,6': 'wood', '99,99': 'grass', '0,6': 'lava', '18,6': 'grass', '-6,6': 7, '0,18': 'waterfront' }
+    expect(parseSave(raw).ground).toEqual({ '0,12': 'grass', '12,6': 'wood' })
+  })
+  it('is {} when the field is not an object', () => {
+    const raw = JSON.parse(JSON.stringify(sampleSave()))
+    raw.ground = 'grass'
+    expect(parseSave(raw).ground).toEqual({})
+  })
+})

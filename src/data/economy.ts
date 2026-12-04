@@ -39,3 +39,6 @@ export function fishPrice(species: Species): number | null {
 export function sellPrice(species: Species): number {
   return species.kind === 'couple' ? 100 : FISH_PRICE[species.kind] / 2
 }
+
+/** What laying a new tile on one 6 m cell of the plaza costs. */
+export const GROUND_PRICE = 150

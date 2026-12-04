@@ -1,5 +1,6 @@
 import { ZONES, type Zone } from '../data/types'
 import { DISPLAY_CAP } from '../data/economy'
+import { RETILE_CELLS, RETILE_GROUNDS, cellKey, type Ground } from '../scenes/shop3d/plaza'
 import { MAX_FURNITURE, furnitureById, type PlacedFurniture } from '../data/furniture'
 import { SPECIES } from '../data/species'
 import { STAGES, type FishState } from '../sim/fish'
@@ -113,6 +114,14 @@ function parseFurnitureStock(raw: unknown): Record<string, number> {
   return out
 }
 
+function parseGround(raw: unknown): Record<string, Ground> {
+  if (!isObj(raw)) return {}
+  const cells = new Set(RETILE_CELLS.map(cellKey))
+  const out: Record<string, Ground> = {}
+  for (const [key, g] of Object.entries(raw)) if (cells.has(key) && (RETILE_GROUNDS as readonly unknown[]).includes(g)) out[key] = g as Ground
+  return out
+}
+
 function parseOrderDoneAt(raw: unknown): Record<string, number> {
   if (raw === undefined) return {}
   if (!isObj(raw)) throw corrupt('orderDoneAt')
@@ -187,5 +196,6 @@ export function parseSave(raw: unknown): SaveData {
     market: parseMarket(raw.market),
     furniture: parseFurniture(raw.furniture),
     furnitureStock: parseFurnitureStock(raw.furnitureStock),
+    ground: parseGround(raw.ground),
   }
 }

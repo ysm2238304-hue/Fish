@@ -10,6 +10,16 @@ import { canPlace, furniturePlacement, nearestMount, snap, type Rot } from './pl
 
 type THREE = typeof THREE_NS
 
+/** What the scene drives while the player is building: placing furniture, tidying it, or laying tiles. */
+export interface Builder {
+  start(): void
+  stop(): void
+  hover(ev: { clientX: number; clientY: number }): void
+  click(ev: { clientX: number; clientY: number; button: number }): void
+  /** Returns true when the key was used. */
+  key(ev: { key: string }): boolean
+}
+
 /** What build mode needs from the 3D hall around it. */
 export interface BuildContext {
   T: THREE
@@ -37,7 +47,7 @@ const BAD = 0xe85a5a
  * Placing furniture from the stock (itemId) or tidying what is already placed (itemId null: pick a piece up, drop it
  * somewhere else, or put it away). A see-through copy follows the pointer, green where the piece may go and red where not.
  */
-export class BuildMode {
+export class BuildMode implements Builder {
   private rot: Rot = 0
   private ghost: THREE_NS.Object3D | null = null
   private ghostMaterials: THREE_NS.Material[] = []

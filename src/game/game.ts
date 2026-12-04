@@ -58,6 +58,7 @@ export class Game {
       orderDoneAt: { ...this.current.orderDoneAt },
       furniture: this.current.furniture.map((d) => ({ ...d })),
       furnitureStock: { ...this.current.furnitureStock },
+      ground: { ...this.current.ground },
       fish: this.current.fish.map((f) => ({ ...f })),
     }
   }
