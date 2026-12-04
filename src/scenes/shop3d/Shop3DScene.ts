@@ -25,6 +25,7 @@ import {
 import { disposeWorld, instantiate, loadWorld, waterVolumes } from './hallLoader'
 import { moveToward, type Point2, type Rect } from './layout'
 import { FishSwarm, buildTankWater } from './tankWater'
+import { VISITOR_FILES, VISIT_SPOTS, createVisitor, stepVisitor, type Visitor, type VisitorControl } from './visitors'
 import { facingAfter, findPath, walkBob } from './walk'
 
 type THREE = typeof THREE_NS
@@ -44,6 +45,9 @@ const KEEPER_HEIGHT = 0.95
 const PENGUIN_HEIGHT = 0.85
 const PENGUIN_AT: Point2 = { x: 11.3, z: -8.4 }
 const BIG_TANK_FISH = 6
+const VISITOR_COUNT = 3
+const VISITOR_SPEED = 1.3
+const VISITOR_HEIGHT = 0.9
 const DEFAULT_KEEPER = 'keeper_01'
 const TAP_SLOP_PX = 8
 const WARM = 0xfff1e2 // multiplied into the 2D characters so they sit in the room's light
@@ -58,6 +62,8 @@ interface Runtime {
   billboards: Billboard[]
   hitBoxes: THREE_NS.Mesh[]
   swarms: { zone: Zone; swarm: FishSwarm }[]
+  visitors: { state: Visitor; bb: Billboard }[]
+  visitorControl: VisitorControl
   textures: Map<string, THREE_NS.Texture>
   world: Map<string, THREE_NS.Object3D>
   obstacles: Rect[]
@@ -192,6 +198,7 @@ export class Shop3DScene implements Scene {
     scene.add(sun, sun.target)
 
     const textures = new Map<string, THREE_NS.Texture>()
+    const obstacles = obstacleRects() // one array, so the path finder's grid is built once
     const rt: Runtime = {
       T, renderer, scene, camera,
       raycaster: new T.Raycaster(),
@@ -199,9 +206,17 @@ export class Shop3DScene implements Scene {
       billboards: [],
       hitBoxes: [],
       swarms: [],
+      visitors: [],
+      visitorControl: {
+        choose: (from) => {
+          const spot = VISIT_SPOTS[Math.floor(Math.random() * VISIT_SPOTS.length)]
+          return findPath(from, spot, obstacles, HALL_BOUNDS)
+        },
+        idle: () => 3000 + Math.random() * 5000,
+      },
       textures,
       world,
-      obstacles: obstacleRects(),
+      obstacles,
     }
     rt.billboards.push(rt.keeper)
 
@@ -249,6 +264,18 @@ export class Shop3DScene implements Scene {
     penguin.root.position.set(PENGUIN_AT.x, 0, PENGUIN_AT.z)
     rt.billboards.push(penguin)
     scene.add(penguin.root, rt.keeper.root)
+
+    // visitors strolling about
+    const files = [...VISITOR_FILES].sort(() => Math.random() - 0.5).slice(0, VISITOR_COUNT)
+    files.forEach((file, i) => {
+      const start = VISIT_SPOTS[Math.floor(Math.random() * VISIT_SPOTS.length)]
+      const bb = createBillboard(T, { tint: WARM, shadow: 0.25 })
+      bb.root.position.set(start.x, 0, start.z)
+      rt.billboards.push(bb)
+      scene.add(bb.root)
+      rt.visitors.push({ state: createVisitor(`v${i}`, file, start, Math.random() * 3000), bb })
+      this.texture(rt, file, (t) => bb.setTexture(t, VISITOR_HEIGHT))
+    })
     this.texture(rt, 'helper_penguin.webp', (t) => penguin.setTexture(t, PENGUIN_HEIGHT))
 
     this.rt = rt
@@ -490,6 +517,12 @@ export class Shop3DScene implements Scene {
     rt.keeper.root.position.set(this.pos.x, 0, this.pos.z)
     rt.keeper.setPose({ lift: bob.lift, squash: bob.squash, facing: this.facing })
 
+    for (const v of rt.visitors) {
+      v.state = stepVisitor(v.state, dt, VISITOR_SPEED, rt.visitorControl)
+      const bob = v.state.moving ? walkBob(v.state.walked) : { lift: 0, squash: 1 }
+      v.bb.root.position.set(v.state.pos.x, 0, v.state.pos.z)
+      v.bb.setPose({ lift: bob.lift, squash: bob.squash, facing: v.state.facing })
+    }
     for (const s of rt.swarms) s.swarm.update(this.clock)
     if (now - this.lastSync > 700) {
       this.lastSync = now

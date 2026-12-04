@@ -1,0 +1,66 @@
+import { moveToward, type Point2 } from './layout'
+import { facingAfter } from './walk'
+
+/** Pictures used for visitors walking around the hall (customers from the 2D game). */
+export const VISITOR_FILES: string[] = [
+  'customer_collector.webp',
+  'customer_dessert.webp',
+  'customer_photographer.webp',
+  'customer_professor.webp',
+  'customer_scaper.webp',
+]
+
+/** Places visitors like to stop: in front of each room, by the benches, near the shop. All must be in the open. */
+export const VISIT_SPOTS: readonly Point2[] = [
+  { x: -6, z: -4.3 },
+  { x: 0, z: -4.3 },
+  { x: 6, z: -0.9 },
+  { x: 3.3, z: -2.4 },
+  { x: -5, z: 0.6 },
+  { x: -1.6, z: 0.6 },
+  { x: -3, z: 1.8 },
+  { x: 10.4, z: -3.2 },
+  { x: 10.4, z: -6.4 },
+]
+
+export interface Visitor {
+  id: string
+  file: string
+  pos: Point2
+  route: Point2[]
+  /** How long to keep standing before choosing somewhere new to go. */
+  waitMs: number
+  /** Metres walked so far (drives the walking bounce). */
+  walked: number
+  facing: 1 | -1
+  moving: boolean
+}
+
+export interface VisitorControl {
+  /** The waypoints to walk from here to somewhere new; [] when there is no way. */
+  choose(from: Point2): Point2[]
+  /** How long to stand at the end of a walk. */
+  idle(): number
+}
+
+export function createVisitor(id: string, file: string, pos: Point2, waitMs: number): Visitor {
+  return { id, file, pos: { ...pos }, route: [], waitMs, walked: 0, facing: 1, moving: false }
+}
+
+/** Advance one visitor by `dtMs`: stand, pick a destination, walk there, stand again. Returns a new value. */
+export function stepVisitor(v: Visitor, dtMs: number, speed: number, ctl: VisitorControl): Visitor {
+  const dt = Math.max(0, dtMs)
+  if (v.route.length === 0) {
+    const waitMs = v.waitMs - dt
+    if (waitMs > 0) return { ...v, waitMs, moving: false }
+    const route = ctl.choose(v.pos)
+    return { ...v, route, waitMs: route.length > 0 ? 0 : 1000, moving: false }
+  }
+  const step = moveToward(v.pos, v.route[0], speed, dt)
+  const dx = step.pos.x - v.pos.x
+  const walked = v.walked + Math.hypot(dx, step.pos.z - v.pos.z)
+  const facing = facingAfter(v.facing, dx)
+  const route = step.arrived ? v.route.slice(1) : v.route
+  if (route.length === 0) return { ...v, pos: step.pos, route, walked, facing, moving: false, waitMs: ctl.idle() }
+  return { ...v, pos: step.pos, route, walked, facing, moving: dt > 0 }
+}
