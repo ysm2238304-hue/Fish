@@ -1,4 +1,4 @@
-import { furnitureById } from '../data/furniture'
+import { TUNNEL, furnitureById } from '../data/furniture'
 import { BASE_DISPLAY_CAP } from '../data/economy'
 import type { Zone } from '../data/types'
 import type { SaveData } from '../storage/types'
@@ -17,6 +17,7 @@ export function tankSlots(save: SaveData): TankSlot[] {
     const capacity = furnitureById(p.itemId)?.tank?.capacity
     if (capacity && p.zone) out.push({ uid: p.uid, zone: p.zone, capacity })
   }
+  if (save.tunnel) out.push({ uid: 'tunnel', zone: save.tunnel, capacity: TUNNEL.capacity })
   return out
 }
 

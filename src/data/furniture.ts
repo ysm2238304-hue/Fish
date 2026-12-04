@@ -117,3 +117,6 @@ const BY_ID = new Map(FURNITURE.map((d) => [d.id, d]))
 export function furnitureById(id: string): FurnitureDef | undefined {
   return BY_ID.get(id)
 }
+
+/** The ocean tunnel, once bought, is a fish room of its own: it shows 4 more fish of one chosen zone. */
+export const TUNNEL = { price: 1500, stars: 4, capacity: 4 } as const

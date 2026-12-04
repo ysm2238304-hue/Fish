@@ -246,7 +246,7 @@ describe('main gate, steps and ocean tunnel', () => {
     expect(isFree({ x: -7, z: 3 }, rects, HALL_BOUNDS)).toBe(false)
     expect(isFree({ x: -7, z: 7.5 }, rects, HALL_BOUNDS)).toBe(false)
     const spot = hotspotById('tunnel')!
-    expect(spot.action.kind).toBe('say')
+    expect(spot.action.kind).toBe('tunnel')
     expect(isFree(spot.stand, rects, HALL_BOUNDS)).toBe(true)
     const path = findPath(START, spot.stand, rects, HALL_BOUNDS)
     expect(path[path.length - 1]).toEqual(spot.stand)

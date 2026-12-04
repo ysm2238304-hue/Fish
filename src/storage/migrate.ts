@@ -83,6 +83,11 @@ function parseMarket(raw: unknown): boolean {
   return raw === true
 }
 
+/** The tunnel's fish room: only a known zone counts; anything else leaves the tunnel unbought. */
+function parseTunnel(raw: unknown): Zone | null {
+  return typeof raw === 'string' && (ZONES as readonly string[]).includes(raw) ? (raw as Zone) : null
+}
+
 /** Placed furniture: bad entries (unknown item, odd position or turn, repeated uid) are dropped one by one. */
 function parseFurniture(raw: unknown): PlacedFurniture[] {
   if (!Array.isArray(raw)) return []
@@ -195,6 +200,7 @@ export function parseSave(raw: unknown): SaveData {
     reputation: parseReputation(raw.reputation),
     orderDoneAt: parseOrderDoneAt(raw.orderDoneAt),
     market: parseMarket(raw.market),
+    tunnel: parseTunnel(raw.tunnel),
     furniture: parseFurniture(raw.furniture),
     furnitureStock: parseFurnitureStock(raw.furnitureStock),
     ground: parseGround(raw.ground),

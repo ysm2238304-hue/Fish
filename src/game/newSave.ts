@@ -23,6 +23,7 @@ export function createNewSave(now: number, playerName = '我的水族館'): Save
     reputation: 0,
     orderDoneAt: {},
     market: false,
+    tunnel: null,
     furniture: [],
     furnitureStock: {},
     ground: {},

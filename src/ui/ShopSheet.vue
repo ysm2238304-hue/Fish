@@ -4,12 +4,12 @@ import { assetUrl } from '../data/assets'
 import { MARKET_UNLOCK, fishPrice, sellPrice } from '../data/economy'
 import { DECOR, FOODS, GADGETS, MEDICINES, PEARLS, RECIPES, foodAbout, getItem } from '../data/items'
 import { SPECIES } from '../data/species'
-import { furnitureById } from '../data/furniture'
+import { TUNNEL, furnitureById } from '../data/furniture'
 import { ZONES, type Species, type Zone } from '../data/types'
 import type { Game } from '../game/game'
 import { buyFish, buyItem, craft, sellFish, sellPearl } from '../game/economy'
 import { buyFurniture, charmOf } from '../game/furniture'
-import { unlockMarket } from '../game/market'
+import { buyTunnel, unlockMarket } from '../game/market'
 import { starsFor } from '../game/orders'
 import { describeEconomyError, newFishId } from '../game/shopActions'
 import { ZONE_LABELS } from '../scenes/tank2d/layout'
@@ -43,6 +43,7 @@ const stock = computed(() => (version.value, { ...props.game.save.furnitureStock
 const charm = computed(() => (version.value, charmOf(props.game.save)))
 const placedCount = computed(() => (version.value, props.game.save.furniture.length))
 const marketOpen = computed(() => (version.value, props.game.save.market))
+const tunnel = computed(() => (version.value, props.game.save.tunnel))
 const owned = (id: string) => (version.value, props.game.save.inventory[id] ?? 0)
 
 const bg = {
@@ -62,6 +63,7 @@ function run(action: (save: SaveData) => SaveData, ok: string): void {
 }
 
 const openMarket = () => run((save) => unlockMarket(save), '市集開張了！東邊海岸步道可以逛了')
+const openTunnel = () => run((save) => buyTunnel(save, zone.value), `海底隧道開張了！裡面會展出${ZONE_LABELS[zone.value]}的魚`)
 const buyFurn = (id: string) => run((save) => buyFurniture(save, id), `買了 ${furnitureById(id)?.name ?? ''}，可以去擺放`)
 const buySpecies = (s: Species) => run((save) => buyFish(save, s.id, newFishId(Date.now())), `買了 ${s.zh}！`)
 const buyThing = (id: string, zh: string) => run((save) => buyItem(save, id), `買了 ${zh}`)
@@ -83,7 +85,7 @@ const sell = (id: string, zh: string, price: number) => run((save) => sellFish(s
       <nav class="tabs">
         <button v-for="[id, label] in TABS" :key="id" type="button" :class="{ on: tab === id }" :aria-pressed="tab === id" @click="tab = id">{{ label }}</button>
       </nav>
-      <nav v-if="tab === 'fish' || tab === 'decor'" class="tabs sub">
+      <nav v-if="tab === 'fish' || tab === 'decor' || (tab === 'expand' && !tunnel)" class="tabs sub">
         <button v-for="z in ZONES" :key="z" type="button" :class="{ on: zone === z }" :aria-pressed="zone === z" @click="zone = z">{{ ZONE_LABELS[z] }}</button>
       </nav>
       <p class="msg" role="status">{{ message }}</p>
@@ -143,6 +145,13 @@ const sell = (id: string, zh: string, price: number) => run((save) => sellFish(s
             <small>拆掉東邊的施工圍欄，開放海岸步道，擺上攤位和長椅，客人會更愛逛。</small>
             <small>需要口碑 ★{{ MARKET_UNLOCK.stars }}（現在 ★{{ stars }}）</small>
             <button type="button" :disabled="marketOpen" @click="openMarket">{{ marketOpen ? '已開張' : `${MARKET_UNLOCK.price} 幣` }}</button>
+          </article>
+          <article class="card wide">
+            <strong>🐠 海底隧道</strong>
+            <small>西邊的海底隧道開張後，可以多展出 {{ TUNNEL.capacity }} 條魚。上面先選好要展出哪一區的魚，只能買一次。</small>
+            <small v-if="tunnel">已開張，展出{{ ZONE_LABELS[tunnel] }}的魚</small>
+            <small v-else>需要口碑 ★{{ TUNNEL.stars }}（現在 ★{{ stars }}），展出{{ ZONE_LABELS[zone] }}的魚</small>
+            <button type="button" :disabled="!!tunnel" @click="openTunnel">{{ tunnel ? '已開張' : `${TUNNEL.price} 幣` }}</button>
           </article>
         </template>
         <template v-else>

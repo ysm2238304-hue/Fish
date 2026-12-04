@@ -1,3 +1,4 @@
+import { TUNNEL } from '../../data/furniture'
 import type { Zone } from '../../data/types'
 import { ZONE_LABELS } from '../tank2d/layout'
 import { clampTo, type Point2, type Rect } from './layout'
@@ -246,7 +247,13 @@ export function obstacleRects(marketOpen: boolean = false): Rect[] {
   return rects
 }
 
-export type HotspotAction = { kind: 'shop' } | { kind: 'tank'; zone: Zone } | { kind: 'say'; text: string }
+export type HotspotAction = { kind: 'shop' } | { kind: 'tank'; zone: Zone } | { kind: 'say'; text: string } | { kind: 'tunnel' }
+
+/** What the tunnel sign says: how to open it, or which fish swim there now. */
+export function tunnelNote(tunnel: Zone | null): string {
+  if (!tunnel) return `海底隧道還沒開放：口碑 ★${TUNNEL.stars} 並付 ${TUNNEL.price} 金幣（商店「擴建」分頁）就能開張，可多展出 ${TUNNEL.capacity} 條魚。`
+  return `海底隧道裡游著${ZONE_LABELS[tunnel]}的魚（多展出 ${TUNNEL.capacity} 條）。`
+}
 
 /** Something in the hall the player can tap. Add an entry here (and handle its action) to add an interaction. */
 export interface Hotspot {
@@ -273,7 +280,7 @@ export const HOTSPOTS: readonly Hotspot[] = [
   {
     id: 'tunnel',
     label: '海底隧道',
-    action: { kind: 'say', text: '海底隧道整修中，之後會開放！' },
+    action: { kind: 'tunnel' },
     stand: { x: -4.2, z: 3 },
     hit: { x: -7.0, y: 1.3, z: 3, w: 3.8, h: 2.6, d: 11 },
     labelAt: { x: -7.0, y: 3.4, z: 3 },

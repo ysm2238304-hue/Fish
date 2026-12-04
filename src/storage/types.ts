@@ -45,6 +45,8 @@ export interface SaveData {
   orderDoneAt: Record<string, number>
   /** The east market has been bought and its fences are down. */
   market: boolean
+  /** The ocean tunnel has been bought and shows fish of this zone (null: not bought). */
+  tunnel: Zone | null
   /** Furniture standing in the plaza and the hall. */
   furniture: PlacedFurniture[]
   /** Furniture bought but not placed: item id to count. */

@@ -24,6 +24,7 @@ import {
   panDelta,
   shadowRegion,
   type HotspotAction,
+  tunnelNote,
 } from './hall'
 import { disposeWorld, instantiate, loadMore, loadWorld, waterVolumes } from './hallLoader'
 import { moveToward, type Point2, type Rect } from './layout'
@@ -36,7 +37,7 @@ import { Bubbles, FishSwarm, ZONE_WATER, buildTankWater, distributeFish } from '
 import { tankSlots } from '../../game/tanks'
 import { BASE_DISPLAY_CAP } from '../../data/economy'
 import { furnitureById } from '../../data/furniture'
-import { CHARM_CAP } from '../../data/furniture'
+import { CHARM_CAP, TUNNEL } from '../../data/furniture'
 import { charmOf } from '../../game/furniture'
 import { readyCoinsByZone } from '../../game/hints'
 import { outfitKey, outfitsFor } from '../../data/outfits'
@@ -109,6 +110,8 @@ interface Runtime {
   tiles: Map<string, { obj: THREE_NS.Object3D; ground: Ground }>
   /** The water, bubbles and fish of each placed display tank, by furniture uid. */
   tankRigs: Map<string, { zone: Zone; water: THREE_NS.Group; layer: THREE_NS.Group; bubbles: Bubbles; swarm: FishSwarm }>
+  /** The ocean tunnel's water: where it is, and which zone's colour it wears now (null until first built). */
+  tunnel: { volumes: THREE_NS.Box3[]; glowAt: THREE_NS.Vector3; glow: THREE_NS.PointLight | null; zone: Zone | null }
   Loader: typeof GLTFLoaderType
   sun: THREE_NS.DirectionalLight
   /** The shadow region last applied, so the shadow box is only rebuilt when it changes. */
@@ -439,6 +442,7 @@ export class Shop3DScene implements Scene {
       furnitureFailed: new Set(),
       tiles: new Map(),
       tankRigs: new Map(),
+      tunnel: { volumes: [], glowAt: new T.Vector3(), glow: null, zone: null },
       Loader: GLTFLoader,
       sun,
       sunAt: { x: NaN, z: NaN, half: 0 },
@@ -467,6 +471,14 @@ export class Shop3DScene implements Scene {
       if (!waterZone) continue
       const volumes = waterVolumes(T, obj).map((v) => v.box)
       const kind = waterZone === 'deepsea' ? 'cylinder' : 'box'
+      if (p.id === 'hall_tunnel') {
+        // the tunnel's water follows the save (bought or not), so it is built by syncTunnel
+        const facing = p.rotY ?? 0
+        const mid = volumes.reduce((c, v) => c.add(v.getCenter(new T.Vector3())), new T.Vector3()).divideScalar(Math.max(1, volumes.length))
+        rt.tunnel.volumes = volumes
+        rt.tunnel.glowAt.set(mid.x + Math.sin(facing) * 0.8, mid.y + 0.4, mid.z + Math.cos(facing) * 0.8)
+        continue
+      }
       const water = buildTankWater(T, volumes, waterZone, kind)
       scene.add(water)
       // the water throws a soft glow of its own colour into the room
@@ -531,6 +543,7 @@ export class Shop3DScene implements Scene {
     this.rt = rt
     this.syncKeeperAvatar()
     this.syncFish()
+    this.syncTunnel()
     this.syncFurniture()
     this.syncLabels()
     if (this.pendingBuild) {
@@ -788,6 +801,34 @@ export class Shop3DScene implements Scene {
     })
   }
 
+  /** Dress the ocean tunnel in the water of the zone it was bought for (coral blue until then, with no fish). */
+  private syncTunnel(): void {
+    const rt = this.rt
+    if (!rt || rt.tunnel.volumes.length === 0) return
+    const bought = this.game.save.tunnel
+    const zone = bought ?? 'coral'
+    if (rt.tunnel.zone === zone) return
+    rt.tunnel.zone = zone
+    this.removeTankRig(rt, 'tunnel')
+    rt.tunnel.glow?.removeFromParent()
+    const water = buildTankWater(rt.T, rt.tunnel.volumes, zone, 'box')
+    rt.scene.add(water)
+    const glow = new rt.T.PointLight(ZONE_WATER[zone], 2.2, 4.5, 2)
+    glow.position.copy(rt.tunnel.glowAt)
+    rt.scene.add(glow)
+    rt.tunnel.glow = glow
+    const layer = new rt.T.Group()
+    rt.scene.add(layer)
+    rt.tankRigs.set('tunnel', {
+      zone,
+      water,
+      layer,
+      bubbles: new Bubbles(rt.T, water, rt.tunnel.volumes),
+      swarm: new FishSwarm(rt.T, layer, rt.tunnel.volumes, TUNNEL.capacity, (file, ready) => this.texture(rt, `fish/${file}`, ready)),
+    })
+    this.syncFish()
+  }
+
   private removeTankRig(rt: Runtime, uid: string): void {
     const rig = rt.tankRigs.get(uid)
     if (!rig) return
@@ -1040,6 +1081,7 @@ export class Shop3DScene implements Scene {
           const action = this.pending
           this.pending = null
           if (action?.kind === 'say') this.hooks.say(action.text)
+          else if (action?.kind === 'tunnel') this.hooks.say(tunnelNote(this.game.save.tunnel))
           else if (action) {
             this.hooks.act(action)
             if (this.rt !== rt) return // the action switched scenes and this one was torn down
@@ -1090,6 +1132,7 @@ export class Shop3DScene implements Scene {
       this.syncMarket()
       this.syncFurniture()
       this.syncGround()
+      this.syncTunnel()
     }
     this.updateCamera()
     this.updateSun()
