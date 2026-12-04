@@ -15,7 +15,12 @@ function parseFish(raw: unknown, i: number): FishState {
   if (![stageElapsedMs, ageMs, satiety, intimacy].every(isNum)) throw corrupt(`fish[${i}] numbers`)
   if (sickUntil !== null && !isNum(sickUntil)) throw corrupt(`fish[${i}].sickUntil`)
   if (raw.coinPool !== undefined && !isNum(raw.coinPool)) throw corrupt(`fish[${i}].coinPool`)
-  return { ...(raw as unknown as FishState), coinPool: raw.coinPool === undefined ? 0 : (raw.coinPool as number) }
+  if (raw.pearlPool !== undefined && !isNum(raw.pearlPool)) throw corrupt(`fish[${i}].pearlPool`)
+  return {
+    ...(raw as unknown as FishState),
+    coinPool: raw.coinPool === undefined ? 0 : (raw.coinPool as number),
+    pearlPool: raw.pearlPool === undefined ? 0 : (raw.pearlPool as number),
+  }
 }
 
 function parseInventory(raw: unknown): Record<string, number> {

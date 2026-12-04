@@ -55,6 +55,26 @@ export const GADGETS: readonly GadgetItem[] = [
   { id: AUTO_SCRAPER_ID, zh: '自動擦缸機', icon: 'icon_tool_scraper.webp', price: 300, about: '魚缸不會髒到影響產幣', gadget: true },
 ]
 
+/** Pearls the fish make: the colour follows the tank the fish lives in. */
+export interface PearlItem {
+  id: string
+  zh: string
+  icon: string
+  zone: Zone
+  /** What the shop pays for one. */
+  price: number
+}
+
+export const PEARLS: readonly PearlItem[] = [
+  { id: 'pearl_white', zh: '白珍珠', icon: 'pearl_white.webp', zone: 'freshwater', price: 15 },
+  { id: 'pearl_pink', zh: '粉珍珠', icon: 'pearl_pink.webp', zone: 'coral', price: 25 },
+  { id: 'pearl_blue', zh: '藍珍珠', icon: 'pearl_blue.webp', zone: 'deepsea', price: 40 },
+]
+
+export function pearlIdFor(zone: Zone): string {
+  return (PEARLS.find((p) => p.zone === zone) as PearlItem).id
+}
+
 export const FOODS: readonly FoodItem[] = [
   { id: 'food_basic', zh: '普通飼料', icon: 'icon_food_basic.webp', price: 5, satiety: 40 },
   { id: 'food_shrimp', zh: '速長鮮蝦粒', icon: 'icon_food_shrimp.webp', price: 15, satiety: 80 },

@@ -8,7 +8,7 @@ const NOW = 1_800_000_000_000
 describe('createFish', () => {
   it('starts as a full, content egg by default', () => {
     expect(createFish('a', 3)).toEqual({
-      id: 'a', speciesId: 3, stage: 'egg', stageElapsedMs: 0, ageMs: 0, satiety: 100, intimacy: 0, sickUntil: null, coinPool: 0,
+      id: 'a', speciesId: 3, stage: 'egg', stageElapsedMs: 0, ageMs: 0, satiety: 100, intimacy: 0, sickUntil: null, coinPool: 0, pearlPool: 0,
     })
   })
 })

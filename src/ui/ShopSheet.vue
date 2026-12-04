@@ -2,11 +2,11 @@
 import { computed, ref } from 'vue'
 import { assetUrl } from '../data/assets'
 import { fishPrice, sellPrice } from '../data/economy'
-import { DECOR, FOODS, GADGETS, MEDICINES } from '../data/items'
+import { DECOR, FOODS, GADGETS, MEDICINES, PEARLS } from '../data/items'
 import { SPECIES } from '../data/species'
 import { ZONES, type Species, type Zone } from '../data/types'
 import type { Game } from '../game/game'
-import { buyFish, buyItem, sellFish } from '../game/economy'
+import { buyFish, buyItem, sellFish, sellPearl } from '../game/economy'
 import { describeEconomyError, newFishId } from '../game/shopActions'
 import { ZONE_LABELS } from '../scenes/tank2d/layout'
 import type { SaveData } from '../storage/types'
@@ -15,7 +15,7 @@ const props = defineProps<{ game: Game }>()
 const emit = defineEmits<{ close: []; changed: [] }>()
 
 type Tab = 'fish' | 'food' | 'decor' | 'sell'
-const TABS: Array<[Tab, string]> = [['fish', '魚'], ['food', '補給'], ['decor', '裝飾'], ['sell', '賣魚']]
+const TABS: Array<[Tab, string]> = [['fish', '魚'], ['food', '補給'], ['decor', '裝飾'], ['sell', '賣出']]
 const STAGE_LABELS = { egg: '魚卵', fry: '幼魚', juvenile: '成長期', adult: '成魚' } as const
 
 const tab = ref<Tab>('fish')
@@ -53,6 +53,7 @@ function run(action: (save: SaveData) => SaveData, ok: string): void {
 
 const buySpecies = (s: Species) => run((save) => buyFish(save, s.id, newFishId(Date.now())), `買了 ${s.zh}！`)
 const buyThing = (id: string, zh: string) => run((save) => buyItem(save, id), `買了 ${zh}`)
+const sellOnePearl = (id: string, zh: string, price: number) => run((save) => sellPearl(save, id), `賣出 ${zh}，得到 ${price} 幣`)
 const sell = (id: string, zh: string, price: number) => run((save) => sellFish(save, id), `賣出 ${zh}，得到 ${price} 幣`)
 </script>
 
@@ -108,6 +109,12 @@ const sell = (id: string, zh: string, price: number) => run((save) => sellFish(s
           </article>
         </template>
         <template v-else>
+          <article v-for="p in PEARLS" :key="p.id" class="card">
+            <img :src="assetUrl(p.icon)" :alt="p.zh" loading="lazy" />
+            <strong>{{ p.zh }}</strong>
+            <small>持有 {{ owned(p.id) }}</small>
+            <button type="button" :disabled="owned(p.id) < 1" @click="sellOnePearl(p.id, p.zh, p.price)">賣 {{ p.price }} 幣</button>
+          </article>
           <p v-if="!myFish.length" class="empty">魚缸裡沒有魚。</p>
           <article v-for="m in myFish" :key="m.fish.id" class="card">
             <img v-if="m.species" :src="assetUrl(`fish/${m.species.file}`)" :alt="m.label" loading="lazy" />

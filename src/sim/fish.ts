@@ -14,12 +14,14 @@ export interface FishState {
   sickUntil: number | null
   /** Coins this fish has earned that the player has not collected yet (fractions kept). */
   coinPool: number
+  /** Pearls this fish has made that the player has not collected yet (fractions kept). */
+  pearlPool: number
 }
 
 const NEXT: Record<Exclude<Stage, 'adult'>, Stage> = { egg: 'fry', fry: 'juvenile', juvenile: 'adult' }
 
 export function createFish(id: string, speciesId: number, stage: Stage = 'egg'): FishState {
-  return { id, speciesId, stage, stageElapsedMs: 0, ageMs: 0, satiety: 100, intimacy: 0, sickUntil: null, coinPool: 0 }
+  return { id, speciesId, stage, stageElapsedMs: 0, ageMs: 0, satiety: 100, intimacy: 0, sickUntil: null, coinPool: 0, pearlPool: 0 }
 }
 
 /** Advance one fish. coinPerMs is how many coins an adult earns per millisecond (0 means none). */
@@ -54,12 +56,16 @@ export function tickFish(fish: FishState, elapsedMs: number, now: number, coinPe
   const cap = coinPerMs * SIM_CONFIG.coinPoolCapMs
   const grown = Math.min(cap, fish.coinPool + paidMs * coinPerMs)
   const coinPool = Math.round(Math.max(fish.coinPool, grown) * 1e6) / 1e6
+  const pearlPool =
+    coinPerMs > 0
+      ? Math.round(Math.max(fish.pearlPool, Math.min(SIM_CONFIG.pearlPoolCap, fish.pearlPool + paidMs / SIM_CONFIG.pearlEveryMs)) * 1e6) / 1e6
+      : fish.pearlPool
   // A starving fish is sick and its recovery timer restarts; a fed one recovers once the timer runs out.
   let sickUntil = fish.sickUntil
   if (satiety === 0) sickUntil = now + SIM_CONFIG.sickRecoverMs
   else if (sickUntil !== null && now >= sickUntil) sickUntil = null
 
-  return { ...fish, stage, stageElapsedMs: stageElapsed, ageMs: fish.ageMs + elapsed, satiety, sickUntil, coinPool }
+  return { ...fish, stage, stageElapsedMs: stageElapsed, ageMs: fish.ageMs + elapsed, satiety, sickUntil, coinPool, pearlPool }
 }
 
 export function feed(fish: FishState, amount = 40): FishState {

@@ -2,6 +2,7 @@ import type { Game } from '../../game/game'
 import { SPECIES } from '../../data/species'
 import type { Species, Zone } from '../../data/types'
 import { getItem, isDecor } from '../../data/items'
+import { PEARLS } from '../../data/items'
 import { collectCoins, feedFish, healFish, placeDecor, removeDecor, scrapeTank } from '../../game/economy'
 import { describeEconomyError, newFishId } from '../../game/shopActions'
 import { fishStatus } from '../../sim/fish'
@@ -206,6 +207,7 @@ export class Tank2DScene implements Scene {
 
   private petFish(id: string, at: { x: number; y: number }): void {
     const before = this.game.save.player.coins
+    const pearlsBefore = PEARLS.map((x) => this.game.save.inventory[x.id] ?? 0)
     try {
       this.game.apply((s) => collectCoins(s, id))
     } catch (e) {
@@ -213,6 +215,8 @@ export class Tank2DScene implements Scene {
       return
     }
     const gained = this.game.save.player.coins - before
+    const pearl = PEARLS.find((x, i) => (this.game.save.inventory[x.id] ?? 0) > pearlsBefore[i])
+    if (pearl) this.hooks.say(`得到一顆${pearl.zh} ✨（可在商店賣掉，之後也能合成秘方）`)
     this.effects.push(gained > 0 ? { ...at, age: 0, text: `+${gained}`, icon: 'icon_coin.webp' } : { ...at, age: 0, icon: 'emote_heart.webp' })
     this.hooks.changed()
   }

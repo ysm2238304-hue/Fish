@@ -16,5 +16,8 @@ export const SIM_CONFIG = {
   /** From this dirt level on, a tank's fish earn half as many coins. */
   dirtSlowThreshold: 70,
   /** The most coins a fish can have waiting, as hours of its own production. */
+  /** A fed, healthy adult makes one pearl this often; at most pearlPoolCap wait to be collected. */
+  pearlEveryMs: 12 * 3_600_000,
+  pearlPoolCap: 2,
   coinPoolCapMs: 8 * 3_600_000,
 } as const

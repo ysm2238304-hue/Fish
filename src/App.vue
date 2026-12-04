@@ -21,6 +21,7 @@ import GoalBar from './ui/GoalBar.vue'
 import { claimGoal, currentGoal } from './game/goals'
 import { describeEconomyError } from './game/shopActions'
 import { SPECIES } from './data/species'
+import { PEARLS } from './data/items'
 import type { ToolState } from './scenes/tank2d/interact'
 import { downloadBlob } from './scenes/tank2d/photo'
 
@@ -193,6 +194,9 @@ onBeforeUnmount(() => {
         <strong class="title">{{ name }}</strong>
       </button>
       <span class="coins" aria-label="金幣">🪙 {{ coins }}</span>
+      <span v-for="p in PEARLS" v-show="(inventory[p.id] ?? 0) > 0" :key="p.id" class="pearl" :aria-label="p.zh">
+        <img :src="assetUrl(p.icon)" alt="" />{{ inventory[p.id] ?? 0 }}
+      </span>
       <span v-if="care > 0" class="care" role="status">{{ care }} 條魚需要照顧</span>
       <nav class="tabs">
         <button type="button" :class="{ on: active === 'tank2d' }" :aria-pressed="active === 'tank2d'" @click="show('tank2d')">2D 魚缸</button>
@@ -287,8 +291,15 @@ body {
   background: #fff;
   border: 1px solid var(--water-deep);
 }
-.coins {
-  margin-right: auto;
+.pearl {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  font-size: 0.9rem;
+}
+.pearl img {
+  width: 1.1rem;
+  height: 1.1rem;
 }
 .care {
   padding: 0.15rem 0.6rem;
@@ -300,6 +311,7 @@ body {
 .tabs {
   display: flex;
   gap: 0.5rem;
+  margin-left: auto;
 }
 .tabs button {
   border: 1px solid var(--water-deep);

@@ -1,5 +1,5 @@
 import { fishPrice, sellPrice } from '../data/economy'
-import { AUTO_COLLECTOR_ID, AUTO_FEEDER_ID, AUTO_FEED_BELOW, AUTO_SCRAPER_ID, AUTO_SCRAPE_CAP, FOODS, getItem, isDecor, isFood, isGadget, MAX_DECOR_PER_ZONE } from '../data/items'
+import { PEARLS, pearlIdFor, AUTO_COLLECTOR_ID, AUTO_FEEDER_ID, AUTO_FEED_BELOW, AUTO_SCRAPER_ID, AUTO_SCRAPE_CAP, FOODS, getItem, isDecor, isFood, isGadget, MAX_DECOR_PER_ZONE } from '../data/items'
 import { SPECIES } from '../data/species'
 import type { Zone } from '../data/types'
 import { SIM_CONFIG } from '../sim/config'
@@ -89,13 +89,38 @@ export function autoFeed(save: SaveData): SaveData {
   return out
 }
 
+const zoneOfSpecies = (speciesId: number) => SPECIES.find((s) => s.id === speciesId)?.zone
+
+/** Take the whole pearls out of these fish and into the inventory, each in the colour of its tank. */
+function gatherPearls(save: SaveData, only?: string): SaveData {
+  let out = save
+  const fish = save.fish.map((f) => {
+    if (only !== undefined && f.id !== only) return f
+    const whole = Math.floor(f.pearlPool)
+    const zone = zoneOfSpecies(f.speciesId)
+    if (whole < 1 || !zone) return f
+    out = withInventory(out, pearlIdFor(zone), whole)
+    return { ...f, pearlPool: Math.round((f.pearlPool - whole) * 1e6) / 1e6 }
+  })
+  return out === save && fish.every((f, i) => f === save.fish[i]) ? save : { ...out, fish }
+}
+
+/** Sell one pearl from the inventory. */
+export function sellPearl(save: SaveData, pearlId: string): SaveData {
+  const pearl = PEARLS.find((p) => p.id === pearlId)
+  if (!pearl) throw new EconomyError('not-found')
+  if ((save.inventory[pearlId] ?? 0) < 1) throw new EconomyError('no-stock')
+  return withInventory(withCoins(save, save.player.coins + pearl.price), pearlId, -1)
+}
+
 /** What the auto collector does: all whole coins the fish have earned go into the purse. */
 export function autoCollect(save: SaveData): SaveData {
   if ((save.inventory[AUTO_COLLECTOR_ID] ?? 0) < 1) return save
-  const gained = save.fish.reduce((sum, f) => sum + Math.floor(f.coinPool), 0)
-  if (gained === 0) return save
-  const fish = save.fish.map((f) => ({ ...f, coinPool: Math.round((f.coinPool - Math.floor(f.coinPool)) * 1e6) / 1e6 }))
-  return withCoins({ ...save, fish }, save.player.coins + gained)
+  const pearled = gatherPearls(save)
+  const gained = pearled.fish.reduce((sum, f) => sum + Math.floor(f.coinPool), 0)
+  if (gained === 0) return pearled
+  const fish = pearled.fish.map((f) => ({ ...f, coinPool: Math.round((f.coinPool - Math.floor(f.coinPool)) * 1e6) / 1e6 }))
+  return withCoins({ ...pearled, fish }, pearled.player.coins + gained)
 }
 
 /** What the auto scraper does: no tank gets dirtier than the cap. */
@@ -130,7 +155,7 @@ export function collectCoins(save: SaveData, fishId: string): SaveData {
     coinPool: Math.round((f.coinPool - gained) * 1e6) / 1e6,
     intimacy: f.intimacy + 1,
   }))
-  return withCoins(out, save.player.coins + gained)
+  return gatherPearls(withCoins(out, save.player.coins + gained), fishId)
 }
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
