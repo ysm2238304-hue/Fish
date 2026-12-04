@@ -1,7 +1,7 @@
 import { SIM_CONFIG } from '../sim/config'
 import type { FishState } from '../sim/fish'
 import { SPECIES } from './species'
-import type { Zone } from './types'
+import type { Species, Zone } from './types'
 
 const HOUR = 3_600_000
 const COINS_PER_HOUR = { original: 8, bred: 20, couple: 30 } as const
@@ -18,4 +18,16 @@ export function coinRatePerMs(speciesId: number, dirtLevel: number): number {
 export function coinRateFor(fish: FishState, dirt: Record<Zone, number>): number {
   const species = SPECIES.find((s) => s.id === fish.speciesId)
   return coinRatePerMs(fish.speciesId, species ? dirt[species.zone] : 0)
+}
+
+const FISH_PRICE = { original: 40, bred: 120 } as const
+
+/** What a fish costs in the shop, or null when it cannot be bought (couple fish come only from pairing). */
+export function fishPrice(species: Species): number | null {
+  return species.kind === 'couple' ? null : FISH_PRICE[species.kind]
+}
+
+/** What the shop pays when the player sells this fish. */
+export function sellPrice(species: Species): number {
+  return species.kind === 'couple' ? 100 : FISH_PRICE[species.kind] / 2
 }

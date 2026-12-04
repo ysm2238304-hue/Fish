@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { coinRatePerMs, coinRateFor } from '../../src/data/economy'
+import { coinRatePerMs, coinRateFor, fishPrice, sellPrice } from '../../src/data/economy'
 import { SPECIES } from '../../src/data/species'
 import { createFish } from '../../src/sim/fish'
 
@@ -29,5 +29,21 @@ describe('coin rates', () => {
     const fish = createFish('c', coral.id, 'adult')
     const rate = coinRateFor(fish, { freshwater: 0, coral: 80, deepsea: 0 })
     expect(rate * HOUR).toBeCloseTo(4, 6)
+  })
+})
+
+describe('fish prices', () => {
+  const byKind = (kind: string) => SPECIES.find((s) => s.kind === kind)!
+
+  it('sells original fish for 40 and bred for 120, and never sells couple fish', () => {
+    expect(fishPrice(byKind('original'))).toBe(40)
+    expect(fishPrice(byKind('bred'))).toBe(120)
+    expect(fishPrice(byKind('couple'))).toBeNull()
+  })
+
+  it('buys back at half price, but couple fish for 100', () => {
+    expect(sellPrice(byKind('original'))).toBe(20)
+    expect(sellPrice(byKind('bred'))).toBe(60)
+    expect(sellPrice(byKind('couple'))).toBe(100)
   })
 })

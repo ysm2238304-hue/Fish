@@ -1,0 +1,76 @@
+import type { Zone } from './types'
+
+export interface FoodItem {
+  id: string
+  zh: string
+  icon: string
+  price: number
+  /** How much satiety (0-100) one serving restores. */
+  satiety: number
+}
+
+export interface DecorItem {
+  id: string
+  zh: string
+  file: string
+  zone: Zone
+  price: number
+}
+
+export type Item = FoodItem | DecorItem
+
+export const MAX_DECOR_PER_ZONE = 12
+
+export const FOODS: readonly FoodItem[] = [
+  { id: 'food_basic', zh: '普通飼料', icon: 'icon_food_basic.webp', price: 5, satiety: 40 },
+  { id: 'food_shrimp', zh: '速長鮮蝦粒', icon: 'icon_food_shrimp.webp', price: 15, satiety: 80 },
+]
+
+const DECOR_ROWS: ReadonlyArray<readonly [string, string, Zone]> = [
+  ['fw_vallisneria', '長葉水草叢', 'freshwater'],
+  ['fw_java_fern', '鐵皇冠', 'freshwater'],
+  ['fw_ludwigia', '紅寶石水草', 'freshwater'],
+  ['fw_anubias', '榕葉椒草', 'freshwater'],
+  ['fw_marimo', '綠球藻', 'freshwater'],
+  ['fw_water_lettuce', '浮萍水芙蓉', 'freshwater'],
+  ['fw_driftwood', '沉木', 'freshwater'],
+  ['fw_river_stones', '河石堆', 'freshwater'],
+  ['cr_branch_coral', '枝狀珊瑚', 'coral'],
+  ['cr_brain_coral', '腦珊瑚', 'coral'],
+  ['cr_table_coral', '桌形珊瑚', 'coral'],
+  ['cr_sea_fan', '海扇', 'coral'],
+  ['cr_anemone', '海葵', 'coral'],
+  ['cr_tube_sponge', '管狀海綿', 'coral'],
+  ['cr_shells', '貝殼三件組', 'coral'],
+  ['cr_reef_rock', '珊瑚礁岩', 'coral'],
+  ['ds_tube_worms', '發光管蟲', 'deepsea'],
+  ['ds_mushroom_coral', '螢光蘑菇珊瑚', 'deepsea'],
+  ['ds_kelp', '海帶', 'deepsea'],
+  ['ds_sea_pen', '海筆', 'deepsea'],
+  ['ds_vent', '海底熱泉煙囪', 'deepsea'],
+  ['ds_lava_rocks', '發光裂紋黑岩', 'deepsea'],
+  ['ds_giant_clam', '硨磲貝', 'deepsea'],
+  ['ds_crinoid', '發光海百合', 'deepsea'],
+]
+
+export const DECOR: readonly DecorItem[] = DECOR_ROWS.map(([key, zh, zone]) => ({
+  id: `decor_${key}`,
+  zh,
+  file: `decor_${key}.webp`,
+  zone,
+  price: 30,
+}))
+
+const BY_ID = new Map<string, Item>([...FOODS, ...DECOR].map((i) => [i.id, i]))
+
+export function getItem(id: string): Item | undefined {
+  return BY_ID.get(id)
+}
+
+export function isFood(item: Item): item is FoodItem {
+  return 'satiety' in item
+}
+
+export function isDecor(item: Item): item is DecorItem {
+  return 'zone' in item
+}
