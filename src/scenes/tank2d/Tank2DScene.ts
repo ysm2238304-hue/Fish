@@ -10,7 +10,7 @@ import type { Scene } from '../types'
 import { createImageCache } from './assets'
 import { decorSize, hitDecor, hitFish, scrapeAmount, type DecorBox, type Hittable, type ToolState } from './interact'
 import { backgroundFile, coverRect } from './layout'
-import { TEASE_RADIUS_PX, growthScale, initialSwimmer, swimStep, teaseAt, type Bounds, type Swimmer } from './motion'
+import { TEASE_RADIUS_PX, bobOffset, growthScale, initialSwimmer, swimStep, teaseAt, type Bounds, type Swimmer } from './motion'
 import { composePolaroid } from './photo'
 import { drawPlaceholderFish } from './placeholderFish'
 
@@ -49,6 +49,7 @@ export class Tank2DScene implements Scene {
   private drawn: Hittable[] = []
   private decorBoxes: DecorBox[] = []
   private effects: Effect[] = []
+  private clockMs = 0
   private scrub: { x: number; y: number } | null = null
 
   constructor(
@@ -244,6 +245,7 @@ export class Tank2DScene implements Scene {
     const ctx = this.ctx
     if (!ctx) return
     const { w, h } = this.bounds
+    this.clockMs += dtMs
     this.drawBackground(ctx, w, h)
 
     this.drawDecor(ctx, w, h)
@@ -253,7 +255,7 @@ export class Tank2DScene implements Scene {
     for (const fish of this.game.save.fish) {
       const species = this.speciesById.get(fish.speciesId)
       if (!species || species.zone !== this.zone) continue // unknown species or another tank
-      let s = this.swimmers.get(fish.id) ?? initialSwimmer(fish.id, this.bounds)
+      let s = this.swimmers.get(fish.id) ?? initialSwimmer(fish.id, this.bounds, species.anim)
       if (fish.stage === 'egg') {
         this.swimmers.set(fish.id, s)
         this.drawEgg(ctx, s.x, h - 14, base * growthScale(fish))
@@ -263,10 +265,11 @@ export class Tank2DScene implements Scene {
       s = swimStep(s, status === 'sick' ? dtMs * 0.5 : dtMs, this.bounds) // a sick fish swims at half speed
       this.swimmers.set(fish.id, s)
       const size = base * growthScale(fish)
-      this.drawFish(ctx, species, s, size)
-      this.drawn.push({ id: fish.id, x: s.x, y: s.y, size })
+      const shown = { ...s, y: s.y + bobOffset(species.anim, this.clockMs, fish.id) }
+      this.drawFish(ctx, species, shown, size)
+      this.drawn.push({ id: fish.id, x: shown.x, y: shown.y, size })
       const mood = status === 'sick' ? 'emote_sick.webp' : status === 'warning' ? 'emote_hungry.webp' : null
-      if (mood) this.drawIcon(ctx, mood, s.x, s.y - size * 0.55, Math.max(20, size * 0.3))
+      if (mood) this.drawIcon(ctx, mood, shown.x, shown.y - size * 0.55, Math.max(20, size * 0.3))
     }
 
     this.drawDirt(ctx, w, h)

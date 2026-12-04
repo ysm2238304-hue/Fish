@@ -1,3 +1,4 @@
+import type { AnimType } from '../../data/types'
 import { stageProgress, type FishState } from '../../sim/fish'
 
 export interface Swimmer {
@@ -66,13 +67,47 @@ function hash(text: string): number {
   return h >>> 0
 }
 
-/** A repeatable starting position and speed for one fish, derived from its id. */
-export function initialSwimmer(fishId: string, bounds: Bounds): Swimmer {
+export interface AnimStyle {
+  /** Swimming speed relative to an ordinary fish. */
+  speed: number
+  /** The band of the tank (fractions of its height, 0 = top) the fish lives in. */
+  yMin: number
+  yMax: number
+  /** Up-and-down drift in pixels, and how fast (cycles per second). */
+  bobPx: number
+  bobHz: number
+}
+
+const STYLES: Record<AnimType, AnimStyle> = {
+  swim: { speed: 1, yMin: 0.15, yMax: 0.75, bobPx: 0, bobHz: 0 },
+  bottom: { speed: 0.45, yMin: 0.76, yMax: 0.84, bobPx: 3, bobHz: 0.3 },
+  upright: { speed: 0.35, yMin: 0.2, yMax: 0.65, bobPx: 10, bobHz: 0.22 },
+  jelly: { speed: 0.25, yMin: 0.2, yMax: 0.65, bobPx: 36, bobHz: 0.12 },
+  glass_stick: { speed: 0.05, yMin: 0.3, yMax: 0.8, bobPx: 40, bobHz: 0.04 },
+}
+
+export function animStyle(anim: AnimType): AnimStyle {
+  return STYLES[anim]
+}
+
+/** A repeatable starting position and speed for one fish, derived from its id and how it moves. */
+export function initialSwimmer(fishId: string, bounds: Bounds, anim: AnimType = 'swim'): Swimmer {
   const h = hash(fishId)
+  const st = STYLES[anim]
+  const u = ((h >>> 10) % 1000) / 1000
+  const y = bounds.h * (st.yMin + u * (st.yMax - st.yMin))
+  const speed = (20 + ((h >>> 20) % 40)) * st.speed
+  if (anim === 'glass_stick') return { x: h & 1 ? bounds.w * 0.14 : bounds.w * 0.86, y, vx: h & 2 ? 1 : -1 }
   const x = ((h % 1000) / 1000) * bounds.w
-  const y = bounds.h * 0.15 + (((h >>> 10) % 1000) / 1000) * bounds.h * 0.6
-  const speed = 20 + ((h >>> 20) % 40)
   return { x, y, vx: h & 1 ? speed : -speed }
+}
+
+/** How far (pixels, up positive down) a fish of this type has drifted off its resting height at time `tMs`. */
+export function bobOffset(anim: AnimType, tMs: number, fishId: string): number {
+  const st = STYLES[anim]
+  if (st.bobPx === 0) return 0
+  const phase = ((hash(fishId) >>> 4) % 628) / 100
+  return Math.sin((tMs / 1000) * st.bobHz * Math.PI * 2 + phase) * st.bobPx
 }
 
 /** Drawing size relative to an adult: egg is tiny, then it grows continuously to 1. */
