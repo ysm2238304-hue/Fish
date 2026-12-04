@@ -4,6 +4,24 @@ export interface Swimmer {
   x: number
   y: number
   vx: number
+  /** Milliseconds of dashing left after being teased. */
+  boost?: number
+  /** The height a teased fish drifts towards. */
+  ty?: number
+}
+
+/** How near a tap on the glass must be for a fish to notice. */
+export const TEASE_RADIUS_PX = 150
+const BOOST_MS = 1500
+const BOOST_SPEED = 2.2
+const DRIFT_PX_PER_S = 160
+
+/** A tap on the glass at (px, py): a fish close enough turns towards it and dashes. */
+export function teaseAt(s: Swimmer, px: number, py: number, radius: number): Swimmer {
+  if (Math.hypot(px - s.x, py - s.y) > radius) return s
+  const speed = Math.abs(s.vx)
+  const vx = px === s.x ? s.vx : px > s.x ? speed : -speed
+  return { ...s, vx, boost: BOOST_MS, ty: py }
 }
 
 export interface Bounds {
@@ -11,9 +29,11 @@ export interface Bounds {
   h: number
 }
 
-/** Move horizontally, turn around at the side walls, keep y inside the tank. */
+/** Move horizontally, turn around at the side walls, keep y inside the tank. A teased fish dashes and drifts towards the tap. */
 export function swimStep(s: Swimmer, dtMs: number, bounds: Bounds): Swimmer {
-  let x = s.x + (s.vx * dtMs) / 1000
+  const boosted = (s.boost ?? 0) > 0
+  const speedMul = boosted ? BOOST_SPEED : 1
+  let x = s.x + (s.vx * speedMul * dtMs) / 1000
   let vx = s.vx
   if (x <= 0) {
     x = 0
@@ -22,8 +42,19 @@ export function swimStep(s: Swimmer, dtMs: number, bounds: Bounds): Swimmer {
     x = bounds.w
     vx = -Math.abs(vx)
   }
-  const y = Math.min(bounds.h, Math.max(0, s.y))
-  return { x, y, vx }
+  let y = s.y
+  if (boosted && s.ty !== undefined) {
+    const reach = (DRIFT_PX_PER_S * dtMs) / 1000
+    y = Math.abs(s.ty - y) <= reach ? s.ty : y + Math.sign(s.ty - y) * reach
+  }
+  y = Math.min(bounds.h, Math.max(0, y))
+  const out: Swimmer = { x, y, vx }
+  const left = (s.boost ?? 0) - dtMs
+  if (left > 0) {
+    out.boost = left
+    out.ty = s.ty
+  }
+  return out
 }
 
 function hash(text: string): number {

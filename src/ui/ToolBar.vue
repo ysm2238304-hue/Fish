@@ -43,6 +43,9 @@ const feedId = computed(() => (props.tool.tool === 'feed' ? props.tool.foodId : 
       <button type="button" :class="{ on: tool.tool === 'heal', empty: stock('potion') === 0 }" :aria-pressed="tool.tool === 'heal'" @click="emit('pick', { tool: 'heal' })">
         <img :src="assetUrl('icon_tool_potion.webp')" alt="" /><span>治療 ×{{ stock('potion') }}</span>
       </button>
+      <button type="button" :class="{ on: tool.tool === 'tease' }" :aria-pressed="tool.tool === 'tease'" @click="emit('pick', { tool: 'tease' })">
+        <img :src="assetUrl('emote_sparkle.webp')" alt="" /><span>逗魚</span>
+      </button>
       <button type="button" :class="{ on: tool.tool === 'decor' }" :aria-pressed="tool.tool === 'decor'" @click="emit('pick', { tool: 'decor', itemId: ownedDecor[0]?.id ?? null })">
         <img :src="assetUrl('decor_fw_marimo.webp')" alt="" /><span>裝飾</span>
       </button>

@@ -10,7 +10,7 @@ import type { Scene } from '../types'
 import { createImageCache } from './assets'
 import { decorSize, hitDecor, hitFish, scrapeAmount, type DecorBox, type Hittable, type ToolState } from './interact'
 import { backgroundFile, coverRect } from './layout'
-import { growthScale, initialSwimmer, swimStep, type Bounds, type Swimmer } from './motion'
+import { TEASE_RADIUS_PX, growthScale, initialSwimmer, swimStep, teaseAt, type Bounds, type Swimmer } from './motion'
 import { composePolaroid } from './photo'
 import { drawPlaceholderFish } from './placeholderFish'
 
@@ -161,6 +161,11 @@ export class Tank2DScene implements Scene {
         if (id) this.healFishAt(id, p)
         break
       }
+      case 'tease':
+        // a knock on the glass: nearby fish turn towards it and dash
+        for (const [id, sw] of this.swimmers) this.swimmers.set(id, teaseAt(sw, p.x, p.y, TEASE_RADIUS_PX))
+        this.effects.push({ ...p, age: 0, icon: 'emote_sparkle.webp' })
+        break
       case 'decor':
         this.decorAt(p, this.tool.itemId)
         break

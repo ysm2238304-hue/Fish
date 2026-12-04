@@ -4,6 +4,7 @@ export type ToolState =
   | { tool: 'feed'; foodId: string }
   | { tool: 'scrape' }
   | { tool: 'heal' }
+  | { tool: 'tease' }
   | { tool: 'decor'; itemId: string | null }
 
 export interface Hittable {
