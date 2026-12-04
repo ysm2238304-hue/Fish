@@ -1,126 +1,201 @@
-# 全部要添加的內容總清單
+# 作圖總清單（只放要丟給 Gemini 的）
 
-> 用途：一份檔看完「還缺什麼」。勾選 `[x]` = 已交付並放進遊戲；`[ ]` = 還沒做。
-> 3D 模組的共通規格在 `hall-modules.md` 第二節（每次先貼）。E 批提示詞全文在 `furniture-modules.md`，可直接貼的版本在對話裡；F 批的簡短提示詞在本檔第三節。
-> 更新日期：2026-12-04。優先順序：**E1 → E2 → F1 牆面 → F2 戶外 → 其餘**。
+> 這份是**唯一的作圖方向文件**：要生成什麼、尺寸多少、整段提示詞怎麼貼。遊戲功能、音效、雲端等不在這裡。
+> 舊的 `furniture-modules.md` 內容已併入本檔；`hall-modules.md`（展館骨架，已完成）與 `characters-25d.md`（人物，已有 18 張）仍是歷史參考。
 
-## 一、已完成（參考）
+## 一、怎麼用
 
-- [x] 展館骨架：大廳地磚、牆、門牆、矮牆、舷窗牆、欄杆、樓梯（`kit_*`）
-- [x] 三個展間：珊瑚、森林（淡水）、水母（深海）（`hall_coral` / `hall_forest` / `hall_jellyfish`）
-- [x] 商店與道具：櫃台、貨架、魚缸架、收銀機、商品桌、展示缸、箱子、植物、遮陽棚
-- [x] 大廳道具：長椅、蕨類、告示牌
-- [x] 人物立繪：8 位館長、小企鵝、5 位常客、4 位訪客
-- [x] 功能：訪客表情與打賞、目標列、氣泡、水光、天空背景
+1. **3D 模組**：每次新對話，**附上水族館概念圖**，先貼「二、共通規格」，再貼要做的那一批（一批 4～6 件，不要一次全做）。
+2. **2D 立繪**：附上對應人物的半身頭像或站姿當外觀參考，先貼「七、人物共通風格」，再貼單一人物的描述。
+3. 做完把 `.glb`／`.webp` 和 manifest（清單檔）傳給我，我檢查、放進遊戲、截圖給你看。尺寸差一點我在程式裡縮放，不用重做。
+4. **建議順序：E1 → E2 → F1 牆面 → F2 戶外 → E3 → F3～F5 → E4 → 人物。**
 
-## 二、E 批：家具與道具（提示詞全文：`furniture-modules.md`）
+## 二、共通規格（3D 模組，每次先貼這段）
 
-| 狀態 | 批 | 檔名 | 大小（寬×深×高 m） | 面數上限 | 用途 |
-|---|---|---|---|---|---|
-| [ ] | E1 | `prop_planter_long` | 2.0×0.55×0.7 | 1500 | 長花槽，排成走道邊界 |
-| [ ] | E1 | `prop_whale_fountain` | 1.8×1.4×1.5 | 3000 | 大廳中央地標，噴水池 |
-| [ ] | E1 | `prop_snack_cart` | 1.4×0.8×1.7 | 2500 | 小吃推車，訪客停留點 |
-| [ ] | E1 | `prop_photo_board` | 1.3×0.5×1.9 | 1500 | 拍照立牌，訪客停留點 |
-| [ ] | E1 | `prop_rug_round` | 直徑 3.0×高 0.03 | 800 | 大廳圓地毯 |
-| [ ] | E2 | `prop_cafe_table` | 0.9×0.9×0.8 | 1200 | 咖啡圓桌（含陽傘） |
-| [ ] | E2 | `prop_cafe_chair` | 0.45×0.45×0.85 | 800 | 小椅 |
-| [ ] | E2 | `prop_floor_lamp` | 0.4×0.4×2.2 | 1000 | 立燈 |
-| [ ] | E2 | `prop_trash_bin` | 0.45×0.45×0.7 | 600 | 垃圾桶 |
-| [ ] | E2 | `prop_poster_board` | 1.2×0.12×1.8 | 1000 | 立式海報板（魚剪影） |
-| [ ] | E3 | `prop_step_stool` | 0.6×0.45×0.35 | 600 | 展缸旁踏台 |
-| [ ] | E3 | `prop_feed_bucket` | 0.45×0.45×0.5 | 700 | 飼料桶 |
-| [ ] | E3 | `prop_net_stand` | 0.6×0.5×1.6 | 1000 | 魚網架 |
-| [ ] | E3 | `prop_fence_2m` | 2.0×0.12×0.9 | 800 | 矮柵欄 |
-| [ ] | E3 | `prop_flower_bed` | 2.4×1.2×0.5 | 2000 | 花圃 |
-| [ ] | E3 | `prop_barrel_rain` | 0.7×0.7×0.9 | 800 | 雨水桶 |
-| [ ] | E4 | `prop_sofa_two` | 1.6×0.8×0.8 | 1800 | 兩人沙發 |
-| [ ] | E4 | `prop_side_table` | 0.5×0.5×0.55 | 600 | 邊桌＋多肉 |
-| [ ] | E4 | `prop_bookshelf_low` | 1.2×0.35×1.0 | 1500 | 低書櫃 |
-| [ ] | E4 | `prop_display_pedestal` | 0.8×0.8×1.0 | 1000 | 展示台＋珊瑚 |
+```
+You are generating game-ready 3D assets as .glb files by writing the glTF directly from a Python script (pygltflib / trimesh / numpy; no Blender). The attached concept image shows the target look: a cute, cozy, pastel aquarium building with soft rounded forms, thick white walls with a blue stripe, warm wooden trim, flat colors. Match that style. Build ONLY the pieces I list in this message.
 
-## 三、F 批：牆面、天花板、戶外、地面、展間專屬（還沒寫完整提示詞）
+HARD RULES for every file:
+- Units are meters. Y is up. +Z is the FRONT of the piece. The game camera looks from the front-right and above (about 35 degrees), so put detail on the +Z and +X faces.
+- Origin: props and furniture have their origin at the bottom center of the object (x=0, z=0, bottom at y=0). Wall-mounted pieces have their origin at the center of their BACK face, with +Z pointing out of the wall. Floor tiles are centered at x=0, z=0 with the TOP surface at y=0 (the slab may extend down to y=-0.2).
+- One root node named exactly like the file (e.g. "prop_planter_long"); every logical part is a separate named child node (e.g. "frame_wood", "soil", "leaves").
+- Flat colors only: no textures, no vertex colors. PBR metallicFactor 0, roughnessFactor between 0.85 and 1.0. One material per color with a descriptive name. doubleSided = false. Normals point outward.
+- Use only this palette (approximate sRGB hex): wall white #F5F8FB, navy #1F4E8C, mid blue #3B7DBF, light aqua #BFE3F2, wood #D8A872, wood light #EAC99A, wood dark #B07D4F, tile beige #EFE2CC, tile beige alt #E6D6BC, leaf green #6DBF7A, leaf dark #3F9A62, coral pink #F2A7A0, teal trim #4FD1C5, rock gray #9AA5AD, rock warm #B8A89A, pale pink #F8D6D8, sand #F1E3BF. For props only you may also use butter yellow #F7E7A9, mint #BFE8D2, peach #F9C9B6.
+- NO glass, NO water, NO fish, NO people, NO text or logos. Anything that looks like water (a fountain spout) is a solid opaque stylized shape.
+- Triangle budget per file is given with each piece. Do not exceed it. Round corners with a few bevel segments, not hundreds.
+- Self-check before you answer: reload each file you wrote, print its size, min, max and triangle count, and fix anything that does not match the spec.
 
-原點一律在底部中央（牆掛件的原點在**背面中心**，背面貼牆，+Z 朝外）。顏色用共通規格色盤，道具可加奶油黃 `#F7E7A9`、薄荷 `#BFE8D2`、蜜桃 `#F9C9B6`。
+OUTPUT: one .glb per piece, named exactly as given, plus one manifest JSON listing for each file: file, vertices, triangles, min, max, size, bytes, material names.
+```
 
-### F1 牆面裝飾（牆現在是光的，最便宜的熱鬧來源）
+## 三、E 批：家具與道具（大廳、商店前空地的主力）
 
-| 狀態 | 檔名 | 大小 | 面數 | 簡短提示詞 |
-|---|---|---|---|---|
-| [ ] | `deco_frame_fish` | 0.9×0.06×0.7 | 800 | Wood-framed picture on a wall: a flat pastel painting of abstract overlapping fish silhouettes, no text. |
-| [ ] | `deco_frame_small_set` | 1.4×0.05×0.5 | 1200 | A row of three small different-sized frames (shell, starfish, seahorse shapes as flat relief). |
-| [ ] | `deco_wall_lamp` | 0.3×0.25×0.35 | 600 | A wall sconce with a wood bracket and an opaque butter-yellow rounded shade. |
-| [ ] | `deco_banner_wave` | 0.7×0.05×1.6 | 1000 | A hanging cloth banner on a wood rod with wave stripes in navy, aqua and cream, no text. |
-| [ ] | `deco_ring_buoy` | 0.7×0.12×0.7 | 900 | A life ring buoy in coral pink and white sections hung on the wall with a small hook. |
-| [ ] | `deco_shelf_wall` | 1.2×0.25×0.25 | 1000 | A floating wall shelf with a few seashells, a tiny opaque jar of sand and a small plant. |
+每批先貼共通規格，再貼該批提示詞。尺寸為 寬×深×高（公尺）。
 
-### F2 戶外與庭院（商店外與展館旁的空地）
+### E1（先做）：大廳地標與動線
 
-| 狀態 | 檔名 | 大小 | 面數 | 簡短提示詞 |
-|---|---|---|---|---|
-| [ ] | `prop_tree_round` | 2.0×2.0×3.2 | 2500 | A chunky round-crowned tree with a short wood trunk, leaf green and leaf dark foliage clumps, in a small round dirt bed. |
-| [ ] | `prop_bush_round` | 1.0×1.0×0.8 | 1000 | A round bush with a few pink flowers. |
-| [ ] | `prop_lamp_post` | 0.4×0.4×3.0 | 1200 | A garden lamp post with a navy post and a rounded opaque butter-yellow lantern. |
-| [ ] | `prop_path_stones` | 2.0×0.8×0.05 | 1000 | A set of flat round stepping stones in rock warm and rock gray with moss green edges. |
-| [ ] | `prop_fountain_small` | 1.2×1.2×1.0 | 2000 | A round two-tier pastel fountain with a solid light-aqua stylized water shape, no real water. |
-| [ ] | `prop_picnic_table` | 1.8×1.4×0.8 | 1500 | A wooden picnic table with two attached benches, pale-pink tabletop. |
-| [ ] | `prop_signpost_arrows` | 0.7×0.2×2.0 | 1200 | A wood post with three arrow boards pointing different ways, each with a small raised fish, coral and jellyfish emblem (no text). |
+```
+Make these props as separate .glb files. Cute pastel aquarium-lobby style, chunky rounded forms, flat colors from the palette. Each piece has its origin at the bottom center, +Z front, and a single root node named like the file. Stay under the triangle budget in parentheses.
 
-### F3 天花板與吊飾（房間沒有天花板，用掛飾從上方垂下，位置我再處理）
+1. prop_planter_long (1500 tris), 2.0 x 0.55 x 0.7 m: a long low planter: wood-dark frame with wood-light slats on the +Z and +X sides, soil top, and a lush row of 5 fern and leafy plants with a few pink and yellow round flowers rising to 0.7 m.
+2. prop_whale_fountain (3000 tris), 1.8 x 1.8 x 1.5 m: a round pale-blue basin 1.8 m wide and 0.45 m high with a white rim, and on a central rock a chubby pastel-blue whale statue tilted upward, a solid light-aqua water spout shape (opaque, stylized, not real water) curling from its blowhole up to 1.5 m, two tiny black dot eyes.
+3. prop_snack_cart (2500 tris), 1.4 x 0.8 x 1.7 m: a two-wheeled wooden snack cart: cream box body with a teal-and-white striped awning umbrella on a pole reaching 1.7 m, a pink counter on top with three ice cream cones in pastel colors and two round paper cups, wooden handles at the back.
+4. prop_photo_board (1500 tris), 1.3 x 0.5 x 1.9 m: a standing photo board on two wooden feet: a flat painted board of a cute smiling pastel fish shape (coral pink and aqua) with an OPEN oval hole at head height for a face (cut through the board), light-wood frame, thickness 0.1 m.
+5. prop_rug_round (800 tris), diameter 3.0 m, height 0.03 m: a flat round rug with concentric rings of light aqua, cream, and a thin navy outer ring, soft rounded edge.
+```
 
-| 狀態 | 檔名 | 大小 | 面數 | 簡短提示詞 |
-|---|---|---|---|---|
-| [ ] | `deco_lantern_string` | 4.0×0.1×0.5 | 1500 | A drooping string of 9 round paper lanterns in pastel colors, origin at one end of the string, hung from a thin cord. |
-| [ ] | `deco_jelly_mobile` | 1.2×1.2×1.6 | 2500 | A hanging mobile of five opaque pastel jellyfish shapes with ribbon tentacles on a ring. |
-| [ ] | `deco_pennant_flags` | 4.0×0.05×0.6 | 1200 | A string of triangular pennant flags in navy, aqua, cream, coral and mint, no text. |
+### E2：咖啡區與小擺設
 
-### F4 地面變化
+```
+(same rules as E1)
+1. prop_cafe_table (1200 tris), 0.9 x 0.9 x 0.8 m: a round table with a light-wood top, a single stout white pedestal base, and a small mint parasol on a pole rising to 2.0 m through the center (the parasol is opaque).
+2. prop_cafe_chair (800 tris), 0.45 x 0.45 x 0.85 m: a small round-backed chair with wood legs and a pale-pink cushion, seat height 0.45 m.
+3. prop_floor_lamp (1000 tris), 0.4 x 0.4 x 2.2 m: a floor lamp with a round wood-dark base, a slim pole, a big rounded cone shade in opaque butter yellow.
+4. prop_trash_bin (600 tris), 0.45 x 0.45 x 0.7 m: a round bin in mint color with a lid with a small slot, two white wave stripes made as raised geometry.
+5. prop_poster_board (1000 tris), 1.2 x 0.12 x 1.8 m: a freestanding board on two wooden legs with a navy-blue panel showing abstract overlapping fish silhouettes in aqua, coral pink and cream as raised flat shapes (no text), wooden frame.
+```
 
-| 狀態 | 檔名 | 大小 | 面數 | 簡短提示詞 |
-|---|---|---|---|---|
-| [ ] | `kit_floor_wood_6m` | 6×6×0.2 | 1500 | A 6 m wooden plank floor tile in wood and wood light, same grid rule as `kit_floor_lobby` (top surface at y=0). |
-| [ ] | `kit_floor_grass_6m` | 6×6×0.2 | 1500 | A 6 m grass lawn tile with a few small daisy flats, same grid rule. |
-| [ ] | `kit_path_curve` | 6×6×0.2 | 2000 | A 6 m tile with a curved sand-colored path through grass, same grid rule. |
+### E3：展缸旁與庭院
 
-### F5 展間專屬擺設（讓每個展間有自己的主題）
+```
+(same rules as E1)
+1. prop_step_stool (600 tris), 0.6 x 0.45 x 0.35 m: a small two-step wooden stool with rounded edges and a pale-pink top.
+2. prop_feed_bucket (700 tris), 0.45 x 0.45 x 0.5 m: a wooden bucket with metal-gray hoops, a rope handle and a scoop sticking out; contents are a mound of tiny tan pellets.
+3. prop_net_stand (1000 tris), 0.6 x 0.5 x 1.6 m: a wooden rack with two fish nets (round teal loops with a lightly checked net surface as a flat disc, wood poles) leaning in it.
+4. prop_fence_2m (800 tris), 2.0 x 0.12 x 0.9 m: a low picket fence section, white pickets with rounded tops on a wood rail, one end post higher than the pickets.
+5. prop_flower_bed (2000 tris), 2.4 x 1.2 x 0.5 m: a brick-style rim flower bed (rim in rock warm), filled with dozens of low round flowers in pink, butter yellow and white over leaf-green foliage.
+6. prop_barrel_rain (800 tris), 0.7 x 0.7 x 0.9 m: a wooden barrel with metal-gray hoops, with tufts of green water plants coming out of the top.
+```
 
-| 狀態 | 檔名 | 大小 | 面數 | 簡短提示詞 |
-|---|---|---|---|---|
-| [ ] | `prop_reef_rocks_dry` | 1.4×1.0×0.9 | 1800 | A dry decorative reef rock cluster in rock warm with a few opaque coral branches in coral pink (for beside the coral room). |
-| [ ] | `prop_driftwood_log` | 1.6×0.5×0.6 | 1200 | A big driftwood log with a couple of small leaf-green sprouts (beside the forest room). |
-| [ ] | `prop_wood_bridge_small` | 2.4×1.0×0.6 | 1500 | A small arched wooden footbridge with simple rails (decorative, forest room entrance). |
-| [ ] | `prop_glow_crystals` | 1.0×0.8×0.9 | 1500 | A cluster of opaque pastel blue and violet crystals standing in a rock base (beside the jellyfish room; no light is simulated). |
-| [ ] | `prop_anchor_big` | 0.9×0.5×1.4 | 1500 | A large navy anchor leaning on a coiled rope on a wood pedestal. |
-| [ ] | `prop_treasure_chest` | 0.8×0.5×0.5 | 1200 | A cute wooden treasure chest, lid slightly open, with butter-yellow coins as flat discs (no text). |
+### E4：室內角落
 
-## 四、已有檔但還沒放進遊戲
+```
+(same rules as E1)
+1. prop_sofa_two (1800 tris), 1.6 x 0.8 x 0.8 m: a chunky two-seat sofa in light aqua with two cream cushions, short wooden legs, rounded arms.
+2. prop_side_table (600 tris), 0.5 x 0.5 x 0.55 m: a round side table with wood legs, holding a small potted succulent (rosette) in a pale-pink pot.
+3. prop_bookshelf_low (1500 tris), 1.2 x 0.35 x 1.0 m: a low wooden bookshelf, three shelves, filled with chunky book spines as colored blocks (no text) and one small plush fish on top.
+4. prop_display_pedestal (1000 tris), 0.8 x 0.8 x 1.0 m: a round white pedestal with a thin teal band, and on top an opaque stylized coral branch and two shells.
+```
 
-- [ ] `hall_entrance.glb` 入口
-- [ ] `hall_ocean_tunnel.glb` 海底隧道
+## 四、F 批：牆面、戶外、吊飾、地面、展間專屬
 
-要放就得重排展館（鏡頭朝北，入口與隧道要換位置）。**需要你先同意**，我會先畫配置圖給你看，不會直接動。
+### F1：牆面裝飾（牆現在是光的，最便宜的熱鬧來源；原點在背面中心）
 
-## 五、非 3D 模組的項目
+```
+(same rules as E1; wall-mounted: origin at the center of the BACK face, +Z points out of the wall)
+1. deco_frame_fish (800 tris), 0.9 x 0.06 x 0.7 m: a wood-framed picture: a flat pastel painting of abstract overlapping fish silhouettes in aqua, coral pink and cream on a navy ground, no text.
+2. deco_frame_small_set (1200 tris), 1.4 x 0.05 x 0.5 m: a row of three small frames of different sizes, each with a flat relief shape: a shell, a starfish, a seahorse.
+3. deco_wall_lamp (600 tris), 0.3 x 0.25 x 0.35 m: a wall sconce with a wood bracket and an opaque butter-yellow rounded shade.
+4. deco_banner_wave (1000 tris), 0.7 x 0.05 x 1.6 m: a hanging cloth banner on a wood rod with wave stripes in navy, aqua and cream, with two small tassels, no text.
+5. deco_ring_buoy (900 tris), 0.7 x 0.12 x 0.7 m: a life ring buoy in coral pink and white quarter sections hung on a small hook.
+6. deco_shelf_wall (1000 tris), 1.2 x 0.25 x 0.25 m: a floating wooden wall shelf with a few seashells, a small opaque jar of sand and a small plant.
+```
 
-人物與畫面：
-- [ ] 更多訪客立繪（建議再 6～8 位：小孩、情侶、上班族、攝影師、老先生、導覽員…）
-- [ ] 人物走路圖（每人 `<key>_walk_1.webp`、`<key>_walk_2.webp`，選配）
-- [ ] 館長換裝（每套一張立繪；目前沒有，需要先決定做幾套）
-- [ ] 訪客表情圖示更多種（目前用泡泡等少量）
+### F2：戶外與庭院（商店外與展館旁的空地）
 
-聲音（目前完全沒有）：
-- [ ] 環境音（水聲、人聲小）
-- [ ] 點擊、收幣、買東西、領目標的音效
-- [ ] 背景音樂（療癒風，可開關）
+```
+(same rules as E1)
+1. prop_tree_round (2500 tris), 2.0 x 2.0 x 3.2 m: a chunky round-crowned tree with a short wood trunk, leaf green and leaf dark foliage clumps, in a small round dirt bed.
+2. prop_bush_round (1000 tris), 1.0 x 1.0 x 0.8 m: a round bush with a few pink flowers.
+3. prop_lamp_post (1200 tris), 0.4 x 0.4 x 3.0 m: a garden lamp post with a navy post and a rounded opaque butter-yellow lantern.
+4. prop_path_stones (1000 tris), 2.0 x 0.8 x 0.05 m: a set of flat round stepping stones in rock warm and rock gray with moss-green edges.
+5. prop_fountain_small (2000 tris), 1.2 x 1.2 x 1.0 m: a round two-tier pastel fountain with a solid light-aqua stylized water shape (opaque).
+6. prop_picnic_table (1500 tris), 1.8 x 1.4 x 0.8 m: a wooden picnic table with two attached benches and a pale-pink tabletop.
+7. prop_signpost_arrows (1200 tris), 0.7 x 0.2 x 2.0 m: a wood post with three arrow boards pointing different ways, each with a small raised fish, coral or jellyfish emblem (no text).
+```
 
-遊戲內容：
-- [ ] 網子工具（用途待定：撈魚轉缸？抓寄生蟲？）
-- [ ] 秘方飼料與熟客訂單（內容待定）
-- [ ] 3D 的魚（現在是 2D 魚圖在水裡游）
-- [ ] 雲端與雙人（Firebase，需要你的 web 設定）
-- [ ] 真機效能測試（手機實測）
+### F3：吊飾（從上方垂下；原點在串的一端）
 
-## 六、使用方式
+```
+(same rules as E1; hanging pieces: origin at the top attachment point)
+1. deco_lantern_string (1500 tris), 4.0 x 0.1 x 0.5 m: a drooping string of 9 round paper lanterns in pastel colors on a thin cord.
+2. deco_jelly_mobile (2500 tris), 1.2 x 1.2 x 1.6 m: a hanging mobile of five opaque pastel jellyfish shapes with ribbon tentacles on a ring.
+3. deco_pennant_flags (1200 tris), 4.0 x 0.05 x 0.6 m: a string of triangular pennant flags in navy, aqua, cream, coral and mint, no text.
+```
 
-1. 每次一批，先從**第二節 E1** 開始，接著 E2、F1、F2。
-2. 交付後請連同 manifest 一起傳給我；我檢查、放進 `PLACEMENTS`、加碰撞與訪客停留點、截圖給你看。
-3. 每件放進遊戲後，我把這份檔案的 `[ ]` 改成 `[x]`。
+### F4：地面變化（規則同 `kit_floor_lobby`：6 m 格子，頂面 y=0）
+
+```
+(floor tiles: 6 x 6 m, centered at x=0, z=0, top surface at y=0, slab down to y=-0.2)
+1. kit_floor_wood_6m (1500 tris): a wooden plank floor in wood and wood light planks, thin dark seams.
+2. kit_floor_grass_6m (1500 tris): a grass lawn with a few small daisy flats.
+3. kit_path_curve (2000 tris): a tile with a curved sand-colored path through grass, the path entering at the middle of the south edge and leaving at the middle of the east edge.
+```
+
+### F5：展間專屬擺設（讓每個展間有主題）
+
+```
+(same rules as E1)
+1. prop_reef_rocks_dry (1800 tris), 1.4 x 1.0 x 0.9 m: a dry decorative reef rock cluster in rock warm with a few opaque coral branches in coral pink.
+2. prop_driftwood_log (1200 tris), 1.6 x 0.5 x 0.6 m: a big driftwood log with a couple of small leaf-green sprouts.
+3. prop_wood_bridge_small (1500 tris), 2.4 x 1.0 x 0.6 m: a small arched wooden footbridge with simple rails.
+4. prop_glow_crystals (1500 tris), 1.0 x 0.8 x 0.9 m: a cluster of opaque pastel blue and violet crystals standing in a rock base.
+5. prop_anchor_big (1500 tris), 0.9 x 0.5 x 1.4 m: a large navy anchor leaning on a coiled rope on a wood pedestal.
+6. prop_treasure_chest (1200 tris), 0.8 x 0.5 x 0.5 m: a cute wooden treasure chest with the lid slightly open and butter-yellow coins as flat discs (no text).
+```
+
+## 五、模型交付後我怎麼驗收
+
+尺寸、原點、面數、材質與朝向都會檢查；原點不對、朝向相反、面數超標的我會請你重做，**尺寸偏差、位置微調我自己處理**。
+
+## 六、交付清單（你做完一批就勾）
+
+- [ ] E1（5）　- [ ] E2（5）　- [ ] E3（6）　- [ ] E4（4）
+- [ ] F1（6）　- [ ] F2（7）　- [ ] F3（3）　- [ ] F4（3）　- [ ] F5（6）
+- [ ] 人物：訪客 6 位站姿　- [ ] 人物：走路圖（選配）　- [ ] 人物：換裝
+
+## 七、2D 立繪（人物，丟給 Gemini 生圖）
+
+規格同 `characters-25d.md`：**1024×1024 正方形、透明或純白背景、全身、腳底貼畫布下緣中央（下方只留 3%）、人物約佔高度 85%、朝右的 3/4 側面、無地板與影子與文字**。檔名 `visitor_<名>.webp`，放 `public/assets/characters/`（你傳給我，我轉檔）。
+
+### 人物共通風格（每次先貼）
+
+```
+Cute chibi full-body character for a cozy aquarium game, about 2.5 heads tall, same art style as the attached reference characters: clean cel-shading, thick dark brown outline, soft pastel colors, big shiny eyes. Full body from head to feet, standing, body turned in three-quarter view facing the RIGHT side of the image. Plain flat white background, no floor, no shadow, no text, no logo. Square image, the feet touch the bottom center of the canvas with a very small margin, the figure fills about 85% of the height. Every figure must look like it belongs to the same set as the attached reference characters (same line weight, same head-to-body ratio, same eye style).
+```
+
+### 7.1 新訪客 6 位（附上現有訪客圖當風格參考）
+
+```
+Character: visitor_kid — a small boy about 6 years old in a yellow raincoat and blue boots, holding a red balloon shaped like a fish. Pose: standing, looking up with wonder, free hand raised.
+```
+```
+Character: visitor_worker — a tired but smiling office worker in a gray suit with a loosened teal tie, holding a takeaway coffee cup and a lanyard badge (blank). Pose: relaxed stance, shoulders slightly down.
+```
+```
+Character: visitor_grandpa — a kind old man with white mustache and a flat cap, light cardigan and brown trousers, holding a cane with one hand and a small fish-shaped paper bag with the other. Pose: standing gently upright.
+```
+```
+Character: visitor_artist — a young woman with a messy bun, an oversized denim apron with paint stains, a beret, carrying a sketchbook under one arm and a pencil in her other hand. Pose: standing, looking sideways as if drawing.
+```
+```
+Character: visitor_guide — a cheerful tour guide in a navy vest with white shirt, holding a small triangular flag in pastel colors (no text) up in one hand, a whistle around the neck. Pose: standing, one arm raised with the flag.
+```
+```
+Character: visitor_diver_fan — a teenager in a sailor-style hoodie with a whale print, headphones around the neck, and a small plush octopus in a backpack. Pose: standing casually with one hand in the pocket.
+```
+
+### 7.2 走路圖（選配；每位兩張，附該人物的站姿當參考）
+
+```
+Use the attached standing image of this exact character. Redraw the SAME character with identical face, hair, clothes, proportions, line style, canvas size and feet baseline, but in a mid-stride walking pose facing right: RIGHT foot forward, left arm swinging forward. Keep everything else the same. Plain white background.
+```
+```
+(same as above) ... LEFT foot forward, right arm swinging forward.
+```
+檔名：`<代號>_walk_1.webp`、`<代號>_walk_2.webp`。程式已支援，沒有時用彈跳加翻轉代替，所以不急。
+
+### 7.3 館長換裝（先挑 1 位館長做 6 套，確認好看再擴）
+
+附上該館長的站姿當參考，每套一張，檔名 `keeper_0X_outfit_<名>.webp`（換裝選單由我做）。
+
+```
+Use the attached standing image of this exact keeper. Redraw the SAME character with identical face, hair, proportions, line style, canvas size, pose and feet baseline, but change ONLY the outfit to: <outfit>. Plain white background.
+```
+把 `<outfit>` 換成下面其中一套：
+- `sailor`：white sailor uniform with navy collar and a red neckerchief, white sailor hat.
+- `diver`：a cute pastel orange wetsuit with a rolled-down top tied at the waist, a snorkel mask pushed up on the forehead.
+- `raincoat`：a yellow raincoat with the hood down, rubber boots, a small umbrella shaped like a jellyfish.
+- `pajamas`：a pale-blue pajama set with tiny fish pattern, slippers, a nightcap with a pom-pom.
+- `festival`：a light summer yukata in aqua with white waves, an obi in coral pink, wooden sandals, a goldfish-shaped paper fan.
+- `winter`：a cream knit sweater and a mint scarf, a bobble hat, mittens, boots.
