@@ -17,6 +17,7 @@ import {
   obstacleRects,
   panDelta,
 } from '../../src/scenes/shop3d/hall'
+import { PLAZA_CELLS, SEA } from '../../src/scenes/shop3d/plaza'
 import { findPath, isFree } from '../../src/scenes/shop3d/walk'
 
 const dot = (a: { x: number; z: number }, b: { x: number; z: number }) => a.x * b.x + a.z * b.z
@@ -44,21 +45,22 @@ describe('placements', () => {
 
 describe('lobby front wall', () => {
   const low = PLACEMENTS.filter((p) => p.file === 'kit_wall_low_6m.glb')
-  it('closes the lobby front with low walls from the west wall to the east edge', () => {
-    expect(low.map((p) => p.x).sort((a, b) => a - b)).toEqual([-6, 0, 6])
+  it('leaves two wings of low wall on the lobby front, with the middle 6 m open for the gate', () => {
+    expect(low.map((p) => p.x).sort((a, b) => a - b)).toEqual([-6, 6])
     for (const p of low) expect(p.z).toBe(3)
-    expect(PLACEMENTS.some((p) => p.file === 'kit_wall_low_corner.glb' && p.x === 9 && p.z === 3)).toBe(true)
   })
-  it('puts the porthole wall in the west wall', () => {
-    const p = PLACEMENTS.find((x) => x.file === 'kit_wall_porthole.glb')
-    expect(p?.x).toBe(-9)
+  it('stands the west wall at x = -9 from the plaza up to the corner', () => {
+    const walls = PLACEMENTS.filter((x) => x.file === 'kit_wall_straight.glb' && x.x === -9)
+    expect(walls.map((w) => w.z).sort((a, b) => a - b)).toEqual([-6, 12, 18])
+    for (const w of walls) expect(w.rotY).toBeCloseTo(Math.PI / 2, 9)
+    expect(PLACEMENTS.some((x) => x.id === 'corner_sw2' && x.z === 21)).toBe(true)
   })
-  it('stops the keeper at the low wall, and still lets the keeper reach the front of the lobby', () => {
+  it('stops the keeper at a wing of the low wall, and still lets the keeper reach the front of the lobby', () => {
     const rects = obstacleRects()
-    expect(isFree({ x: 0, z: 2.95 }, rects, HALL_BOUNDS)).toBe(false)
-    expect(isFree({ x: 0, z: 2.4 }, rects, HALL_BOUNDS)).toBe(true)
+    expect(isFree({ x: -4, z: 2.95 }, rects, HALL_BOUNDS)).toBe(false)
+    expect(isFree({ x: -4, z: 2.4 }, rects, HALL_BOUNDS)).toBe(true)
     // the plaza now lies beyond the wall, so the wall is something to walk around, not the edge of the world
-    const path = findPath({ x: 0, z: 0 }, { x: 0, z: 2.4 }, rects, HALL_BOUNDS)
+    const path = findPath({ x: -4, z: 0 }, { x: -4, z: 2.4 }, rects, HALL_BOUNDS)
     expect(path.length).toBeGreaterThan(0)
     expect(path[path.length - 1].z).toBeCloseTo(2.4, 6)
   })
@@ -158,5 +160,46 @@ describe('camera', () => {
     const near = Math.hypot(panDelta(50, 0, 700, 8, 35).x, panDelta(50, 0, 700, 8, 35).z)
     const far = Math.hypot(panDelta(50, 0, 700, 24, 35).x, panDelta(50, 0, 700, 24, 35).z)
     expect(far).toBeGreaterThan(near)
+  })
+})
+
+describe('plaza ground and edges', () => {
+  const ground = PLACEMENTS.filter((p) => p.id.startsWith('plaza_'))
+  it('lays exactly one ground tile on every plaza cell', () => {
+    expect(ground).toHaveLength(PLAZA_CELLS.length)
+    for (const c of PLAZA_CELLS) {
+      const here = ground.filter((p) => p.x === c.x && p.z === c.z)
+      expect(here, `${c.x},${c.z}`).toHaveLength(1)
+      expect(here[0].rotY ?? 0).toBeCloseTo(c.rotY, 9)
+    }
+  })
+  it('drops the old west porthole wall, the SW corner and the wall in front of the gate', () => {
+    const ids = PLACEMENTS.map((p) => p.id)
+    for (const gone of ['wall_w2', 'corner_sw', 'low_wall_0', 'low_corner_se']) expect(ids, gone).not.toContain(gone)
+    expect(ids).toContain('low_wall_-6')
+    expect(ids).toContain('low_wall_6')
+  })
+  it('puts a railing along the south edge with a 6 m gap in the middle', () => {
+    const rails = PLACEMENTS.filter((p) => p.id.startsWith('rail_south_'))
+    expect(rails.length).toBeGreaterThanOrEqual(10)
+    for (const r of rails) {
+      expect(r.file).toBe('kit_railing_straight.glb')
+      expect(r.z).toBeGreaterThan(20)
+      expect(Math.abs(r.x)).toBeGreaterThanOrEqual(3.9)
+    }
+  })
+  it('keeps the keeper out of the sea but lets them walk the coast promenade', () => {
+    const rects = obstacleRects()
+    expect(rects).toContainEqual(SEA)
+    expect(isFree({ x: 20, z: 10 }, rects, HALL_BOUNDS)).toBe(false)
+    expect(isFree({ x: 17, z: 10 }, rects, HALL_BOUNDS)).toBe(true)
+  })
+  it('lets the keeper walk from the start to the middle of the plaza, the coast and the south gap', () => {
+    const rects = obstacleRects()
+    for (const to of [{ x: 0, z: 15 }, { x: 17, z: 10 }, { x: 0, z: 20 }, { x: -6, z: 12 }]) {
+      const path = findPath(START, to, rects, HALL_BOUNDS)
+      expect(path.length, `${to.x},${to.z}`).toBeGreaterThan(0)
+      expect(path[path.length - 1]).toEqual(to)
+    }
   })
 })

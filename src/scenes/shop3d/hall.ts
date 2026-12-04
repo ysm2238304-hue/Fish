@@ -1,6 +1,7 @@
 import type { Zone } from '../../data/types'
 import { ZONE_LABELS } from '../tank2d/layout'
 import { clampTo, type Point2, type Rect } from './layout'
+import { GROUND_FILES, PLAZA_CELLS, SEA } from './plaza'
 
 /** One grid cell of the hall, in metres. */
 export const CELL = 6
@@ -48,12 +49,16 @@ export const PLACEMENTS: readonly Placement[] = [
   ...TILE_ROWS.flatMap((z) => TILE_COLS.map((x) => ({ id: `lobby_${x}_${z}`, file: 'kit_floor_lobby.glb', x, z }))),
   // the building's west wall
   { id: 'wall_w1', file: 'kit_wall_straight.glb', x: -9, z: -6, rotY: Math.PI / 2 },
-  { id: 'wall_w2', file: 'kit_wall_porthole.glb', x: -9, z: 0, rotY: Math.PI / 2 },
+  { id: 'wall_w3', file: 'kit_wall_straight.glb', x: -9, z: 12, rotY: Math.PI / 2 },
+  { id: 'wall_w4', file: 'kit_wall_straight.glb', x: -9, z: 18, rotY: Math.PI / 2 },
   { id: 'corner_nw', file: 'kit_wall_corner.glb', x: -9, z: -9 },
-  { id: 'corner_sw', file: 'kit_wall_corner.glb', x: -9, z: 3 },
-  // the low wall along the lobby front (the east side stays open towards the shop)
-  ...[-6, 0, 6].map((x) => ({ id: `low_wall_${x}`, file: 'kit_wall_low_6m.glb', x, z: 3, footprint: { w: 6, d: 0.38 } })),
-  { id: 'low_corner_se', file: 'kit_wall_low_corner.glb', x: 9, z: 3, footprint: { w: 0.38, d: 0.38 } },
+  { id: 'corner_sw2', file: 'kit_wall_corner.glb', x: -9, z: 21 },
+  // the low wall along the lobby front: two wings, the gate stands between them
+  ...[-6, 6].map((x) => ({ id: `low_wall_${x}`, file: 'kit_wall_low_6m.glb', x, z: 3, footprint: { w: 6, d: 0.38 } })),
+  // the plaza south of the lobby, and the coast column
+  ...PLAZA_CELLS.map((c) => ({ id: `plaza_${c.ground}_${c.x}_${c.z}`, file: GROUND_FILES[c.ground], x: c.x, z: c.z, rotY: c.rotY || undefined })),
+  // the south edge: a low railing with a 6 m gap in the middle for the street
+  ...[-8, -6, -4, 4, 6, 8, 10, 12, 14, 16, 18].map((x) => ({ id: `rail_south_${x}`, file: 'kit_railing_straight.glb', x, z: 20.55 })),
   // things to see and sit on in the lobby
   { id: 'stairs_jelly', file: 'kit_stairs.glb', x: 6, z: -1.84, scaleY: 0.44 / 1.28 },
   { id: 'bench_a', file: 'prop_bench.glb', x: -5, z: -0.6, rotY: Math.PI, footprint: { w: 1.4, d: 0.48 } },
@@ -119,8 +124,8 @@ export const PLACEMENTS: readonly Placement[] = [
   { id: 'shop_plant', file: 'shop_plant.glb', ...inShop(-2.05, 1.6), footprint: { w: 0.6, d: 0.6 } },
 ]
 
-/** Solid things that have no model of their own: the shop room's tall west wall. */
-const EXTRA_OBSTACLES: readonly Rect[] = [{ minX: 8.9, maxX: 9.2, minZ: -9.2, maxZ: -5.0 }]
+/** Solid things that have no model of their own: the shop room's tall west wall and the sea. */
+const EXTRA_OBSTACLES: readonly Rect[] = [{ minX: 8.9, maxX: 9.2, minZ: -9.2, maxZ: -5.0 }, SEA]
 
 /** Every distinct model file the hall needs. */
 export const WORLD_FILES: string[] = [...new Set(PLACEMENTS.map((p) => p.file))]

@@ -117,7 +117,14 @@ export class Shop3DScene implements Scene {
     host.style.cssText = 'position:relative;width:100%;height:100%;overflow:hidden;background:linear-gradient(180deg,#bfe3f2 0%,#dff1f2 55%,#f3ecd9 100%)'
     container.appendChild(host)
     this.host = host
+    if (import.meta.env.DEV) (window as unknown as { __hall?: Shop3DScene }).__hall = this // for screenshots while developing
     void this.init().catch((e) => this.fail(e))
+  }
+
+  /** Look at a point of the hall from a distance (the camera direction stays fixed). */
+  focus(target: Point2, dist: number = this.camDist): void {
+    this.camTarget = clampTarget(target)
+    this.camDist = clampDist(dist)
   }
 
   start(): void {
