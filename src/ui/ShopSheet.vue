@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { assetUrl } from '../data/assets'
 import { fishPrice, sellPrice } from '../data/economy'
-import { DECOR, FOODS } from '../data/items'
+import { DECOR, FOODS, MEDICINES } from '../data/items'
 import { SPECIES } from '../data/species'
 import { ZONES, type Species, type Zone } from '../data/types'
 import type { Game } from '../game/game'
@@ -15,7 +15,7 @@ const props = defineProps<{ game: Game }>()
 const emit = defineEmits<{ close: []; changed: [] }>()
 
 type Tab = 'fish' | 'food' | 'decor' | 'sell'
-const TABS: Array<[Tab, string]> = [['fish', '魚'], ['food', '飼料'], ['decor', '裝飾'], ['sell', '賣魚']]
+const TABS: Array<[Tab, string]> = [['fish', '魚'], ['food', '補給'], ['decor', '裝飾'], ['sell', '賣魚']]
 const STAGE_LABELS = { egg: '魚卵', fry: '幼魚', juvenile: '成長期', adult: '成魚' } as const
 
 const tab = ref<Tab>('fish')
@@ -80,6 +80,12 @@ const sell = (id: string, zh: string, price: number) => run((save) => sellFish(s
           </article>
         </template>
         <template v-else-if="tab === 'food'">
+          <article v-for="m in MEDICINES" :key="m.id" class="card">
+            <img :src="assetUrl(m.icon)" :alt="m.zh" />
+            <strong>{{ m.zh }}</strong>
+            <small>持有 {{ owned(m.id) }}</small>
+            <button type="button" @click="buyThing(m.id, m.zh)">{{ m.price }} 幣</button>
+          </article>
           <article v-for="f in FOODS" :key="f.id" class="card">
             <img :src="assetUrl(f.icon)" :alt="f.zh" />
             <strong>{{ f.zh }}</strong>

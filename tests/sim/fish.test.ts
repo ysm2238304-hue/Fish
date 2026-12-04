@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { createFish, tickFish, feed, stageProgress, fishStatus } from '../../src/sim/fish'
+import { createFish, tickFish, feed, stageProgress, fishStatus, careCount } from '../../src/sim/fish'
 
 const MIN = 60_000
 const HOUR = 3_600_000
@@ -160,5 +160,14 @@ describe('fishStatus', () => {
     expect(fishStatus(fish(24.9))).toBe('warning')
     expect(fishStatus(fish(0, NOW))).toBe('sick')
     expect(fishStatus(fish(90, NOW))).toBe('sick')
+  })
+})
+
+describe('careCount', () => {
+  it('counts the fish that are hungry or sick, not the healthy ones', () => {
+    const f = (satiety: number, sickUntil: number | null) => ({ ...createFish('a', 1, 'adult'), satiety, sickUntil })
+    expect(careCount([f(100, null), f(10, null), f(50, NOW), f(0, NOW)])).toBe(3)
+    expect(careCount([])).toBe(0)
+    expect(careCount([f(100, null)])).toBe(0)
   })
 })

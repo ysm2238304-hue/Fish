@@ -78,3 +78,8 @@ export function fishStatus(fish: FishState): FishStatus {
   if (fish.sickUntil !== null) return 'sick'
   return fish.satiety < SIM_CONFIG.warnSatiety ? 'warning' : 'ok'
 }
+
+/** How many fish need the player's attention (hungry or sick). */
+export function careCount(fish: readonly FishState[]): number {
+  return fish.filter((f) => fishStatus(f) !== 'ok').length
+}

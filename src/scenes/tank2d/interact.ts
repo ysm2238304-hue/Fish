@@ -3,6 +3,7 @@ export type ToolState =
   | { tool: 'pet' }
   | { tool: 'feed'; foodId: string }
   | { tool: 'scrape' }
+  | { tool: 'heal' }
   | { tool: 'decor'; itemId: string | null }
 
 export interface Hittable {

@@ -10,6 +10,7 @@ import { Aquarium3DScene } from './scenes/aquarium3d/Aquarium3DScene'
 import { ZONE_LABELS } from './scenes/tank2d/layout'
 import type { SceneId } from './scenes/types'
 import { ZONES, type Zone } from './data/types'
+import { careCount } from './sim/fish'
 import ShopSheet from './ui/ShopSheet.vue'
 import ToolBar from './ui/ToolBar.vue'
 import type { ToolState } from './scenes/tank2d/interact'
@@ -27,6 +28,7 @@ const importText = ref('')
 const message = ref('')
 const zone = ref<Zone>('freshwater')
 const showShop = ref(false)
+const care = ref(careCount(props.game.save.fish))
 const tool = ref<ToolState>({ tool: 'pet' })
 const inventory = ref<Record<string, number>>({ ...props.game.save.inventory })
 const toast = ref('')
@@ -50,6 +52,7 @@ function refresh(): void {
   name.value = props.game.save.player.name
   coins.value = props.game.save.player.coins
   inventory.value = { ...props.game.save.inventory }
+  care.value = careCount(props.game.save.fish)
 }
 
 function pickTool(t: ToolState): void {
@@ -137,6 +140,7 @@ onBeforeUnmount(() => {
     <header class="bar">
       <strong class="title">{{ name }}</strong>
       <span class="coins" aria-label="金幣">🪙 {{ coins }}</span>
+      <span v-if="care > 0" class="care" role="status">{{ care }} 條魚需要照顧</span>
       <nav class="tabs">
         <button type="button" :class="{ on: active === 'tank2d' }" :aria-pressed="active === 'tank2d'" @click="show('tank2d')">2D 魚缸</button>
         <button type="button" :class="{ on: active === 'aquarium3d' }" :aria-pressed="active === 'aquarium3d'" @click="show('aquarium3d')">3D 水族館</button>
@@ -210,6 +214,13 @@ body {
 }
 .coins {
   margin-right: auto;
+}
+.care {
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: #ffe3e8;
+  color: #a0344a;
+  font-size: 0.85rem;
 }
 .tabs {
   display: flex;
