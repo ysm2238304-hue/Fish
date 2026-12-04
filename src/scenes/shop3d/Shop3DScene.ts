@@ -27,8 +27,9 @@ import {
 } from './hall'
 import { disposeWorld, instantiate, loadMore, loadWorld, waterVolumes } from './hallLoader'
 import { moveToward, type Point2, type Rect } from './layout'
+import { BuildMode } from './buildMode'
 import { furnitureObstacles, furniturePlacement } from './placement'
-import { groundHeight } from './plaza'
+import { PLAZA_TARGET, groundHeight } from './plaza'
 import { Bubbles, FishSwarm, ZONE_WATER, buildTankWater } from './tankWater'
 import { CHARM_CAP } from '../../data/furniture'
 import { charmOf } from '../../game/furniture'
@@ -50,6 +51,10 @@ export interface Shop3DHooks {
   say(message: string): void
   /** 3D cannot be shown on this device (no WebGL, nothing loaded); the page should fall back to 2D. */
   unavailable(): void
+  /** Furniture was placed, moved or put away: refresh the page's numbers. */
+  built(): void
+  /** Build mode ended on its own (the stock ran out, or Esc). */
+  buildEnded(): void
 }
 
 const WALK_SPEED = 2.6 // metres per second
@@ -128,6 +133,9 @@ export class Shop3DScene implements Scene {
   private downAt: Point2 | null = null
   private dragged = false
   private pinchSpan = 0
+  private build: BuildMode | null = null
+  /** A build mode asked for while the models were still loading. */
+  private pendingBuild: { itemId: string | null } | null = null
 
   constructor(
     private readonly game: Game,
@@ -149,6 +157,15 @@ export class Shop3DScene implements Scene {
     this.camDist = clampDist(dist)
   }
 
+  /** Where a floor point shows on the page (client pixels), for tests and screenshots; null before the hall is ready. */
+  project(x: number, z: number, y: number = 0): Point2 | null {
+    const rt = this.rt
+    if (!rt) return null
+    const rect = rt.renderer.domElement.getBoundingClientRect()
+    const v = new rt.T.Vector3(x, y, z).project(rt.camera)
+    return { x: rect.left + ((v.x + 1) / 2) * rect.width, z: rect.top + ((1 - v.y) / 2) * rect.height }
+  }
+
   start(): void {
     this.running = true
     this.kick()
@@ -162,6 +179,7 @@ export class Shop3DScene implements Scene {
 
   unmount(): void {
     this.disposed = true
+    this.stopBuild()
     this.stop()
     this.observer?.disconnect()
     this.observer = null
@@ -174,6 +192,7 @@ export class Shop3DScene implements Scene {
       c.removeEventListener('pointerup', this.onUp)
       c.removeEventListener('pointercancel', this.onCancel)
       c.removeEventListener('wheel', this.onWheel)
+      c.removeEventListener('contextmenu', this.onContext)
       rt.swarms.forEach((s) => s.swarm.dispose())
       rt.bubbles.forEach((b) => b.dispose())
       rt.billboards.forEach((b) => b.dispose())
@@ -193,6 +212,91 @@ export class Shop3DScene implements Scene {
     this.host?.remove()
     this.host = null
     this.pointers.clear()
+  }
+
+  /** Place furniture from the stock; null leaves build mode. */
+  setBuildMode(itemId: string | null): void {
+    this.stopBuild()
+    if (itemId !== null) this.startBuild(itemId)
+  }
+
+  /** Tidy up the placed furniture. */
+  setOrganizeMode(): void {
+    this.stopBuild()
+    this.startBuild(null)
+  }
+
+  private startBuild(itemId: string | null): void {
+    const rt = this.rt
+    if (!rt) {
+      this.pendingBuild = { itemId }
+      return
+    }
+    this.route = []
+    this.pending = null
+    this.focus(PLAZA_TARGET, 18)
+    const ray = (ev: { clientX: number; clientY: number }) => {
+      const rect = rt.renderer.domElement.getBoundingClientRect()
+      const ndc = new rt.T.Vector2(((ev.clientX - rect.left) / rect.width) * 2 - 1, -((ev.clientY - rect.top) / rect.height) * 2 + 1)
+      rt.raycaster.setFromCamera(ndc, rt.camera)
+      return rt.raycaster
+    }
+    this.build = new BuildMode(
+      {
+        T: rt.T,
+        scene: rt.scene,
+        world: rt.world,
+        game: this.game,
+        marketOpen: () => rt.marketOpen,
+        groundAt: (ev) => {
+          const at = new rt.T.Vector3()
+          return ray(ev).ray.intersectPlane(new rt.T.Plane(new rt.T.Vector3(0, 1, 0), 0), at) ? { x: at.x, z: at.z } : null
+        },
+        pieceAt: (ev) => {
+          const roots = [...rt.furniture.entries()].filter(([, e]) => e.obj.visible)
+          const hit = ray(ev).intersectObjects(roots.map(([, e]) => e.obj), true)[0]
+          if (!hit) return null
+          for (let o: THREE_NS.Object3D | null = hit.object; o; o = o.parent) {
+            const found = roots.find(([, e]) => e.obj === o)
+            if (found) return found[0]
+          }
+          return null
+        },
+        modelOf: (uid) => rt.furniture.get(uid)?.obj,
+        changed: () => {
+          this.syncFurniture()
+          this.hooks.built()
+        },
+        say: (text) => this.hooks.say(text),
+        ended: () => {
+          this.stopBuild()
+          this.hooks.buildEnded()
+        },
+      },
+      itemId,
+    )
+    this.build.start()
+    window.addEventListener('keydown', this.onKey)
+    rt.renderer.domElement.style.cursor = 'crosshair'
+  }
+
+  private stopBuild(): void {
+    this.pendingBuild = null
+    if (!this.build) return
+    this.build.stop()
+    this.build = null
+    window.removeEventListener('keydown', this.onKey)
+    if (this.rt) this.rt.renderer.domElement.style.cursor = ''
+  }
+
+  private onKey = (ev: KeyboardEvent): void => {
+    const target = ev.target as HTMLElement | null
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return
+    if (this.build?.key(ev)) ev.preventDefault()
+  }
+
+  private onContext = (ev: Event): void => {
+    if (this.build) ev.preventDefault() // right click puts a piece away, not a browser menu
   }
 
   private fail(e: unknown): void {
@@ -366,12 +470,18 @@ export class Shop3DScene implements Scene {
     this.syncFish()
     this.syncFurniture()
     this.syncLabels()
+    if (this.pendingBuild) {
+      const { itemId } = this.pendingBuild
+      this.pendingBuild = null
+      this.startBuild(itemId)
+    }
 
     canvas.addEventListener('pointerdown', this.onDown)
     canvas.addEventListener('pointermove', this.onMove)
     canvas.addEventListener('pointerup', this.onUp)
     canvas.addEventListener('pointercancel', this.onCancel)
     canvas.addEventListener('wheel', this.onWheel, { passive: false })
+    canvas.addEventListener('contextmenu', this.onContext)
     this.observer = new ResizeObserver(() => this.resize())
     this.observer.observe(this.host)
     this.resize()
@@ -699,9 +809,11 @@ export class Shop3DScene implements Scene {
   private onMove = (ev: PointerEvent): void => {
     const rt = this.rt
     const prev = this.pointers.get(ev.pointerId)
+    if (this.build && this.pointers.size === 0 && ev.pointerType !== 'touch') this.build.hover(ev) // a mouse moving with no button down
     if (!rt || !prev) return
     const next = { x: ev.clientX, z: ev.clientY }
     this.pointers.set(ev.pointerId, next)
+    if (this.build && this.pointers.size === 1 && ev.pointerType !== 'touch' && (ev.buttons & 1) === 1) this.build.hover(ev)
     if (this.pointers.size >= 2) {
       const span = this.span()
       if (this.pinchSpan > 0 && span > 0) this.camDist = clampDist((this.camDist * this.pinchSpan) / span)
@@ -710,6 +822,8 @@ export class Shop3DScene implements Scene {
     }
     if (!this.dragged && this.downAt && Math.hypot(next.x - this.downAt.x, next.z - this.downAt.z) > TAP_SLOP_PX) this.dragged = true
     if (!this.dragged) return
+    // while building, left-drag belongs to placing: the camera pans with the right or middle button (or a finger)
+    if (this.build && ev.pointerType !== 'touch' && (ev.buttons & 6) === 0) return
     const rect = rt.renderer.domElement.getBoundingClientRect()
     const d = panDelta(next.x - prev.x, next.z - prev.z, rect.height, this.camDist, CAM_FOV)
     this.camTarget = clampTarget({ x: this.camTarget.x + d.x, z: this.camTarget.z + d.z })
@@ -718,7 +832,10 @@ export class Shop3DScene implements Scene {
   private onUp = (ev: PointerEvent): void => {
     const had = this.pointers.delete(ev.pointerId)
     if (this.pointers.size < 2) this.pinchSpan = 0
-    if (had && this.pointers.size === 0 && !this.dragged) this.pick(ev)
+    if (had && this.pointers.size === 0 && !this.dragged) {
+      if (this.build) this.build.click(ev)
+      else this.pick(ev)
+    }
     if (this.pointers.size === 0) this.dragged = false
   }
 

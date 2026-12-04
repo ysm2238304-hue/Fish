@@ -16,6 +16,8 @@ import ShopSheet from './ui/ShopSheet.vue'
 import CharacterSheet from './ui/CharacterSheet.vue'
 import { assetUrl } from './data/assets'
 import ToolBar from './ui/ToolBar.vue'
+import BuildBar from './ui/BuildBar.vue'
+import { charmOf } from './game/furniture'
 import MemorialSheet from './ui/MemorialSheet.vue'
 import GoalBar from './ui/GoalBar.vue'
 import OrdersSheet from './ui/OrdersSheet.vue'
@@ -53,12 +55,18 @@ const goal = ref(currentGoal(props.game.save))
 const tool = ref<ToolState>({ tool: 'pet' })
 const inventory = ref<Record<string, number>>({ ...props.game.save.inventory })
 const toast = ref('')
+/** Build mode: null when off; itemId null while tidying. */
+const build = ref<{ itemId: string | null } | null>(null)
+const stock = ref<Record<string, number>>({ ...props.game.save.furnitureStock })
+const placedCount = ref(props.game.save.furniture.length)
+const charm = ref(charmOf(props.game.save))
 let toastTimer = 0
 let tank: Tank2DScene | null = null
 let manager: SceneManager | null = null
 let timer = 0
 
 function show(id: SceneId): void {
+  build.value = null
   try {
     manager?.switchTo(id)
     active.value = id
@@ -79,6 +87,21 @@ function onShopAction(action: HotspotAction): void {
   }
 }
 
+/** Enter build mode with a piece from the stock (null: tidy what is placed), going to the 3D hall first. */
+function startBuild(itemId: string | null): void {
+  showShop.value = false
+  if (active.value !== 'aquarium3d' || manager?.active() !== 'aquarium3d') show('aquarium3d')
+  const scene = manager?.scene()
+  if (itemId === null) scene?.setOrganizeMode?.()
+  else scene?.setBuildMode?.(itemId)
+  build.value = { itemId }
+}
+
+function endBuild(): void {
+  manager?.scene()?.setBuildMode?.(null)
+  build.value = null
+}
+
 function say(text: string): void {
   toast.value = text
   window.clearTimeout(toastTimer)
@@ -89,6 +112,9 @@ function refresh(): void {
   name.value = props.game.save.player.name
   coins.value = props.game.save.player.coins
   inventory.value = { ...props.game.save.inventory }
+  stock.value = { ...props.game.save.furnitureStock }
+  placedCount.value = props.game.save.furniture.length
+  charm.value = charmOf(props.game.save)
   care.value = careCount(props.game.save.fish)
   goal.value = currentGoal(props.game.save)
   stars.value = starsFor(props.game.save.reputation)
@@ -184,7 +210,7 @@ onMounted(() => {
       tank.setTool(tool.value)
       return tank
     },
-    aquarium3d: () => new Shop3DScene(props.game, { act: onShopAction, say, unavailable: () => show('tank2d') }),
+    aquarium3d: () => new Shop3DScene(props.game, { act: onShopAction, say, unavailable: () => show('tank2d'), built: refresh, buildEnded: () => (build.value = null) }),
   })
   show('aquarium3d')
   timer = window.setInterval(() => {
@@ -216,6 +242,7 @@ onBeforeUnmount(() => {
       <nav class="tabs">
         <button type="button" :class="{ on: active === 'tank2d' }" :aria-pressed="active === 'tank2d'" @click="show('tank2d')">2D 魚缸</button>
         <button type="button" :class="{ on: active === 'aquarium3d' }" :aria-pressed="active === 'aquarium3d'" @click="show('aquarium3d')">3D 水族館</button>
+        <button v-if="active === 'aquarium3d' && !build" type="button" @click="startBuild(null)">佈置</button>
         <button type="button" @click="showOrders = true">委託<span v-if="orderReady > 0" class="dot">{{ orderReady }}</span></button>
         <button type="button" @click="showMemorial = true">紀念冊</button>
         <button type="button" @click="openBackup">存檔</button>
@@ -236,7 +263,8 @@ onBeforeUnmount(() => {
     <CharacterSheet v-if="showCharacter" :game="game" :required="props.game.save.player.avatar === null" @done="showCharacter = false; refresh()" @close="showCharacter = false" />
     <OrdersSheet v-if="showOrders" :game="game" @close="showOrders = false" @changed="refresh" />
     <MemorialSheet v-if="showMemorial" :game="game" @close="showMemorial = false" />
-    <ShopSheet v-if="showShop" :game="game" @close="showShop = false" @changed="refresh" />
+    <ShopSheet v-if="showShop" :game="game" @close="showShop = false" @changed="refresh" @build="startBuild" />
+    <BuildBar v-if="build" :item-id="build.itemId" :stock="stock" :charm="charm" :placed="placedCount" @pick="startBuild" @organize="startBuild(null)" @done="endBuild" />
     <section v-if="showBackup" class="sheet" role="dialog" aria-label="存檔備份">
       <div class="sheet-body">
         <h2>存檔備份</h2>

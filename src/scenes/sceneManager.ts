@@ -13,6 +13,11 @@ export class SceneManager {
     return this.current?.id ?? null
   }
 
+  /** The scene on show, if any. */
+  scene(): Scene | null {
+    return this.current
+  }
+
   switchTo(id: SceneId): void {
     if (this.current?.id === id) return
     this.teardown()

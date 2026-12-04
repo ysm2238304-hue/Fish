@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { furnitureById, type FurnitureDef, type PlacedFurniture } from '../../src/data/furniture'
-import { canPlace, footprintRect, furnitureObstacles, placementIssue, snap } from '../../src/scenes/shop3d/placement'
+import { canPlace, footprintRect, furnitureObstacles, nearestMount, placementIssue, snap } from '../../src/scenes/shop3d/placement'
 import { MOUNTS } from '../../src/scenes/shop3d/plaza'
 
 const def = (id: string): FurnitureDef => furnitureById(id) as FurnitureDef
@@ -96,5 +96,17 @@ describe('canPlace for walkable and wall pieces', () => {
     expect(check(buoy(mount, 'b2'), [buoy(mount)])).toBe('bad-mount')
     expect(check(buoy(MOUNTS[1].id, 'b2'), [buoy(mount)])).toBe('ok')
     expect(check(buoy(mount), [buoy(mount)])).toBe('ok') // moving it onto the mount it is already on
+  })
+})
+
+describe('nearestMount', () => {
+  it('finds the closest hanging spot to a point on the floor near the west wall', () => {
+    expect(nearestMount({ x: -8, z: 10.3 })?.id).toBe('mount_w1')
+    expect(nearestMount({ x: -8, z: 12.2 })?.id).toBe('mount_w2')
+    expect(nearestMount({ x: -8.2, z: 19.9 })?.id).toBe('mount_w6')
+  })
+  it('finds none when the point is far from every mount', () => {
+    expect(nearestMount({ x: 5, z: 12 })).toBeNull()
+    expect(nearestMount({ x: -8, z: 3 })).toBeNull()
   })
 })

@@ -1,7 +1,7 @@
 import { furnitureById, type FurnitureDef, type PlacedFurniture } from '../../data/furniture'
 import { HALL_BOUNDS, HOTSPOTS, START, obstacleRects, type Placement } from './hall'
 import type { Point2, Rect } from './layout'
-import { BUILD_AREA, MOUNTS, NO_BUILD } from './plaza'
+import { BUILD_AREA, MOUNTS, NO_BUILD, type Mount } from './plaza'
 import { ENTRANCE, visitSpots } from './visitors'
 import { unreachable } from './walk'
 
@@ -92,4 +92,21 @@ export function furniturePlacement(p: PlacedFurniture): Placement {
   const mount = p.mount === undefined ? undefined : MOUNTS.find((m) => m.id === p.mount)
   if (mount) return { id: p.uid, file, x: mount.x, y: mount.y, z: mount.z, rotY: mount.rotY }
   return { id: p.uid, file, x: p.x, z: p.z, rotY: (p.rot * Math.PI) / 2 }
+}
+
+/** How far from a hanging spot a floor point may be and still pick it. */
+const MOUNT_REACH = 2.5
+
+/** The hanging spot closest to a point on the floor, or null when none is within reach. */
+export function nearestMount(p: Point2): Mount | null {
+  let best: Mount | null = null
+  let bestD = MOUNT_REACH
+  for (const m of MOUNTS) {
+    const d = Math.hypot(m.x - p.x, m.z - p.z)
+    if (d < bestD) {
+      best = m
+      bestD = d
+    }
+  }
+  return best
 }

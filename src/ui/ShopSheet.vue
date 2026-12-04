@@ -4,20 +4,23 @@ import { assetUrl } from '../data/assets'
 import { MARKET_UNLOCK, fishPrice, sellPrice } from '../data/economy'
 import { DECOR, FOODS, GADGETS, MEDICINES, PEARLS, RECIPES, foodAbout, getItem } from '../data/items'
 import { SPECIES } from '../data/species'
+import { furnitureById } from '../data/furniture'
 import { ZONES, type Species, type Zone } from '../data/types'
 import type { Game } from '../game/game'
 import { buyFish, buyItem, craft, sellFish, sellPearl } from '../game/economy'
+import { buyFurniture, charmOf } from '../game/furniture'
 import { unlockMarket } from '../game/market'
 import { starsFor } from '../game/orders'
 import { describeEconomyError, newFishId } from '../game/shopActions'
 import { ZONE_LABELS } from '../scenes/tank2d/layout'
 import type { SaveData } from '../storage/types'
+import FurnitureSheet from './FurnitureSheet.vue'
 
 const props = defineProps<{ game: Game }>()
-const emit = defineEmits<{ close: []; changed: [] }>()
+const emit = defineEmits<{ close: []; changed: []; build: [itemId: string] }>()
 
-type Tab = 'fish' | 'food' | 'recipe' | 'decor' | 'expand' | 'sell'
-const TABS: Array<[Tab, string]> = [['fish', '魚'], ['food', '補給'], ['recipe', '秘方'], ['decor', '裝飾'], ['expand', '擴建'], ['sell', '賣出']]
+type Tab = 'fish' | 'food' | 'recipe' | 'decor' | 'furniture' | 'expand' | 'sell'
+const TABS: Array<[Tab, string]> = [['fish', '魚'], ['food', '補給'], ['recipe', '秘方'], ['decor', '裝飾'], ['furniture', '家具'], ['expand', '擴建'], ['sell', '賣出']]
 const STAGE_LABELS = { egg: '魚卵', fry: '幼魚', juvenile: '成長期', adult: '成魚' } as const
 
 const tab = ref<Tab>('fish')
@@ -36,6 +39,9 @@ const myFish = computed(() => {
   })
 })
 const stars = computed(() => (version.value, starsFor(props.game.save.reputation)))
+const stock = computed(() => (version.value, { ...props.game.save.furnitureStock }))
+const charm = computed(() => (version.value, charmOf(props.game.save)))
+const placedCount = computed(() => (version.value, props.game.save.furniture.length))
 const marketOpen = computed(() => (version.value, props.game.save.market))
 const owned = (id: string) => (version.value, props.game.save.inventory[id] ?? 0)
 
@@ -56,6 +62,7 @@ function run(action: (save: SaveData) => SaveData, ok: string): void {
 }
 
 const openMarket = () => run((save) => unlockMarket(save), '市集開張了！東邊海岸步道可以逛了')
+const buyFurn = (id: string) => run((save) => buyFurniture(save, id), `買了 ${furnitureById(id)?.name ?? ''}，可以去擺放`)
 const buySpecies = (s: Species) => run((save) => buyFish(save, s.id, newFishId(Date.now())), `買了 ${s.zh}！`)
 const buyThing = (id: string, zh: string) => run((save) => buyItem(save, id), `買了 ${zh}`)
 const sellable = FOODS.filter((f) => f.forSale !== false)
@@ -129,6 +136,7 @@ const sell = (id: string, zh: string, price: number) => run((save) => sellFish(s
             <button type="button" @click="buyThing(d.id, d.zh)">{{ d.price }} 幣</button>
           </article>
         </template>
+        <FurnitureSheet v-else-if="tab === 'furniture'" :stock="stock" :charm="charm" :placed="placedCount" @buy="buyFurn" @build="emit('build', $event)" />
         <template v-else-if="tab === 'expand'">
           <article class="card wide">
             <strong>🏖️ 海洋市集</strong>

@@ -28,6 +28,12 @@ export function describeEconomyError(e: unknown): string {
   return e instanceof EconomyError ? MESSAGES[e.code] : '發生錯誤，請再試一次'
 }
 
+/** What to tell the player about a spot the placement rules judged: nothing when it is fine. */
+export function buildHint(result: 'ok' | 'blocked' | 'bad-mount'): string {
+  if (result === 'ok') return ''
+  return MESSAGES[result]
+}
+
 let sequence = 0
 
 /** A new id for a fish or a placed decoration. The counter keeps two calls in one millisecond apart. */

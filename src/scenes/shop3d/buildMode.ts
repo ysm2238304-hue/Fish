@@ -1,0 +1,272 @@
+import type * as THREE_NS from 'three'
+import { furnitureById, type FurnitureDef, type PlacedFurniture } from '../../data/furniture'
+import { EconomyError } from '../../game/economy'
+import { moveFurniture, placeFurniture, stowFurniture, type FurnitureSpot } from '../../game/furniture'
+import type { Game } from '../../game/game'
+import { buildHint, describeEconomyError, newFishId } from '../../game/shopActions'
+import { instantiate } from './hallLoader'
+import type { Point2 } from './layout'
+import { canPlace, furniturePlacement, nearestMount, snap, type Rot } from './placement'
+
+type THREE = typeof THREE_NS
+
+/** What build mode needs from the 3D hall around it. */
+export interface BuildContext {
+  T: THREE
+  scene: THREE_NS.Scene
+  world: Map<string, THREE_NS.Object3D>
+  game: Game
+  marketOpen(): boolean
+  /** The floor point under a pointer position, or null. */
+  groundAt(ev: { clientX: number; clientY: number }): Point2 | null
+  /** The uid of the placed furniture under a pointer position, or null. */
+  pieceAt(ev: { clientX: number; clientY: number }): string | null
+  /** The model standing for a placed piece (hidden while it is held). */
+  modelOf(uid: string): THREE_NS.Object3D | undefined
+  /** The saved furniture changed: show it and tell the page. */
+  changed(): void
+  say(text: string): void
+  /** The mode ended by itself (the stock ran out, or Esc). */
+  ended(): void
+}
+
+const GOOD = 0x4cd47a
+const BAD = 0xe85a5a
+
+/**
+ * Placing furniture from the stock (itemId) or tidying what is already placed (itemId null: pick a piece up, drop it
+ * somewhere else, or put it away). A see-through copy follows the pointer, green where the piece may go and red where not.
+ */
+export class BuildMode {
+  private rot: Rot = 0
+  private ghost: THREE_NS.Object3D | null = null
+  private ghostMaterials: THREE_NS.Material[] = []
+  private holding: string | null = null
+  private spot: FurnitureSpot | null = null
+  private verdict: 'ok' | 'blocked' | 'bad-mount' = 'blocked'
+  private shown = ''
+
+  constructor(
+    private readonly ctx: BuildContext,
+    readonly itemId: string | null,
+  ) {}
+
+  start(): void {
+    if (this.itemId) this.makeGhost(this.itemId)
+  }
+
+  stop(): void {
+    this.dropGhost()
+    this.release()
+  }
+
+  /** The pointer moved (or is about to click): follow it. */
+  hover(ev: { clientX: number; clientY: number }): void {
+    const itemId = this.positioning()
+    const def = itemId ? furnitureById(itemId) : undefined
+    const ground = this.ctx.groundAt(ev)
+    if (!def || !ground) {
+      this.spot = null
+      if (this.ghost) this.ghost.visible = false
+      return
+    }
+    this.spot = this.spotAt(def, ground)
+    if (!this.spot) {
+      if (this.ghost) this.ghost.visible = false
+      return
+    }
+    const candidate = this.candidate(def, this.spot)
+    this.verdict = canPlace(def, candidate, this.others(), this.ctx.marketOpen())
+    const key = `${itemId}|${this.spot.x}|${this.spot.z}|${this.spot.rot}|${this.spot.mount ?? ''}|${this.verdict}`
+    if (key === this.shown || !this.ghost) return
+    this.shown = key
+    const at = furniturePlacement(candidate)
+    this.ghost.visible = true
+    this.ghost.position.set(at.x, at.y ?? 0, at.z)
+    this.ghost.rotation.y = at.rotY ?? 0
+    this.tint(this.verdict === 'ok' ? GOOD : BAD)
+  }
+
+  /** A click: left places, drops or picks up; right puts a piece away (or lets go of the one in hand). */
+  click(ev: { clientX: number; clientY: number; button: number }): void {
+    if (ev.button === 2) return this.rightClick(ev)
+    this.hover(ev) // a touch has no hover: use where it landed
+    if (this.itemId === null && this.holding === null) {
+      const uid = this.ctx.pieceAt(ev)
+      if (uid) this.pickUp(uid)
+      return
+    }
+    const def = this.positioning() ? furnitureById(this.positioning() as string) : undefined
+    if (!def) return
+    if (!this.spot) return this.ctx.say(def.kind === 'wall' ? '靠近西邊牆上的掛點再點一下' : '這裡不能擺')
+    if (this.verdict !== 'ok') return this.ctx.say(buildHint(this.verdict))
+    const spot = this.spot
+    const check = (save: Parameters<Parameters<Game['apply']>[0]>[0], c: PlacedFurniture) => canPlace(def, c, save.furniture, this.ctx.marketOpen())
+    try {
+      if (this.holding) {
+        const uid = this.holding
+        this.ctx.game.apply((save) => moveFurniture(save, uid, spot, check))
+        this.release()
+        this.dropGhost()
+      } else {
+        const itemId = def.id
+        this.ctx.game.apply((save) => placeFurniture(save, itemId, spot, newFishId(Date.now()), check))
+        if ((this.ctx.game.save.furnitureStock[itemId] ?? 0) < 1) {
+          this.ctx.changed()
+          return this.ctx.ended()
+        }
+      }
+    } catch (e) {
+      return this.ctx.say(e instanceof EconomyError ? describeEconomyError(e) : '發生錯誤，請再試一次')
+    }
+    this.shown = ''
+    this.ctx.changed()
+  }
+
+  /** R turns the piece, Esc leaves (letting go of a held piece first), Delete puts the held piece away. Returns true when handled. */
+  key(ev: { key: string }): boolean {
+    const k = ev.key.toLowerCase()
+    if (k === 'r') {
+      this.rot = ((this.rot + 1) % 4) as Rot
+      this.shown = ''
+      if (this.spot) this.spot = { ...this.spot, rot: this.rot }
+      this.refreshGhost()
+      return true
+    }
+    if (k === 'escape') {
+      if (this.holding) {
+        this.release()
+        this.dropGhost()
+      } else this.ctx.ended()
+      return true
+    }
+    if ((k === 'delete' || k === 'backspace') && this.holding) {
+      this.stow(this.holding)
+      return true
+    }
+    return false
+  }
+
+  /** The item being positioned now: the stock item, or the piece in hand. */
+  private positioning(): string | null {
+    if (this.itemId) return this.itemId
+    const held = this.holding ? this.ctx.game.save.furniture.find((p) => p.uid === this.holding) : undefined
+    return held?.itemId ?? null
+  }
+
+  private others(): PlacedFurniture[] {
+    return this.ctx.game.save.furniture.filter((p) => p.uid !== this.holding)
+  }
+
+  private spotAt(def: FurnitureDef, ground: Point2): FurnitureSpot | null {
+    if (def.kind === 'wall') {
+      const mount = nearestMount(ground)
+      return mount ? { x: mount.x, z: mount.z, rot: 0, mount: mount.id } : null
+    }
+    const s = snap(ground)
+    return { x: s.x, z: s.z, rot: this.rot }
+  }
+
+  private candidate(def: FurnitureDef, spot: FurnitureSpot): PlacedFurniture {
+    return { uid: this.holding ?? 'ghost', itemId: def.id, ...spot }
+  }
+
+  private pickUp(uid: string): void {
+    const piece = this.ctx.game.save.furniture.find((p) => p.uid === uid)
+    if (!piece) return
+    this.holding = uid
+    this.rot = piece.rot
+    const model = this.ctx.modelOf(uid)
+    if (model) model.visible = false
+    this.makeGhost(piece.itemId)
+    this.shown = ''
+  }
+
+  /** Put a held piece's own model back in view (it was hidden while the see-through copy stood in for it). */
+  private release(): void {
+    if (this.holding) {
+      const model = this.ctx.modelOf(this.holding)
+      if (model) model.visible = true
+    }
+    this.holding = null
+  }
+
+  private rightClick(ev: { clientX: number; clientY: number }): void {
+    const uid = this.ctx.pieceAt(ev)
+    if (uid) return this.stow(uid)
+    if (this.holding) {
+      this.release()
+      this.dropGhost()
+    }
+  }
+
+  private stow(uid: string): void {
+    try {
+      this.ctx.game.apply((save) => stowFurniture(save, uid))
+    } catch (e) {
+      return this.ctx.say(describeEconomyError(e))
+    }
+    if (this.holding === uid) {
+      this.holding = null
+      this.dropGhost()
+    }
+    this.ctx.changed()
+    this.ctx.say('收回庫存了')
+  }
+
+  private makeGhost(itemId: string): void {
+    this.dropGhost()
+    const def = furnitureById(itemId)
+    const src = def && this.ctx.world.get(def.file)
+    if (!src) return
+    const ghost = instantiate(src, { id: 'ghost', file: def.file, x: 0, z: 0 })
+    ghost.visible = false
+    ghost.traverse((o) => {
+      const m = o as THREE_NS.Mesh
+      if (!m.isMesh) return
+      m.castShadow = false
+      const own = (Array.isArray(m.material) ? m.material : [m.material]).map((mat) => {
+        const c = mat.clone()
+        c.transparent = true
+        c.opacity = 0.62
+        c.depthWrite = false
+        this.ghostMaterials.push(c)
+        return c
+      })
+      m.material = Array.isArray(m.material) ? own : own[0]
+    })
+    this.ghost = ghost
+    this.ctx.scene.add(ghost)
+  }
+
+  private refreshGhost(): void {
+    if (!this.ghost || !this.spot) return
+    const itemId = this.positioning()
+    const def = itemId ? furnitureById(itemId) : undefined
+    if (!def) return
+    const candidate = this.candidate(def, this.spot)
+    this.verdict = canPlace(def, candidate, this.others(), this.ctx.marketOpen())
+    const at = furniturePlacement(candidate)
+    this.ghost.position.set(at.x, at.y ?? 0, at.z)
+    this.ghost.rotation.y = at.rotY ?? 0
+    this.tint(this.verdict === 'ok' ? GOOD : BAD)
+  }
+
+  private tint(color: number): void {
+    for (const m of this.ghostMaterials) {
+      const std = m as THREE_NS.MeshStandardMaterial
+      if (std.emissive) {
+        std.emissive.setHex(color)
+        std.emissiveIntensity = 0.5
+      }
+    }
+  }
+
+  private dropGhost(): void {
+    this.ghost?.removeFromParent()
+    this.ghost = null
+    for (const m of this.ghostMaterials) m.dispose()
+    this.ghostMaterials = []
+    this.shown = ''
+  }
+}

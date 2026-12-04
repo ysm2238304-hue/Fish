@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { describeEconomyError, newFishId } from '../../src/game/shopActions'
+import { buildHint, describeEconomyError, newFishId } from '../../src/game/shopActions'
 import { EconomyError, type EconomyErrorCode } from '../../src/game/economy'
 
 describe('describeEconomyError', () => {
@@ -43,5 +43,15 @@ describe('newFishId', () => {
     const b = newFishId(1_800_000_000_000, () => 0.5)
     expect(a.startsWith('f')).toBe(true)
     expect(a).not.toBe(b)
+  })
+})
+
+describe('buildHint', () => {
+  it("maps 'blocked' to 「這裡擺不下，會擋住路」 and 'bad-mount' to 「這個掛點不能掛這件」", () => {
+    expect(buildHint('blocked')).toBe('這裡擺不下，會擋住路')
+    expect(buildHint('bad-mount')).toBe('這個掛點不能掛這件')
+  })
+  it('has nothing to say when the spot is fine', () => {
+    expect(buildHint('ok')).toBe('')
   })
 })
