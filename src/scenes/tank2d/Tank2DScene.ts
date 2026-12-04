@@ -1,12 +1,13 @@
 import type { Game } from '../../game/game'
 import { SPECIES } from '../../data/species'
 import type { Species, Zone } from '../../data/types'
-import { collectCoins, feedFish, scrapeTank } from '../../game/economy'
-import { describeEconomyError } from '../../game/shopActions'
+import { getItem, isDecor } from '../../data/items'
+import { collectCoins, feedFish, placeDecor, removeDecor, scrapeTank } from '../../game/economy'
+import { describeEconomyError, newFishId } from '../../game/shopActions'
 import { getTheme } from '../../theme/themeConfig'
 import type { Scene } from '../types'
 import { createImageCache } from './assets'
-import { hitFish, scrapeAmount, type Hittable, type ToolState } from './interact'
+import { decorSize, hitDecor, hitFish, scrapeAmount, type DecorBox, type Hittable, type ToolState } from './interact'
 import { backgroundFile, coverRect } from './layout'
 import { growthScale, initialSwimmer, swimStep, type Bounds, type Swimmer } from './motion'
 import { composePolaroid } from './photo'
@@ -45,6 +46,7 @@ export class Tank2DScene implements Scene {
   private tool: ToolState = { tool: 'pet' }
   private speciesById = new Map<number, Species>(SPECIES.map((sp) => [sp.id, sp]))
   private drawn: Hittable[] = []
+  private decorBoxes: DecorBox[] = []
   private effects: Effect[] = []
   private scrub: { x: number; y: number } | null = null
 
@@ -153,6 +155,9 @@ export class Tank2DScene implements Scene {
         if (id) this.feedFishAt(id, this.tool.foodId, p)
         break
       }
+      case 'decor':
+        this.decorAt(p, this.tool.itemId)
+        break
       case 'scrape':
         this.canvas.setPointerCapture?.(e.pointerId)
         this.scrub = p
@@ -170,6 +175,21 @@ export class Tank2DScene implements Scene {
 
   private onUp = (): void => {
     this.scrub = null
+  }
+
+  /** In decorating mode a tap picks up the decoration under it, or else puts down the chosen one. */
+  private decorAt(p: { x: number; y: number }, itemId: string | null): void {
+    const { w, h } = this.bounds
+    const hit = hitDecor(this.decorBoxes, p.x, p.y)
+    try {
+      if (hit) this.game.apply((s) => removeDecor(s, hit))
+      else if (itemId) this.game.apply((s) => placeDecor(s, itemId, this.zone, p.x / w, p.y / h, newFishId(Date.now())))
+      else return
+    } catch (e) {
+      this.hooks.say(describeEconomyError(e))
+      return
+    }
+    this.hooks.changed()
   }
 
   private petFish(id: string, at: { x: number; y: number }): void {
@@ -203,6 +223,8 @@ export class Tank2DScene implements Scene {
     if (!ctx) return
     const { w, h } = this.bounds
     this.drawBackground(ctx, w, h)
+
+    this.drawDecor(ctx, w, h)
 
     const base = Math.min(w, h) * 0.28
     this.drawn = []
@@ -242,6 +264,20 @@ export class Tank2DScene implements Scene {
     water.addColorStop(1, palette.waterDeep)
     ctx.fillStyle = water
     ctx.fillRect(0, 0, w, h)
+  }
+
+  private drawDecor(ctx: CanvasRenderingContext2D, w: number, h: number): void {
+    const size = decorSize(w, h)
+    this.decorBoxes = []
+    for (const d of this.game.save.decor) {
+      if (d.zone !== this.zone) continue
+      const item = getItem(d.itemId)
+      if (!item || !isDecor(item)) continue // an item this version does not know stays in the save, just not drawn
+      const box = { uid: d.uid, x: d.x * w, y: d.y * h, size }
+      this.decorBoxes.push(box)
+      const img = this.images.get(item.file)
+      if (img instanceof HTMLImageElement) ctx.drawImage(img, box.x - size / 2, box.y - size, size, size)
+    }
   }
 
   /** Algae on the glass: more green the dirtier the tank. */

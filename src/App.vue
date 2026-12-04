@@ -71,6 +71,7 @@ async function takePhoto(): Promise<void> {
 function pickZone(z: Zone): void {
   zone.value = z
   tank?.setZone(z)
+  if (tool.value.tool === 'decor') pickTool({ tool: 'decor', itemId: null }) // the chosen item belonged to the other tank
 }
 
 function openBackup(): void {
@@ -153,7 +154,7 @@ onBeforeUnmount(() => {
       </button>
     </nav>
     <main ref="container" class="stage"></main>
-    <ToolBar v-if="active === 'tank2d'" :tool="tool" :inventory="inventory" @pick="pickTool" @photo="takePhoto" @shop="showShop = true" />
+    <ToolBar v-if="active === 'tank2d'" :tool="tool" :inventory="inventory" :zone="zone" @pick="pickTool" @photo="takePhoto" @shop="showShop = true" />
     <p v-if="toast" class="toast" role="status">{{ toast }}</p>
     <ShopSheet v-if="showShop" :game="game" @close="showShop = false" @changed="refresh" />
     <section v-if="showBackup" class="sheet" role="dialog" aria-label="存檔備份">

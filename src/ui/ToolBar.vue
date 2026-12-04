@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { assetUrl } from '../data/assets'
-import { FOODS } from '../data/items'
+import { DECOR, FOODS } from '../data/items'
+import type { Zone } from '../data/types'
 import type { ToolState } from '../scenes/tank2d/interact'
 
-const props = defineProps<{ tool: ToolState; inventory: Record<string, number> }>()
+const props = defineProps<{ tool: ToolState; inventory: Record<string, number>; zone: Zone }>()
 const emit = defineEmits<{ pick: [ToolState]; photo: []; shop: [] }>()
 
 const stock = (id: string) => props.inventory[id] ?? 0
 const firstFood = computed(() => FOODS.find((f) => stock(f.id) > 0)?.id ?? FOODS[0].id)
+const ownedDecor = computed(() => DECOR.filter((d) => d.zone === props.zone && stock(d.id) > 0))
+const decorId = computed(() => (props.tool.tool === 'decor' ? props.tool.itemId : null))
 const feedId = computed(() => (props.tool.tool === 'feed' ? props.tool.foodId : firstFood.value))
 </script>
 
@@ -20,6 +23,13 @@ const feedId = computed(() => (props.tool.tool === 'feed' ? props.tool.foodId : 
       </button>
       <span v-if="FOODS.every((f) => stock(f.id) === 0)" class="hint">沒有飼料了，去商店買吧</span>
     </div>
+    <div v-if="tool.tool === 'decor'" class="foods" role="group" aria-label="裝飾">
+      <button v-for="d in ownedDecor" :key="d.id" type="button" :class="{ on: decorId === d.id }" :aria-pressed="decorId === d.id" @click="emit('pick', { tool: 'decor', itemId: d.id })">
+        <img :src="assetUrl(d.file)" alt="" />{{ d.zh }} ×{{ stock(d.id) }}
+      </button>
+      <span v-if="!ownedDecor.length" class="hint">這個缸沒有可擺的裝飾，去商店買吧。點已擺好的裝飾可以收回。</span>
+      <span v-else class="hint">點魚缸擺放，點已擺好的裝飾收回</span>
+    </div>
     <div class="tools">
       <button type="button" :class="{ on: tool.tool === 'pet' }" :aria-pressed="tool.tool === 'pet'" @click="emit('pick', { tool: 'pet' })">
         <img :src="assetUrl('emote_heart.webp')" alt="" /><span>摸摸收幣</span>
@@ -29,6 +39,9 @@ const feedId = computed(() => (props.tool.tool === 'feed' ? props.tool.foodId : 
       </button>
       <button type="button" :class="{ on: tool.tool === 'scrape' }" :aria-pressed="tool.tool === 'scrape'" @click="emit('pick', { tool: 'scrape' })">
         <img :src="assetUrl('icon_tool_scraper.webp')" alt="" /><span>擦缸</span>
+      </button>
+      <button type="button" :class="{ on: tool.tool === 'decor' }" :aria-pressed="tool.tool === 'decor'" @click="emit('pick', { tool: 'decor', itemId: ownedDecor[0]?.id ?? null })">
+        <img :src="assetUrl('decor_fw_marimo.webp')" alt="" /><span>裝飾</span>
       </button>
       <button type="button" @click="emit('photo')">
         <img :src="assetUrl('icon_tool_camera.webp')" alt="" /><span>拍照</span>

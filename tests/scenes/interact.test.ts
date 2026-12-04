@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { hitFish, scrapeAmount } from '../../src/scenes/tank2d/interact'
+import { decorSize, hitDecor, hitFish, scrapeAmount } from '../../src/scenes/tank2d/interact'
 import { cropToAspect } from '../../src/scenes/tank2d/layout'
 
 describe('hitFish', () => {
@@ -46,5 +46,36 @@ describe('cropToAspect', () => {
 
   it('keeps everything when the shape already matches', () => {
     expect(cropToAspect(800, 400, 2)).toEqual({ sx: 0, sy: 0, sw: 800, sh: 400 })
+  })
+})
+
+describe('hitDecor', () => {
+  const items = [
+    { uid: 'a', x: 100, y: 200, size: 60 },
+    { uid: 'b', x: 120, y: 200, size: 60 },
+  ]
+
+  it('hits inside the square that stands on the bottom point', () => {
+    expect(hitDecor([items[0]], 100, 200)).toBe('a')
+    expect(hitDecor([items[0]], 100, 141)).toBe('a')
+    expect(hitDecor([items[0]], 70, 170)).toBe('a')
+  })
+
+  it('misses outside it, including below the bottom edge', () => {
+    expect(hitDecor([items[0]], 100, 139)).toBeNull()
+    expect(hitDecor([items[0]], 100, 201)).toBeNull()
+    expect(hitDecor([items[0]], 131, 170)).toBeNull()
+  })
+
+  it('prefers the decoration placed last', () => {
+    expect(hitDecor(items, 110, 190)).toBe('b')
+    expect(hitDecor([], 1, 1)).toBeNull()
+  })
+})
+
+describe('decorSize', () => {
+  it('is a quarter of the shorter side, a little less', () => {
+    expect(decorSize(600, 1000)).toBeCloseTo(144, 6)
+    expect(decorSize(1280, 720)).toBeCloseTo(172.8, 6)
   })
 })
