@@ -134,10 +134,10 @@ describe('hotspots', () => {
 })
 
 describe('camera', () => {
-  it('keeps the target near the hall', () => {
+  it('keeps the target inside the hall', () => {
     const t = clampTarget({ x: 999, z: -999 })
-    expect(t.x).toBe(HALL_BOUNDS.maxX + 1)
-    expect(t.z).toBe(HALL_BOUNDS.minZ - 1)
+    expect(t.x).toBe(HALL_BOUNDS.maxX)
+    expect(t.z).toBe(HALL_BOUNDS.minZ)
     expect(clampTarget(INITIAL_TARGET)).toEqual(INITIAL_TARGET)
   })
   it('keeps the distance between the limits', () => {

@@ -12,6 +12,7 @@ import {
   CAM_FOV,
   CAM_LIMITS,
   HALL_BOUNDS,
+  SKIRT_MARGIN,
   HOTSPOTS,
   INITIAL_TARGET,
   PLACEMENTS,
@@ -445,6 +446,21 @@ export class Shop3DScene implements Scene {
     sun.shadow.normalBias = 0.03
     Object.assign(sun.shadow.camera, { near: 2, far: 90 }) // the box itself follows the camera (see updateSun)
     scene.add(sun, sun.target)
+
+    // sea and a rim of sand all round the hall, so a camera at the edge sees scenery and not the page behind the canvas
+    const cx = (HALL_BOUNDS.minX + HALL_BOUNDS.maxX) / 2
+    const cz = (HALL_BOUNDS.minZ + HALL_BOUNDS.maxZ) / 2
+    const flat = (w: number, d: number, color: number, y: number) => {
+      const m = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshStandardMaterial({ color, roughness: 1 }))
+      m.rotation.x = -Math.PI / 2
+      m.position.set(cx, y, cz)
+      m.raycast = () => {}
+      scene.add(m)
+    }
+    const hallW = HALL_BOUNDS.maxX - HALL_BOUNDS.minX
+    const hallD = HALL_BOUNDS.maxZ - HALL_BOUNDS.minZ
+    flat(hallW + 2 * SKIRT_MARGIN, hallD + 2 * SKIRT_MARGIN, 0x73b4cf, -0.12)
+    flat(hallW + 3, hallD + 3, 0xefe3c6, -0.06)
 
     const textures = new Map<string, THREE_NS.Texture>()
     const keeper = createBillboard(T, { tint: WARM, shadow: 0.28 })

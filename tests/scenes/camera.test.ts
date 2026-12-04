@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CAM_DIR, CAM_LIMITS, INITIAL_TARGET, START, clampDist, followStep, keyPanDelta, labelScale } from '../../src/scenes/shop3d/hall'
+import { CAM_DIR, CAM_LIMITS, HALL_BOUNDS, INITIAL_TARGET, SKIRT_MARGIN, START, clampDist, clampTarget, followStep, keyPanDelta, labelScale, viewFootprint } from '../../src/scenes/shop3d/hall'
 
 const len = (p: { x: number; z: number }) => Math.hypot(p.x, p.z)
 const dot = (a: { x: number; z: number }, b: { x: number; z: number }) => (a.x * b.x + a.z * b.z) / (len(a) * len(b))
@@ -8,12 +8,12 @@ const LOOK = { x: -CAM_DIR.x / n, z: -CAM_DIR.z / n } // the way the camera look
 const RIGHT = { x: -LOOK.z, z: LOOK.x }
 
 describe('camera limits', () => {
-  it('cannot zoom out until the hall is a few dots, but can still see the whole plaza', () => {
-    expect(CAM_LIMITS.maxDist).toBe(24)
+  it('cannot zoom out further than the ground around the hall covers', () => {
+    expect(CAM_LIMITS.maxDist).toBe(18)
     expect(CAM_LIMITS.minDist).toBe(6)
-    expect(clampDist(100)).toBe(24)
+    expect(clampDist(100)).toBe(18)
     expect(clampDist(1)).toBe(6)
-    expect(CAM_LIMITS.initialDist).toBeLessThan(CAM_LIMITS.maxDist / 2)
+    expect(CAM_LIMITS.initialDist).toBeLessThan(CAM_LIMITS.maxDist * 0.6) // opens close on the keeper
   })
   it('starts on the keeper', () => {
     expect(INITIAL_TARGET).toEqual(START)
@@ -57,5 +57,34 @@ describe('labelScale', () => {
     expect(labelScale(24)).toBe(1.6)
     expect(labelScale(18)).toBeGreaterThan(1)
     expect(labelScale(18)).toBeLessThan(1.6)
+  })
+})
+
+describe('the view never leaves the ground', () => {
+  it('sees about 14 m ahead and 5 m behind the target from 10 m away (16:9)', () => {
+    const f = viewFootprint(10, 16 / 9)
+    expect(f.minX).toBeCloseTo(-13.7, 0)
+    expect(f.minZ).toBeCloseTo(-13.7, 0)
+    expect(f.maxX).toBeCloseTo(5.2, 0)
+    expect(f.maxZ).toBeCloseTo(5.2, 0)
+  })
+  it('keeps the camera target inside the hall', () => {
+    expect(clampTarget({ x: 999, z: -999 })).toEqual({ x: HALL_BOUNDS.maxX, z: HALL_BOUNDS.minZ })
+    expect(clampTarget({ x: -999, z: 999 })).toEqual({ x: HALL_BOUNDS.minX, z: HALL_BOUNDS.maxZ })
+  })
+  it('stays inside the ground around the hall from every corner, zoom and screen shape', () => {
+    const corners = [HALL_BOUNDS.minX, HALL_BOUNDS.maxX].flatMap((x) => [HALL_BOUNDS.minZ, HALL_BOUNDS.maxZ].map((z) => ({ x, z })))
+    for (const c of corners) {
+      const t = clampTarget(c)
+      for (const dist of [CAM_LIMITS.minDist, CAM_LIMITS.initialDist, CAM_LIMITS.maxDist]) {
+        for (const aspect of [1, 16 / 9, 21 / 9]) {
+          const f = viewFootprint(dist, aspect)
+          expect(t.x + f.minX).toBeGreaterThanOrEqual(HALL_BOUNDS.minX - SKIRT_MARGIN)
+          expect(t.x + f.maxX).toBeLessThanOrEqual(HALL_BOUNDS.maxX + SKIRT_MARGIN)
+          expect(t.z + f.minZ).toBeGreaterThanOrEqual(HALL_BOUNDS.minZ - SKIRT_MARGIN)
+          expect(t.z + f.maxZ).toBeLessThanOrEqual(HALL_BOUNDS.maxZ + SKIRT_MARGIN)
+        }
+      }
+    }
   })
 })

@@ -327,20 +327,51 @@ export const START: Point2 = { x: 9.4, z: -2.0 }
 /** The camera looks from this direction (towards the target), always. Only its target and distance change. */
 export const CAM_DIR = { x: 0.55, y: 0.8, z: 1 }
 export const CAM_FOV = 35
-export const CAM_LIMITS = { minDist: 6, maxDist: 24, initialDist: 10 }
+/** The farthest the camera pulls back: from here the view still fits on the ground laid around the hall (`SKIRT_MARGIN`). */
+export const CAM_LIMITS = { minDist: 6, maxDist: 18, initialDist: 10 }
+/** Ground is laid this many metres beyond the hall on every side, so the view never shows the page behind the canvas. */
+export const SKIRT_MARGIN = 40
 /** The camera opens on the keeper. */
 export const INITIAL_TARGET: Point2 = START
 
-const TARGET_AREA: Rect = {
-  minX: HALL_BOUNDS.minX - 1,
-  maxX: HALL_BOUNDS.maxX + 1,
-  minZ: HALL_BOUNDS.minZ - 1,
-  maxZ: HALL_BOUNDS.maxZ + 1,
+/** Keep the point the camera looks at inside the hall. */
+export function clampTarget(p: Point2): Point2 {
+  return clampTo(HALL_BOUNDS, p)
 }
 
-/** Keep the point the camera looks at near the hall. */
-export function clampTarget(p: Point2): Point2 {
-  return clampTo(TARGET_AREA, p)
+/**
+ * The patch of ground the whole screen shows, relative to the camera target: the four screen corners are cast onto the
+ * floor. Looking down at 35 degrees it reaches far ahead (towards -x, -z) and little behind.
+ */
+export function viewFootprint(dist: number, aspect: number): Rect {
+  const n = Math.hypot(CAM_DIR.x, CAM_DIR.y, CAM_DIR.z)
+  const eye = { x: (CAM_DIR.x / n) * dist, y: (CAM_DIR.y / n) * dist, z: (CAM_DIR.z / n) * dist }
+  const look = { x: -eye.x / dist, y: -eye.y / dist, z: -eye.z / dist }
+  const rl = Math.hypot(look.z, look.x)
+  const right = { x: look.z / rl, y: 0, z: -look.x / rl }
+  const up = {
+    x: right.y * look.z - right.z * look.y,
+    y: right.z * look.x - right.x * look.z,
+    z: right.x * look.y - right.y * look.x,
+  }
+  const th = Math.tan((CAM_FOV * Math.PI) / 360)
+  const out: Rect = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity }
+  for (const [sx, sy] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) {
+    const dir = {
+      x: look.x + right.x * sx * th * aspect + up.x * sy * th,
+      y: look.y + right.y * sx * th * aspect + up.y * sy * th,
+      z: look.z + right.z * sx * th * aspect + up.z * sy * th,
+    }
+    if (dir.y >= 0) continue // above the horizon: no ground there (never happens at these angles)
+    const t = -eye.y / dir.y
+    const x = eye.x + dir.x * t
+    const z = eye.z + dir.z * t
+    out.minX = Math.min(out.minX, x)
+    out.maxX = Math.max(out.maxX, x)
+    out.minZ = Math.min(out.minZ, z)
+    out.maxZ = Math.max(out.maxZ, z)
+  }
+  return out
 }
 
 /**

@@ -91,8 +91,8 @@ describe('groundHeight', () => {
 })
 
 describe('camera', () => {
-  it('can zoom out far enough to see the whole plaza (the plaza view uses 22 m), and the plaza target is inside the bounds', () => {
-    expect(CAM_LIMITS.maxDist).toBeGreaterThanOrEqual(22)
+  it('can zoom out far enough to see the whole plaza (the plaza view uses 18 m), and the plaza target is inside the bounds', () => {
+    expect(CAM_LIMITS.maxDist).toBeGreaterThanOrEqual(18)
     expect(PLAZA_TARGET.x).toBeGreaterThan(HALL_BOUNDS.minX)
     expect(PLAZA_TARGET.z).toBeLessThan(HALL_BOUNDS.maxZ)
   })
