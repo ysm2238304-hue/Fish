@@ -1,0 +1,99 @@
+import type { Point2, Rect } from './layout'
+
+/** Kinds of ground tile a 6 m plaza cell can have. */
+export type Ground = 'lobby' | 'compass' | 'wave' | 'waterfront' | 'grass' | 'wood'
+
+/** The model file of each ground tile (all 6 x 6 m, centred, top at y = 0). */
+export const GROUND_FILES: Record<Ground, string> = {
+  lobby: 'kit_floor_lobby.glb',
+  compass: 'plaza_tile_compass_6m.glb',
+  wave: 'plaza_tile_wave_6m.glb',
+  waterfront: 'plaza_tile_waterfront_6m.glb',
+  grass: 'kit_floor_grass_6m.glb',
+  wood: 'kit_floor_wood_6m.glb',
+}
+
+export interface PlazaCell {
+  /** Centre of the 6 m cell, world metres. */
+  x: number
+  z: number
+  ground: Ground
+  /** Turn around the vertical axis (the waterfront tile has its sea on +z; turned a quarter it faces east). */
+  rotY: number
+}
+
+const Q = Math.PI / 2
+
+/** The cells south of the lobby (the plaza), and the east coast column that holds the market. */
+export const PLAZA_CELLS: readonly PlazaCell[] = [
+  // the plaza: three columns, three rows
+  { x: -6, z: 6, ground: 'wave', rotY: 0 },
+  { x: 0, z: 6, ground: 'lobby', rotY: 0 },
+  { x: 6, z: 6, ground: 'wave', rotY: Math.PI },
+  { x: -6, z: 12, ground: 'wave', rotY: Math.PI },
+  { x: 0, z: 12, ground: 'compass', rotY: 0 },
+  { x: 6, z: 12, ground: 'wave', rotY: 0 },
+  { x: -6, z: 18, ground: 'wave', rotY: 0 },
+  { x: 0, z: 18, ground: 'lobby', rotY: 0 },
+  { x: 6, z: 18, ground: 'wave', rotY: Math.PI },
+  // the café garden
+  { x: 12, z: 6, ground: 'grass', rotY: 0 },
+  { x: 12, z: 12, ground: 'grass', rotY: 0 },
+  { x: 12, z: 18, ground: 'grass', rotY: 0 },
+  // the coast: the promenade is on the west half of each tile and the sea on the east
+  { x: 18, z: 0, ground: 'waterfront', rotY: Q },
+  { x: 18, z: 6, ground: 'waterfront', rotY: Q },
+  { x: 18, z: 12, ground: 'waterfront', rotY: Q },
+  { x: 18, z: 18, ground: 'waterfront', rotY: Q },
+]
+
+/** The open plaza south of the lobby. */
+export const PLAZA_AREA: Rect = { minX: -9, maxX: 15, minZ: 3, maxZ: 21 }
+
+/** The east strip that is fenced off until the market is bought. */
+export const MARKET_AREA: Rect = { minX: 15, maxX: 21, minZ: -9, maxZ: 21 }
+
+/** The sea along the east edge: never walkable. */
+export const SEA: Rect = { minX: 19, maxX: 21, minZ: -3, maxZ: 21 }
+
+/** Where the player may place furniture. */
+export const BUILD_AREA: Rect = { minX: -5.5, maxX: 14, minZ: 3.5, maxZ: 20 }
+
+/** Parts of the build area that stay clear: the way to the tunnel, the gate, the street gap and the fountain. */
+export const NO_BUILD: readonly Rect[] = [
+  { minX: -5.5, maxX: -4.5, minZ: 3.5, maxZ: 9 },
+  { minX: -3.5, maxX: 3.5, minZ: 3.5, maxZ: 6.5 },
+  { minX: -3.5, maxX: 3.5, minZ: 18.5, maxZ: 20 },
+  { minX: -2.6, maxX: 2.6, minZ: 9.4, maxZ: 14.6 },
+]
+
+/** Where the camera looks to see the plaza as a whole. */
+export const PLAZA_TARGET: Point2 = { x: 3, z: 12 }
+
+export interface Mount {
+  id: string
+  x: number
+  y: number
+  z: number
+  /** Turn around the vertical axis, so the piece's +z points out of the wall. */
+  rotY: number
+}
+
+/** Fixed spots on the west wall (south of the tunnel) where wall pieces can hang; the wall's inner face is at x = -8.85. */
+export const MOUNTS: readonly Mount[] = [10, 12, 14, 16, 18, 20].map((z, i) => ({ id: `mount_w${i + 1}`, x: -8.85, y: 1.7, z, rotY: Q }))
+
+/** The welcome steps in front of the gate (they rise towards the north, 0.15 m at their south edge, 0.45 m at the north). */
+export const STEPS: Rect = { minX: -2.02, maxX: 2.02, minZ: 3.59, maxZ: 5.41 }
+const STEP_LOW = 0.15
+const STEP_HIGH = 0.45
+/** Past the top step the ground falls away again over this distance, through the gate. */
+const STEP_DROP = 0.59
+
+/** How high the ground is at a point: 0 everywhere except on the steps (people standing there are lifted). */
+export function groundHeight(x: number, z: number): number {
+  if (x < STEPS.minX || x > STEPS.maxX) return 0
+  if (z > STEPS.maxZ) return 0
+  if (z >= STEPS.minZ) return STEP_LOW + ((STEPS.maxZ - z) / (STEPS.maxZ - STEPS.minZ)) * (STEP_HIGH - STEP_LOW)
+  if (z <= STEPS.minZ - STEP_DROP) return 0
+  return STEP_HIGH * ((z - (STEPS.minZ - STEP_DROP)) / STEP_DROP)
+}

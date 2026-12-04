@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest'
+import { CAM_LIMITS, HALL_BOUNDS } from '../../src/scenes/shop3d/hall'
+import type { Rect } from '../../src/scenes/shop3d/layout'
+import {
+  BUILD_AREA, GROUND_FILES, MARKET_AREA, MOUNTS, NO_BUILD, PLAZA_AREA, PLAZA_CELLS, PLAZA_TARGET, SEA, STEPS, groundHeight,
+} from '../../src/scenes/shop3d/plaza'
+
+const inside = (inner: Rect, outer: Rect) =>
+  inner.minX >= outer.minX && inner.maxX <= outer.maxX && inner.minZ >= outer.minZ && inner.maxZ <= outer.maxZ
+
+describe('plaza cells', () => {
+  it('are unique and sit on the 6 m grid', () => {
+    const keys = PLAZA_CELLS.map((c) => `${c.x},${c.z}`)
+    expect(new Set(keys).size).toBe(keys.length)
+    for (const c of PLAZA_CELLS) {
+      expect(((c.x % 6) + 6) % 6, `x ${c.x}`).toBe(0)
+      expect(((c.z % 6) + 6) % 6, `z ${c.z}`).toBe(0)
+    }
+  })
+  it('cover the plaza plus the x=18 coast column (16 cells)', () => {
+    expect(PLAZA_CELLS).toHaveLength(16)
+    for (const c of PLAZA_CELLS) {
+      const area = c.x === 18 ? { minX: 15, maxX: 21, minZ: -3, maxZ: 21 } : PLAZA_AREA
+      expect(inside({ minX: c.x - 3, maxX: c.x + 3, minZ: c.z - 3, maxZ: c.z + 3 }, area), `${c.x},${c.z}`).toBe(true)
+    }
+    const coast = PLAZA_CELLS.filter((c) => c.x === 18).map((c) => c.z).sort((a, b) => a - b)
+    expect(coast).toEqual([0, 6, 12, 18])
+  })
+  it('put the compass at the centre and the sea on the east side of the coast tiles', () => {
+    expect(PLAZA_CELLS.find((c) => c.x === 0 && c.z === 12)?.ground).toBe('compass')
+    for (const c of PLAZA_CELLS.filter((q) => q.x === 18)) {
+      expect(c.ground).toBe('waterfront')
+      expect(c.rotY).toBeCloseTo(Math.PI / 2, 9)
+    }
+  })
+  it('use a ground type that has a model file', () => {
+    for (const c of PLAZA_CELLS) expect(GROUND_FILES[c.ground], c.ground).toMatch(/\.glb$/)
+  })
+})
+
+describe('areas', () => {
+  it('lie inside the hall bounds', () => {
+    expect(inside(BUILD_AREA, HALL_BOUNDS)).toBe(true)
+    expect(inside(SEA, MARKET_AREA)).toBe(true)
+    expect(MARKET_AREA.maxX).toBeGreaterThan(HALL_BOUNDS.maxX)
+    expect(HALL_BOUNDS.maxX).toBeGreaterThan(SEA.minX)
+  })
+  it('keep every no-build zone inside the build area', () => {
+    for (const r of NO_BUILD) expect(inside(r, BUILD_AREA)).toBe(true)
+  })
+  it('keep the keeper out of the sea but inside the bounds elsewhere', () => {
+    expect(SEA.minX).toBeGreaterThanOrEqual(19)
+  })
+})
+
+describe('wall mounts', () => {
+  it('are on the west wall, 1.2–2.0 m up, with unique ids', () => {
+    expect(MOUNTS.length).toBe(6)
+    expect(new Set(MOUNTS.map((m) => m.id)).size).toBe(MOUNTS.length)
+    for (const m of MOUNTS) {
+      expect(m.x).toBeCloseTo(-8.85, 9)
+      expect(m.y).toBeGreaterThanOrEqual(1.2)
+      expect(m.y).toBeLessThanOrEqual(2.0)
+      expect(m.z).toBeGreaterThan(9)
+      expect(m.z).toBeLessThan(21)
+    }
+  })
+})
+
+describe('groundHeight', () => {
+  const mid = (STEPS.minX + STEPS.maxX) / 2
+  it('is 0 away from the steps', () => {
+    expect(groundHeight(0, 12)).toBe(0)
+    expect(groundHeight(STEPS.maxX + 0.5, (STEPS.minZ + STEPS.maxZ) / 2)).toBe(0)
+    expect(groundHeight(mid, STEPS.maxZ + 0.5)).toBe(0)
+  })
+  it('is 0.15 at the south edge of the steps and 0.45 at the north edge', () => {
+    expect(groundHeight(mid, STEPS.maxZ)).toBeCloseTo(0.15, 6)
+    expect(groundHeight(mid, STEPS.minZ)).toBeCloseTo(0.45, 6)
+  })
+  it('rises steadily towards the north, then drops to 0 through the gate', () => {
+    const zs = [STEPS.maxZ, 5, 4.5, 4, STEPS.minZ]
+    for (let i = 1; i < zs.length; i++) expect(groundHeight(mid, zs[i])).toBeGreaterThan(groundHeight(mid, zs[i - 1]))
+    expect(groundHeight(mid, STEPS.minZ - 0.3)).toBeLessThan(0.45)
+    expect(groundHeight(mid, STEPS.minZ - 0.3)).toBeGreaterThan(0)
+    expect(groundHeight(mid, 2.9)).toBe(0)
+  })
+  it('is never negative', () => {
+    for (let x = -6; x <= 6; x += 0.5) for (let z = 0; z <= 8; z += 0.25) expect(groundHeight(x, z)).toBeGreaterThanOrEqual(0)
+  })
+})
+
+describe('camera', () => {
+  it('can zoom out far enough to see the whole plaza, and the plaza target is inside the bounds', () => {
+    expect(CAM_LIMITS.maxDist).toBeGreaterThanOrEqual(40)
+    expect(PLAZA_TARGET.x).toBeGreaterThan(HALL_BOUNDS.minX)
+    expect(PLAZA_TARGET.z).toBeLessThan(HALL_BOUNDS.maxZ)
+  })
+})

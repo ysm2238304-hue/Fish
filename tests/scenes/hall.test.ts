@@ -57,9 +57,10 @@ describe('lobby front wall', () => {
     const rects = obstacleRects()
     expect(isFree({ x: 0, z: 2.95 }, rects, HALL_BOUNDS)).toBe(false)
     expect(isFree({ x: 0, z: 2.4 }, rects, HALL_BOUNDS)).toBe(true)
-    const path = findPath({ x: 0, z: 0 }, { x: 0, z: 3.5 }, rects, HALL_BOUNDS)
+    // the plaza now lies beyond the wall, so the wall is something to walk around, not the edge of the world
+    const path = findPath({ x: 0, z: 0 }, { x: 0, z: 2.4 }, rects, HALL_BOUNDS)
     expect(path.length).toBeGreaterThan(0)
-    expect(path[path.length - 1].z).toBeLessThan(2.7)
+    expect(path[path.length - 1].z).toBeCloseTo(2.4, 6)
   })
 })
 

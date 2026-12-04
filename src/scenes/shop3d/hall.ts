@@ -6,7 +6,7 @@ import { clampTo, type Point2, type Rect } from './layout'
 export const CELL = 6
 
 /** Where the keeper may walk (world metres). */
-export const HALL_BOUNDS: Rect = { minX: -8.7, maxX: 13.9, minZ: -8.7, maxZ: 2.9 }
+export const HALL_BOUNDS: Rect = { minX: -8.7, maxX: 20.6, minZ: -8.7, maxZ: 20.4 }
 
 /**
  * One 3D model standing in the hall. Models have their origin at the bottom centre and face +z.
@@ -206,7 +206,7 @@ export const START: Point2 = { x: 9.4, z: -2.0 }
 /** The camera looks from this direction (towards the target), always. Only its target and distance change. */
 export const CAM_DIR = { x: 0.55, y: 0.8, z: 1 }
 export const CAM_FOV = 35
-export const CAM_LIMITS = { minDist: 7, maxDist: 32, initialDist: 11.5 }
+export const CAM_LIMITS = { minDist: 7, maxDist: 40, initialDist: 11.5 }
 export const INITIAL_TARGET: Point2 = { x: 7.5, z: -4.2 }
 
 const TARGET_AREA: Rect = {
