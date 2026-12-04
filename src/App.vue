@@ -12,6 +12,8 @@ import type { SceneId } from './scenes/types'
 import { ZONES, type Zone } from './data/types'
 import { careCount } from './sim/fish'
 import ShopSheet from './ui/ShopSheet.vue'
+import CharacterSheet from './ui/CharacterSheet.vue'
+import { assetUrl } from './data/assets'
 import ToolBar from './ui/ToolBar.vue'
 import type { ToolState } from './scenes/tank2d/interact'
 import { downloadBlob } from './scenes/tank2d/photo'
@@ -28,6 +30,9 @@ const importText = ref('')
 const message = ref('')
 const zone = ref<Zone>('freshwater')
 const showShop = ref(false)
+const avatar = ref(props.game.save.player.avatar)
+const firstRun = props.game.save.player.avatar === null
+const showCharacter = ref(firstRun)
 const care = ref(careCount(props.game.save.fish))
 const tool = ref<ToolState>({ tool: 'pet' })
 const inventory = ref<Record<string, number>>({ ...props.game.save.inventory })
@@ -53,6 +58,7 @@ function refresh(): void {
   coins.value = props.game.save.player.coins
   inventory.value = { ...props.game.save.inventory }
   care.value = careCount(props.game.save.fish)
+  avatar.value = props.game.save.player.avatar
 }
 
 function pickTool(t: ToolState): void {
@@ -138,7 +144,10 @@ onBeforeUnmount(() => {
 <template>
   <div class="shell">
     <header class="bar">
-      <strong class="title">{{ name }}</strong>
+      <button type="button" class="me" aria-label="修改館長" @click="showCharacter = true">
+        <img v-if="avatar" :src="assetUrl(`${avatar}.webp`)" alt="" />
+        <strong class="title">{{ name }}</strong>
+      </button>
       <span class="coins" aria-label="金幣">🪙 {{ coins }}</span>
       <span v-if="care > 0" class="care" role="status">{{ care }} 條魚需要照顧</span>
       <nav class="tabs">
@@ -159,6 +168,7 @@ onBeforeUnmount(() => {
     <main ref="container" class="stage"></main>
     <ToolBar v-if="active === 'tank2d'" :tool="tool" :inventory="inventory" :zone="zone" @pick="pickTool" @photo="takePhoto" />
     <p v-if="toast" class="toast" role="status">{{ toast }}</p>
+    <CharacterSheet v-if="showCharacter" :game="game" :required="props.game.save.player.avatar === null" @done="showCharacter = false; refresh()" @close="showCharacter = false" />
     <ShopSheet v-if="showShop" :game="game" @close="showShop = false" @changed="refresh" />
     <section v-if="showBackup" class="sheet" role="dialog" aria-label="存檔備份">
       <div class="sheet-body">
@@ -211,6 +221,25 @@ body {
 }
 .title {
   font-size: 1.1rem;
+}
+.me {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  padding: 0;
+  cursor: pointer;
+}
+.me img {
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #fff;
+  border: 1px solid var(--water-deep);
 }
 .coins {
   margin-right: auto;
