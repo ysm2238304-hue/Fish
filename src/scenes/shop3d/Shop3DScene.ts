@@ -64,6 +64,7 @@ type THREE = typeof THREE_NS
 /** What the 3D hall needs from the page around it. */
 import { createSpeechTexture, pickVisitorLine } from './visitorSpeech'
 import { describePropInteraction, runPropInteraction } from './propInteract'
+import { QCharEngine, type QCharAction, type QCharRig } from './qCharEngine'
 
 export interface Shop3DHooks {
   /** The keeper reached a hotspot and its action should happen (open the shop, open a tank...). */
@@ -106,6 +107,7 @@ interface Runtime {
   camera: THREE_NS.PerspectiveCamera
   raycaster: THREE_NS.Raycaster
   keeper: Billboard
+  keeper3d: QCharRig
   keeperSprite: CharacterSprite
   keeperSpeech: THREE_NS.Sprite
   penguinSprite: CharacterSprite
@@ -199,6 +201,9 @@ export class Shop3DScene implements Scene {
   private sitting: { x: number; z: number; y: number } | null = null
   private keeperSpeechUntil = 0
   private visitorChatAt = 0
+  private keeperYaw = 0
+  private keeperAction: QCharAction = 'idle'
+  private keeperActionUntil = 0
 
   constructor(
     private readonly game: Game,
@@ -604,10 +609,16 @@ export class Shop3DScene implements Scene {
     keeperSpeech.visible = false
     keeperSpeech.renderOrder = 13
     scene.add(keeperSpeech)
+    const keeperCfg = (this.game.save.player as { qChar?: Record<string, unknown> }).qChar ?? QCharEngine.PRESETS[0]
+    const keeper3d = QCharEngine.build(T, keeperCfg, 'game')
+    keeper3d.root.position.set(this.pos.x, groundHeight(this.pos.x, this.pos.z), this.pos.z)
+    scene.add(keeper3d.root)
+    keeper.root.visible = false
     const rt: Runtime = {
       T, renderer, scene, camera,
       raycaster: new T.Raycaster(),
       keeper,
+      keeper3d,
       keeperSprite: new CharacterSprite(keeper, KEEPER_HEIGHT, load),
       keeperSpeech,
       penguinSprite: new CharacterSprite(penguin, PENGUIN_HEIGHT, load),
@@ -1351,6 +1362,8 @@ export class Shop3DScene implements Scene {
       '祝你今天在水族館玩得開心！',
     ]
     this.sayAboveKeeper(replies[Math.floor(Math.random() * replies.length)], 3.8)
+    this.keeperAction = Math.random() < 0.5 ? 'talk' : 'wave'
+    this.keeperActionUntil = this.clock + 3.2
     const now = Date.now()
     if (now - this.visitorChatAt > 20_000) {
       this.visitorChatAt = now
@@ -1401,6 +1414,13 @@ export class Shop3DScene implements Scene {
       return
     }
     this.sayAboveKeeper(res.message, 3.6)
+    this.keeperAction =
+      interaction.kind === 'photo' ? 'photo'
+        : interaction.kind === 'plush' || interaction.kind === 'pond' || interaction.kind === 'plant' ? 'pet'
+          : interaction.kind === 'service' && def.id.includes('snack') ? 'drink'
+            : interaction.kind === 'telescope' || interaction.kind === 'knowledge' ? 'look_up'
+              : 'wave'
+    this.keeperActionUntil = this.clock + 2.8
     const now = Date.now()
     const readyAt = this.propCooldowns.get(uid) ?? 0
     if (res.coins && now >= readyAt) {
@@ -1610,19 +1630,28 @@ export class Shop3DScene implements Scene {
     this.driveCamera(rt, dt, moving)
     this.driveRipple(rt, dt)
     this.reportNear(now)
-    if (moving) this.sitting = null
+    if (moving) {
+      this.sitting = null
+      const dx = this.pos.x - rt.keeper3d.root.position.x
+      const dz = this.pos.z - rt.keeper3d.root.position.z
+      if (Math.hypot(dx, dz) > 0.001) this.keeperYaw = Math.atan2(dx, dz)
+    }
     this.keeperAmp = settle(this.keeperAmp, moving, dt)
     const ky = this.sitting ? this.sitting.y : groundHeight(this.pos.x, this.pos.z)
     rt.keeper.root.position.set(this.pos.x, ky, this.pos.z)
-    if (this.sitting) {
-      rt.keeper.setPose({ lift: 0, squash: 0.88, facing: this.facing })
-    } else {
-      rt.keeper.setPose({ ...walkPose(this.walked, this.keeperAmp, rt.keeperSprite.hasWalkFrames(), this.facing), facing: this.facing })
-    }
+    rt.keeper3d.root.position.set(this.pos.x, this.sitting ? ky - 0.12 : ky, this.pos.z)
+    rt.keeper3d.root.rotation.y = this.keeperYaw
+    const activeAction: QCharAction = this.sitting
+      ? 'sit'
+      : moving
+        ? 'walk'
+        : this.clock < this.keeperActionUntil
+          ? this.keeperAction
+          : 'idle'
+    QCharEngine.animate(rt.keeper3d, activeAction, this.clock, dt)
     const keeperSpeaking = this.clock < this.keeperSpeechUntil && rt.keeperSpeech.material.map !== null
     rt.keeperSpeech.visible = keeperSpeaking
-    if (keeperSpeaking) rt.keeperSpeech.position.set(this.pos.x, ky + 2.1, this.pos.z)
-    rt.keeperSprite.update(moving, this.walked)
+    if (keeperSpeaking) rt.keeperSpeech.position.set(this.pos.x, ky + 2.05, this.pos.z)
     rt.penguinSprite.update(false, 0)
 
     this.syncRush(rt)
