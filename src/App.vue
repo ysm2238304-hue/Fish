@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { Game } from './game/game'
 import { exportSaveCode, importSaveCode } from './game/saveTransfer'
 import { describeImportError } from './game/startup'
@@ -13,7 +13,8 @@ import type { SceneId } from './scenes/types'
 import { ZONES, type Zone } from './data/types'
 import { careCount } from './sim/fish'
 import ShopSheet from './ui/ShopSheet.vue'
-import CharacterCreator3D from './ui/CharacterCreator3D.vue'
+import { isMuted, playClick, playCoin, toggleMute } from './audio/sfx'
+const CharacterCreator3D = defineAsyncComponent(() => import('./ui/CharacterCreator3D.vue'))
 import { assetUrl } from './data/assets'
 import ToolBar from './ui/ToolBar.vue'
 import ShortcutsSheet from './ui/ShortcutsSheet.vue'
@@ -50,6 +51,14 @@ const showInventory = ref(false)
 const showStats = ref(false)
 const fishCount = ref(props.game.save.fish.length)
 const qPortrait = ref<string | null>((props.game.save.player as { qPortrait?: string }).qPortrait ?? null)
+const muted = ref(isMuted())
+function onToggleMute(): void {
+  muted.value = toggleMute()
+}
+function rotateBuildTouch(): void {
+  playClick()
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'r' }))
+}
 const hoverInfo = ref<{ name: string; sub: string; x: number; y: number } | null>(null)
 const exportCode = ref('')
 const importText = ref('')
@@ -162,8 +171,10 @@ function say(text: string): void {
 }
 
 function refresh(): void {
+  const prevCoins = coins.value
   name.value = props.game.save.player.name
   coins.value = props.game.save.player.coins
+  if (coins.value > prevCoins) playCoin()
   inventory.value = { ...props.game.save.inventory }
   stock.value = { ...props.game.save.furnitureStock }
   placedCount.value = props.game.save.furniture.length
@@ -410,6 +421,7 @@ onBeforeUnmount(() => {
             <button type="button" title="委託任務 (快捷鍵 O)" :disabled="tutLocked('other')" @click="showOrders = true">📋 單<span v-if="orderReady > 0" class="dot">{{ orderReady }}</span></button>
             <button type="button" title="魚種紀念冊 (快捷鍵 M)" :disabled="tutLocked('other')" @click="showMemorial = true">📖 冊</button>
             <button type="button" title="存檔備份 (快捷鍵 K)" :disabled="tutLocked('other')" @click="openBackup">💾 存</button>
+            <button type="button" :title="muted ? '開啟音效' : '靜音'" :aria-label="muted ? '開啟音效' : '靜音'" @click="onToggleMute">{{ muted ? '🔇' : '🔊' }}</button>
             <button type="button" title="快捷鍵說明 (快捷鍵 ?)" aria-label="快捷鍵說明" @click="showHelp = true">⌨</button>
           </div>
         </nav>
@@ -449,7 +461,7 @@ onBeforeUnmount(() => {
     <ShortcutsSheet v-if="showHelp" @close="showHelp = false" />
     <MemorialSheet v-if="showMemorial" :game="game" @close="showMemorial = false" />
     <ShopSheet v-if="showShop" :game="game" @close="showShop = false" @changed="refresh" @build="startBuild" />
-    <BuildBar v-if="build" :item-id="build.itemId" :tile="build.tile" :zone="buildZone" :stock="stock" :charm="charm" :placed="placedCount" @pick="startBuild" @organize="startBuild(null)" @tile="startTile" @zone="pickBuildZone" @done="endBuild" />
+    <BuildBar v-if="build" :item-id="build.itemId" :tile="build.tile" :zone="buildZone" :stock="stock" :charm="charm" :placed="placedCount" @pick="startBuild" @organize="startBuild(null)" @rotate="rotateBuildTouch" @tile="startTile" @zone="pickBuildZone" @done="endBuild" />
     <section v-if="showBackup" class="sheet" role="dialog" aria-label="存檔備份">
       <div class="sheet-body">
         <h2>存檔備份</h2>

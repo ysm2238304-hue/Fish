@@ -7,7 +7,7 @@ import { ZONES, type Zone } from '../data/types'
 import { ZONE_LABELS } from '../scenes/tank2d/layout'
 
 const props = defineProps<{ itemId: string | null; tile: Ground | null; zone: Zone; stock: Record<string, number>; charm: number; placed: number }>()
-const emit = defineEmits<{ pick: [id: string]; organize: []; tile: [ground: Ground]; zone: [zone: Zone]; done: [] }>()
+const emit = defineEmits<{ pick: [id: string]; organize: []; rotate: []; tile: [ground: Ground]; zone: [zone: Zone]; done: [] }>()
 
 const TILE_NAMES: Record<Ground, string> = { lobby: '大廳磚', compass: '羅盤磚', wave: '波浪磚', plaza: '廣場石磚', whale: '鯨魚磚', pool: '淺水池磚', path: '花園步道', grass: '草地', wood: '木地板', waterfront: '海岸磚' }
 
@@ -37,6 +37,7 @@ const chips = computed(() =>
     <p class="line nums" role="status">魅力 {{ Math.min(charm, CHARM_CAP) }}/{{ CHARM_CAP }}　家具 {{ placed }}/{{ MAX_FURNITURE }}</p>
     <div class="chips">
       <button v-for="c in chips" :key="c.id" type="button" :class="{ on: c.id === itemId && !tile }" @click="emit('pick', c.id)">{{ c.name }} ×{{ c.n }}</button>
+      <button v-if="!tile" type="button" title="旋轉 15° (快捷鍵 R)" @click="emit('rotate')">↺ 旋轉</button>
       <button v-if="holding || tile" type="button" @click="emit('organize')">整理</button>
       <button v-for="g in RETILE_GROUNDS" :key="g" type="button" :class="{ on: g === tile }" :title="`每格 ${GROUND_PRICE} 幣`" @click="emit('tile', g)">地磚・{{ TILE_NAMES[g] }}</button>
       <button type="button" class="done" @click="emit('done')">完成</button>
