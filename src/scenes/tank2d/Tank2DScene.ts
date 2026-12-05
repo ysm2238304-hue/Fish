@@ -294,10 +294,11 @@ export class Tank2DScene implements Scene {
     const { w, h } = this.bounds
     this.clockMs += dtMs
     this.drawBackground(ctx, w, h)
+    this.drawUnderwaterRays(ctx, w, h)
 
     this.drawDecor(ctx, w, h)
 
-    const base = Math.min(w, h) * 0.28
+    const base = Math.min(w, h) * 0.145
     this.drawn = []
     for (const fish of this.game.save.fish) {
       const species = this.speciesById.get(fish.speciesId)
@@ -322,9 +323,61 @@ export class Tank2DScene implements Scene {
       if (mood) this.drawIcon(ctx, mood, shown.x, shown.y - size * 0.55, Math.max(20, size * 0.3))
     }
 
+    this.drawWaterOverlay(ctx, w, h)
     this.drawDirt(ctx, w, h)
     this.drawEffects(ctx, dtMs)
     if (this.scrub) this.drawIcon(ctx, 'icon_tool_scraper.webp', this.scrub.x, this.scrub.y, 48)
+  }
+
+  /** Soft swaying caustic light rays from the water surface. */
+  private drawUnderwaterRays(ctx: CanvasRenderingContext2D, w: number, h: number): void {
+    ctx.save()
+    const t = this.clockMs * 0.0005
+    const alpha = this.zone === 'deepsea' ? 0.05 : 0.1
+    for (let i = 0; i < 4; i++) {
+      const rx = w * (0.15 + i * 0.24) + Math.sin(t + i * 1.7) * 28
+      const grad = ctx.createLinearGradient(rx, 0, rx + 70, h * 0.78)
+      grad.addColorStop(0, `rgba(220, 248, 255, ${alpha})`)
+      grad.addColorStop(1, 'rgba(220, 248, 255, 0)')
+      ctx.fillStyle = grad
+      ctx.beginPath()
+      ctx.moveTo(rx - 26, 0)
+      ctx.lineTo(rx + 26, 0)
+      ctx.lineTo(rx + 120, h * 0.8)
+      ctx.lineTo(rx - 10, h * 0.8)
+      ctx.closePath()
+      ctx.fill()
+    }
+    ctx.restore()
+  }
+
+  /** Subtle zone-tinted water glaze + ambient rising bubbles so fish blend into the tank instead of looking pasted on. */
+  private drawWaterOverlay(ctx: CanvasRenderingContext2D, w: number, h: number): void {
+    ctx.save()
+    const tint: Record<Zone, string> = {
+      freshwater: 'rgba(110, 195, 185, 0.11)',
+      coral: 'rgba(90, 190, 220, 0.11)',
+      deepsea: 'rgba(18, 42, 78, 0.22)',
+    }
+    ctx.fillStyle = tint[this.zone]
+    ctx.fillRect(0, 0, w, h)
+
+    const t = this.clockMs * 0.001
+    ctx.strokeStyle = 'rgba(235, 252, 255, 0.42)'
+    ctx.fillStyle = 'rgba(235, 252, 255, 0.16)'
+    ctx.lineWidth = 1.2
+    for (let i = 0; i < 14; i++) {
+      const seed = i * 97.3
+      const bx = ((seed * 13.7) % w) + Math.sin(t * 1.2 + i) * 8
+      const speed = 18 + (i % 5) * 7
+      const by = h - (((t * speed + seed * 11) % (h + 30)) - 15)
+      const r = 2 + (i % 4) * 1.4
+      ctx.beginPath()
+      ctx.arc(bx, by, r, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.stroke()
+    }
+    ctx.restore()
   }
 
   private drawBackground(ctx: CanvasRenderingContext2D, w: number, h: number): void {

@@ -528,43 +528,44 @@ export class Shop3DScene implements Scene {
 
     // Dynamic Aquarium Name Signboard mounted on the main plaza archway (gate_main at x: 0, z: 3)
     const signCanvas = document.createElement('canvas')
-    signCanvas.width = 768
-    signCanvas.height = 192
+    signCanvas.width = 1024
+    signCanvas.height = 256
     const signCtx = signCanvas.getContext('2d')
     const signTex = new T.CanvasTexture(signCanvas)
     signTex.colorSpace = T.SRGBColorSpace
     const drawGateSign = (owner: string) => {
       if (!signCtx) return
-      const label = `${owner || '療癒'}的水族館`
-      signCtx.clearRect(0, 0, 768, 192)
+      const clean = (owner || '').trim()
+      const label = !clean ? '療癒水族館' : clean.includes('水族館') ? clean : `${clean}的水族館`
+      signCtx.clearRect(0, 0, 1024, 256)
       // Ocean navy rounded frame + cream inner plate
       signCtx.fillStyle = '#2e5484'
       signCtx.beginPath()
-      signCtx.roundRect(8, 8, 752, 176, 36)
+      signCtx.roundRect(10, 10, 1004, 236, 44)
       signCtx.fill()
       signCtx.fillStyle = '#faf6ec'
       signCtx.beginPath()
-      signCtx.roundRect(22, 22, 724, 148, 26)
+      signCtx.roundRect(28, 28, 968, 200, 32)
       signCtx.fill()
       // Mint wave underline
       signCtx.strokeStyle = '#56b8b8'
-      signCtx.lineWidth = 6
+      signCtx.lineWidth = 8
       signCtx.beginPath()
-      signCtx.moveTo(96, 142)
-      signCtx.quadraticCurveTo(240, 128, 384, 142)
-      signCtx.quadraticCurveTo(528, 156, 672, 142)
+      signCtx.moveTo(120, 190)
+      signCtx.quadraticCurveTo(316, 172, 512, 190)
+      signCtx.quadraticCurveTo(708, 208, 904, 190)
       signCtx.stroke()
       // Aquarium title text
       signCtx.fillStyle = '#20384c'
-      signCtx.font = 'bold 62px system-ui, -apple-system, "Noto Sans TC", sans-serif'
+      signCtx.font = 'bold 84px system-ui, -apple-system, "Noto Sans TC", sans-serif'
       signCtx.textAlign = 'center'
       signCtx.textBaseline = 'middle'
-      signCtx.fillText(`🐟 ${label} 🐟`, 384, 88)
+      signCtx.fillText(`🐟 ${label} 🐟`, 512, 118)
       signTex.needsUpdate = true
     }
     drawGateSign(this.game.save.player.name)
     const gateSign = new T.Mesh(
-      new T.BoxGeometry(3.2, 0.8, 0.12),
+      new T.BoxGeometry(4.4, 1.15, 0.16),
       [
         new T.MeshStandardMaterial({ color: 0x2e5484, roughness: 0.6 }),
         new T.MeshStandardMaterial({ color: 0x2e5484, roughness: 0.6 }),
@@ -574,7 +575,7 @@ export class Shop3DScene implements Scene {
         new T.MeshStandardMaterial({ color: 0x2e5484, roughness: 0.6 }),
       ],
     )
-    gateSign.position.set(0, 3.85, 3.22)
+    gateSign.position.set(0, 3.95, 3.28)
     gateSign.raycast = () => {}
     scene.add(gateSign)
 
