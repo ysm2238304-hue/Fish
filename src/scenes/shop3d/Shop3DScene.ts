@@ -472,7 +472,7 @@ export class Shop3DScene implements Scene {
   }
 
   private onContext = (ev: Event): void => {
-    if (this.build) ev.preventDefault() // right click puts a piece away, not a browser menu
+    ev.preventDefault() // right-click drag orbits the 3D camera (and stows furniture in build mode), never opens browser menu
   }
 
   private fail(e: unknown): void {
