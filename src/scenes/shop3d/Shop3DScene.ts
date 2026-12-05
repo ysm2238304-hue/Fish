@@ -63,6 +63,7 @@ type THREE = typeof THREE_NS
 
 /** What the 3D hall needs from the page around it. */
 import { createSpeechTexture, pickVisitorLine } from './visitorSpeech'
+import { describePropInteraction, runPropInteraction } from './propInteract'
 
 export interface Shop3DHooks {
   /** The keeper reached a hotspot and its action should happen (open the shop, open a tank...). */
@@ -189,6 +190,9 @@ export class Shop3DScene implements Scene {
   private buildZone: Zone = 'freshwater'
   /** A build mode asked for while the models were still loading. */
   private pendingBuild: { itemId: string | null } | null = null
+  private lampStates = new Map<string, boolean>()
+  private propCooldowns = new Map<string, number>()
+  private propBounces = new Map<string, number>()
 
   constructor(
     private readonly game: Game,
@@ -1255,12 +1259,75 @@ export class Shop3DScene implements Scene {
     return hit ? hotspotById(hit.object.userData.hotspotId) : undefined
   }
 
-  /** A tap: a hotspot sends the keeper there to act; bare ground just sends the keeper there. */
+  /** The placed furniture uid under a pointer position, if any. */
+  private furnitureAt(ev: { clientX: number; clientY: number }): string | null {
+    const rt = this.rt
+    if (!rt) return null
+    const rect = rt.renderer.domElement.getBoundingClientRect()
+    const ndc = new rt.T.Vector2(((ev.clientX - rect.left) / rect.width) * 2 - 1, -((ev.clientY - rect.top) / rect.height) * 2 + 1)
+    rt.raycaster.setFromCamera(ndc, rt.camera)
+    const roots = [...rt.furniture.values()].map((e) => e.obj)
+    const hit = rt.raycaster.intersectObjects(roots, true)[0]
+    if (!hit) return null
+    let cur: THREE_NS.Object3D | null = hit.object
+    while (cur) {
+      if (typeof cur.userData.furnitureUid === 'string') return cur.userData.furnitureUid
+      cur = cur.parent
+    }
+    return null
+  }
+
+  /** Trigger a logical, contextual interaction on any placed furniture/facility module. */
+  private interactWithFurniture(uid: string): void {
+    const rt = this.rt
+    if (!rt) return
+    const piece = this.game.save.furniture.find((p) => p.uid === uid)
+    const def = piece ? furnitureById(piece.itemId) : undefined
+    if (!piece || !def) return
+    const interaction = describePropInteraction(def, piece)
+    if (interaction.kind === 'tank') {
+      this.hooks.act({ kind: 'tank', zone: interaction.zone ?? 'coral' })
+      return
+    }
+    // Bouncy visual feedback on the interacted 3D mesh
+    this.propBounces.set(uid, 0.32)
+    let lampOn = true
+    if (interaction.kind === 'lamp') {
+      lampOn = !(this.lampStates.get(uid) ?? true)
+      this.lampStates.set(uid, lampOn)
+      const obj = rt.furniture.get(uid)?.obj
+      obj?.traverse((child: THREE_NS.Object3D) => {
+        const mesh = child as THREE_NS.Mesh
+        if (mesh.isMesh && mesh.material) {
+          const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+          for (const m of mats) {
+            if ('emissiveIntensity' in m) (m as THREE_NS.MeshStandardMaterial).emissiveIntensity = lampOn ? 1.2 : 0.05
+          }
+        }
+      })
+    }
+    const res = runPropInteraction(def, interaction, lampOn)
+    const now = Date.now()
+    const readyAt = this.propCooldowns.get(uid) ?? 0
+    if (res.coins && now >= readyAt) {
+      this.propCooldowns.set(uid, now + 30_000)
+      this.game.apply((save) => ({ ...save, player: { ...save.player, coins: save.player.coins + res.coins! } }))
+      this.hooks.built()
+      this.hooks.say(`${res.message} (+${res.coins} 金幣)`)
+    } else {
+      this.hooks.say(res.message)
+    }
+    if (res.openShop) this.hooks.act({ kind: 'shop' })
+  }
+
+  /** A tap: a hotspot sends the keeper there to act; a placed furniture piece triggers its interaction; bare ground walks there. */
   private pick(ev: PointerEvent): void {
     const rt = this.rt
     if (!rt) return
     const spot = this.hotspotAt(ev)
     if (spot) return this.walkTo(spot.stand, spot.action)
+    const uid = this.furnitureAt(ev)
+    if (uid) return this.interactWithFurniture(uid)
     const ground = new rt.T.Vector3()
     if (rt.raycaster.ray.intersectPlane(new rt.T.Plane(new rt.T.Vector3(0, 1, 0), 0), ground)) {
       this.walkTo({ x: ground.x, z: ground.z }, null)
@@ -1285,7 +1352,7 @@ export class Shop3DScene implements Scene {
           this.hooks.onHoverInfo?.({ ...res.tooltip, x: ev.clientX, y: ev.clientY })
         } else {
           const spot = this.hotspotAt(ev)
-          this.hooks.onHoverInfo?.(spot ? { name: spot.label, sub: '館內固定建築／展區' , x: ev.clientX, y: ev.clientY } : null)
+          this.hooks.onHoverInfo?.(spot ? { name: spot.label, sub: '館內建築／展區', x: ev.clientX, y: ev.clientY } : null)
         }
       }
       return
@@ -1299,8 +1366,22 @@ export class Shop3DScene implements Scene {
     if (now - this.hoverAt < 40) return
     this.hoverAt = now
     const spot = this.hotspotAt(ev)
-    this.setCursor(spot ? CURSOR_HAND : '')
-    this.hooks.onHoverInfo?.(spot ? { name: spot.label, sub: '點擊前往互動', x: ev.clientX, y: ev.clientY } : null)
+    if (spot) {
+      this.setCursor(CURSOR_HAND)
+      this.hooks.onHoverInfo?.({ name: spot.label, sub: '點擊前往互動', x: ev.clientX, y: ev.clientY })
+      return
+    }
+    const uid = this.furnitureAt(ev)
+    const piece = uid ? this.game.save.furniture.find((p) => p.uid === uid) : undefined
+    const def = piece ? furnitureById(piece.itemId) : undefined
+    if (piece && def) {
+      const inter = describePropInteraction(def, piece)
+      this.setCursor(CURSOR_HAND)
+      this.hooks.onHoverInfo?.({ name: def.name, sub: inter.hint, x: ev.clientX, y: ev.clientY })
+      return
+    }
+    this.setCursor('')
+    this.hooks.onHoverInfo?.(null)
   }
 
   /** Walk around the furniture to a spot; a new target replaces the old one together with its pending action. */
@@ -1477,6 +1558,18 @@ export class Shop3DScene implements Scene {
       v.bb.root.position.set(v.state.pos.x, groundHeight(v.state.pos.x, v.state.pos.z), v.state.pos.z)
       v.bb.setPose({ ...walkPose(v.state.walked, v.amp, v.sprite.hasWalkFrames(), v.state.facing), facing: v.state.facing })
       v.sprite.update(v.state.moving, v.state.walked)
+    }
+    for (const [uid, rem] of this.propBounces) {
+      const next = rem - dt
+      const obj = rt.furniture.get(uid)?.obj
+      if (next <= 0 || !obj) {
+        if (obj) obj.scale.set(1, 1, 1)
+        this.propBounces.delete(uid)
+      } else {
+        const s = 1 + Math.sin((next / 0.32) * Math.PI) * 0.12
+        obj.scale.set(s, 1 / Math.sqrt(s), s)
+        this.propBounces.set(uid, next)
+      }
     }
     for (const s of rt.swarms) s.swarm.update(this.clock)
     for (const b of rt.bubbles) b.update(this.clock)

@@ -53,6 +53,7 @@ export class Tank2DScene implements Scene {
   private drawn: Hittable[] = []
   private decorBoxes: DecorBox[] = []
   private effects: Effect[] = []
+  private fx: { kind: 'ring' | 'bubble' | 'spark'; x: number; y: number; vx: number; vy: number; color: string; age: number; life: number; r: number }[] = []
   private clockMs = 0
   private scrub: { x: number; y: number } | null = null
 
@@ -171,23 +172,38 @@ export class Tank2DScene implements Scene {
           id = best.id
         }
         for (const [swId, sw] of this.swimmers) this.swimmers.set(swId, teaseAt(sw, p.x, p.y, TEASE_RADIUS_PX * 1.4))
+        this.spawnRing(p.x, p.y, '#7ce8ff', 28)
+        for (let i = 0; i < 5; i++) this.spawnParticle('bubble', p.x + (Math.random() - 0.5) * 18, p.y, (Math.random() - 0.5) * 20, 35 + Math.random() * 25, '#ffd580', 3, 750)
         if (id) this.feedFishAt(id, this.tool.foodId, p)
         else this.hooks.say('這個魚缸還沒有魚，可以到商店買魚喔！')
         break
       }
       case 'heal': {
         const id = hitFish(this.drawn, p.x, p.y)
-        if (id) this.healFishAt(id, p)
+        if (id) {
+          this.spawnRing(p.x, p.y, '#5ef2b6', 36)
+          for (let i = 0; i < 8; i++) this.spawnParticle('spark', p.x + (Math.random() - 0.5) * 24, p.y, (Math.random() - 0.5) * 35, -35 - Math.random() * 30, '#6effc4', 3.5, 700)
+          this.healFishAt(id, p)
+        }
         break
       }
       case 'net': {
         const id = hitFish(this.drawn, p.x, p.y)
-        if (id) this.netFish(id, p)
+        if (id) {
+          this.spawnRing(p.x, p.y, '#52d6ff', 34)
+          for (let i = 0; i < 6; i++) this.spawnParticle('bubble', p.x, p.y, (Math.random() - 0.5) * 55, -25 - Math.random() * 40, '#ccf5ff', 3.5, 550)
+          this.netFish(id, p)
+        }
         break
       }
       case 'tease':
         // a knock on the glass: nearby fish turn towards it and dash
         for (const [id, sw] of this.swimmers) this.swimmers.set(id, teaseAt(sw, p.x, p.y, TEASE_RADIUS_PX))
+        this.spawnRing(p.x, p.y, '#ffe47a', 38)
+        for (let i = 0; i < 10; i++) {
+          const a = (i / 10) * Math.PI * 2
+          this.spawnParticle('spark', p.x, p.y, Math.cos(a) * 65, Math.sin(a) * 65, '#ffe885', 3.2, 520)
+        }
         this.effects.push({ ...p, age: 0, text: '✨', icon: 'emote_sparkle.webp' })
         break
       case 'decor':
@@ -196,18 +212,28 @@ export class Tank2DScene implements Scene {
       case 'scrape':
         this.canvas.setPointerCapture?.(e.pointerId)
         this.scrub = p
+        this.spawnParticle('bubble', p.x, p.y, (Math.random() - 0.5) * 20, -30, '#ffffff', 5, 650)
         this.effects.push({ ...p, age: 0, text: '🫧' })
         break
     }
   }
 
   private onMove = (e: PointerEvent): void => {
-    if (this.tool.tool !== 'scrape' || !this.scrub) return
     const p = this.point(e)
+    if (this.tool.tool === 'tease') {
+      if (this.fx.length < 60 && Math.random() < 0.45) {
+        this.spawnParticle('spark', p.x, p.y, (Math.random() - 0.5) * 18, -12 - Math.random() * 14, '#ffe885', 2.4, 420)
+      }
+      return
+    }
+    if (this.tool.tool !== 'scrape' || !this.scrub) return
     const distance = Math.hypot(p.x - this.scrub.x, p.y - this.scrub.y)
     this.scrub = p
     if (distance > 0) {
       this.game.apply((s) => scrapeTank(s, this.zone, scrapeAmount(distance)))
+      if (distance > 6 && this.fx.length < 80) {
+        this.spawnParticle('bubble', p.x + (Math.random() - 0.5) * 14, p.y + (Math.random() - 0.5) * 14, (Math.random() - 0.5) * 16, -24 - Math.random() * 20, 'rgba(235,252,255,0.9)', 3 + Math.random() * 3.5, 600)
+      }
       if (distance > 12 && this.effects.length < 18) this.effects.push({ ...p, age: 0, text: '✨' })
     }
   }
@@ -228,6 +254,8 @@ export class Tank2DScene implements Scene {
       this.hooks.say(describeEconomyError(e))
       return
     }
+    this.spawnRing(p.x, p.y, '#9be8ff', 28)
+    for (let i = 0; i < 6; i++) this.spawnParticle('bubble', p.x + (Math.random() - 0.5) * 26, p.y, (Math.random() - 0.5) * 20, -30 - Math.random() * 25, '#d8f6ff', 3, 600)
     this.hooks.changed()
   }
 
@@ -298,7 +326,7 @@ export class Tank2DScene implements Scene {
 
     this.drawDecor(ctx, w, h)
 
-    const base = Math.min(w, h) * 0.145
+    const base = Math.min(w, h) * 0.088
     this.drawn = []
     for (const fish of this.game.save.fish) {
       const species = this.speciesById.get(fish.speciesId)
@@ -314,14 +342,18 @@ export class Tank2DScene implements Scene {
       s = swimStep(s, dtMs * sickMul, this.bounds, wanderBand(species.anim, h))
       this.swimmers.set(fish.id, s)
       const look = this.lookOf(fish.id, s, dtMs * sickMul, species.anim)
-      const size = base * growthScale(fish)
+      // 3-tier depth scale so fish feel naturally layered in a grand aquarium
+      const depthTier = (fish.id.charCodeAt(fish.id.length - 1) || 0) % 3
+      const depthScale = depthTier === 0 ? 0.82 : depthTier === 1 ? 0.94 : 1.06
+      const size = base * growthScale(fish) * depthScale
       const shown = { ...s, y: s.y + bobOffset(species.anim, this.clockMs, fish.id) }
       this.drawFish(ctx, species, shown, size, look)
       this.drawn.push({ id: fish.id, x: shown.x, y: shown.y, size })
       const mood = status === 'sick' ? 'emote_sick.webp' : status === 'warning' ? 'emote_hungry.webp' : null
-      if (fish.shown) this.drawIcon(ctx, 'icon_crown.webp', shown.x + size * 0.32, shown.y - size * 0.4, Math.max(16, size * 0.22))
-      if (mood) this.drawIcon(ctx, mood, shown.x, shown.y - size * 0.55, Math.max(20, size * 0.3))
+      if (fish.shown) this.drawIcon(ctx, 'icon_crown.webp', shown.x + size * 0.32, shown.y - size * 0.4, Math.max(14, size * 0.24))
+      if (mood) this.drawIcon(ctx, mood, shown.x, shown.y - size * 0.55, Math.max(18, size * 0.32))
     }
+    this.drawFx(ctx, dtMs)
 
     this.drawWaterOverlay(ctx, w, h)
     this.drawDirt(ctx, w, h)
@@ -498,5 +530,52 @@ export class Tank2DScene implements Scene {
     } else if (sprite === 'failed') {
       drawPlaceholderFish(ctx, species, s.x, s.y, size / 110, s.vx < 0 ? -1 : 1)
     }
+  }
+
+  private spawnRing(x: number, y: number, color: string, r: number): void {
+    this.fx.push({ kind: 'ring', x, y, vx: 0, vy: 0, color, age: 0, life: 480, r })
+  }
+
+  private spawnParticle(kind: 'bubble' | 'spark', x: number, y: number, vx: number, vy: number, color: string, r: number, life: number): void {
+    this.fx.push({ kind, x, y, vx, vy, color, age: 0, life, r })
+  }
+
+  private drawFx(ctx: CanvasRenderingContext2D, dtMs: number): void {
+    if (this.fx.length === 0) return
+    const dt = dtMs / 1000
+    const next: typeof this.fx = []
+    ctx.save()
+    for (const p of this.fx) {
+      p.age += dtMs
+      if (p.age >= p.life) continue
+      const t = p.age / p.life
+      const alpha = Math.max(0, 1 - t)
+      p.x += p.vx * dt
+      p.y += p.vy * dt
+      ctx.globalAlpha = alpha
+      if (p.kind === 'ring') {
+        ctx.strokeStyle = p.color
+        ctx.lineWidth = 2.5 * (1 - t * 0.5)
+        ctx.beginPath()
+        ctx.arc(p.x, p.y, 8 + p.r * t, 0, Math.PI * 2)
+        ctx.stroke()
+      } else if (p.kind === 'bubble') {
+        ctx.strokeStyle = p.color
+        ctx.fillStyle = 'rgba(255,255,255,0.35)'
+        ctx.lineWidth = 1.4
+        ctx.beginPath()
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.stroke()
+      } else {
+        ctx.fillStyle = p.color
+        ctx.beginPath()
+        ctx.arc(p.x, p.y, p.r * (1 - t * 0.4), 0, Math.PI * 2)
+        ctx.fill()
+      }
+      next.push(p)
+    }
+    ctx.restore()
+    this.fx = next
   }
 }
