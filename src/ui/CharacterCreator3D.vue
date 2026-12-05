@@ -222,8 +222,8 @@ onBeforeUnmount(() => {
     <section class="cc-modal">
       <header class="cc-head">
         <div>
-          <h2>✨ 3D 館長創角與換裝工坊</h2>
-          <p>拖曳中央角色可 360° 預覽・儲存後將自動更新 3D 館長與左上角去背頭像！</p>
+          <h2>✨ 3D 角色創角與換裝工坊</h2>
+          <p>自由打造專屬角色形象（拖曳可 360° 預覽）・儲存後自動同步至 3D 場景與左上角頭像！</p>
         </div>
         <button type="button" class="cc-close" aria-label="關閉" @click="emit('close')">✕</button>
       </header>
