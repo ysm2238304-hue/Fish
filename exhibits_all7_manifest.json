@@ -1,0 +1,321 @@
+{
+  "pack": "aquarium_exhibits_all7_master",
+  "total_models": 7,
+  "batches": [
+    "X1",
+    "X2",
+    "X3"
+  ],
+  "assets": [
+    {
+      "file": "public/assets/models/hall_ocean_tunnel.glb",
+      "vertices": 6808,
+      "triangles": 6888,
+      "min": [
+        -6.02,
+        0.0,
+        -1.96
+      ],
+      "max": [
+        6.02,
+        3.415,
+        1.96
+      ],
+      "size": [
+        12.04,
+        3.415,
+        3.92
+      ],
+      "bytes": 259660,
+      "materials": [
+        "btq_navy",
+        "btq_honey",
+        "btq_honey_light",
+        "btq_screen",
+        "btq_cream",
+        "btq_mint",
+        "btq_glass",
+        "rock_warm",
+        "btq_coral",
+        "btq_leaf",
+        "btq_peach",
+        "btq_sky"
+      ],
+      "nodes": [
+        "hall_ocean_tunnel",
+        "tunnel_walkway",
+        "entrance_portals",
+        "tunnel_ribs",
+        "tunnel_glass_roof",
+        "outer_coral_reefs",
+        "water_volume"
+      ],
+      "water_volumes": [
+        {
+          "name": "water_volume",
+          "min": [
+            -5.4,
+            1.75,
+            -1.45
+          ],
+          "max": [
+            5.4,
+            3.05,
+            1.45
+          ]
+        }
+      ],
+      "id": "hall_ocean_tunnel"
+    },
+    {
+      "file": "public/assets/models/exhibit_touch_pool.glb",
+      "vertices": 4220,
+      "triangles": 3640,
+      "min": [
+        -1.213,
+        0.0,
+        -1.216
+      ],
+      "max": [
+        1.217,
+        0.85,
+        1.216
+      ],
+      "size": [
+        2.43,
+        0.85,
+        2.432
+      ],
+      "bytes": 155460,
+      "materials": [
+        "btq_navy",
+        "btq_cream",
+        "btq_honey",
+        "btq_mint",
+        "btq_sand",
+        "rock_warm",
+        "btq_leaf",
+        "btq_peach",
+        "btq_coral",
+        "btq_sky",
+        "btq_navy_dark",
+        "btq_glass"
+      ],
+      "nodes": [
+        "exhibit_touch_pool",
+        "pool_basin",
+        "tidepool_life",
+        "pool_water"
+      ],
+      "id": "exhibit_touch_pool"
+    },
+    {
+      "file": "public/assets/models/exhibit_seahorse_tank.glb",
+      "vertices": 4402,
+      "triangles": 3856,
+      "min": [
+        -0.55,
+        0.0,
+        -0.546
+      ],
+      "max": [
+        0.55,
+        2.401,
+        0.546
+      ],
+      "size": [
+        1.1,
+        2.401,
+        1.092
+      ],
+      "bytes": 163908,
+      "materials": [
+        "btq_navy",
+        "btq_cream",
+        "btq_mint",
+        "btq_sand",
+        "rock_warm",
+        "btq_leaf",
+        "btq_leaf_dark",
+        "btq_coral",
+        "btq_peach",
+        "btq_yellow",
+        "btq_navy_dark",
+        "btq_glass",
+        "btq_screen"
+      ],
+      "nodes": [
+        "exhibit_seahorse_tank",
+        "tank_pedestal",
+        "seahorse_habitat",
+        "tank_glass_cylinder",
+        "tank_cap"
+      ],
+      "id": "exhibit_seahorse_tank"
+    },
+    {
+      "file": "public/assets/models/exhibit_turtle_pond.glb",
+      "vertices": 4679,
+      "triangles": 3894,
+      "min": [
+        -2.11,
+        0.0,
+        -1.7
+      ],
+      "max": [
+        2.11,
+        1.237,
+        1.7
+      ],
+      "size": [
+        4.22,
+        1.237,
+        3.4
+      ],
+      "bytes": 171340,
+      "materials": [
+        "btq_navy",
+        "btq_cream",
+        "btq_honey",
+        "btq_mint",
+        "btq_sand",
+        "rock_warm",
+        "ds_shell_grn",
+        "btq_honey_light",
+        "ds_turtle",
+        "btq_navy_dark",
+        "btq_coral",
+        "btq_leaf",
+        "btq_peach",
+        "btq_sky",
+        "btq_glass"
+      ],
+      "nodes": [
+        "exhibit_turtle_pond",
+        "lagoon_enclosure",
+        "turtle_habitat",
+        "lagoon_glass_and_water"
+      ],
+      "id": "exhibit_turtle_pond"
+    },
+    {
+      "file": "public/assets/models/exhibit_penguin_pool.glb",
+      "vertices": 4662,
+      "triangles": 3084,
+      "min": [
+        -2.0,
+        0.0,
+        -1.6
+      ],
+      "max": [
+        2.0,
+        1.803,
+        1.6
+      ],
+      "size": [
+        4.0,
+        1.803,
+        3.2
+      ],
+      "bytes": 156884,
+      "materials": [
+        "btq_navy",
+        "btq_cream",
+        "ds_ice_blue",
+        "ds_ice_white",
+        "btq_peach",
+        "btq_navy_dark",
+        "btq_coral",
+        "btq_glass"
+      ],
+      "nodes": [
+        "exhibit_penguin_pool",
+        "penguin_enclosure",
+        "glacier_ice_rocks",
+        "penguins",
+        "penguin_glass_and_water"
+      ],
+      "id": "exhibit_penguin_pool"
+    },
+    {
+      "file": "public/assets/models/exhibit_whale_skeleton.glb",
+      "vertices": 5244,
+      "triangles": 3948,
+      "min": [
+        -1.9,
+        0.0,
+        -0.8
+      ],
+      "max": [
+        1.9,
+        2.224,
+        0.8
+      ],
+      "size": [
+        3.8,
+        2.224,
+        1.6
+      ],
+      "bytes": 180240,
+      "materials": [
+        "btq_navy",
+        "btq_cream",
+        "btq_honey",
+        "btq_mint_light",
+        "btq_mint",
+        "btq_cream_shade"
+      ],
+      "nodes": [
+        "exhibit_whale_skeleton",
+        "museum_plinth",
+        "support_poles",
+        "whale_skeleton"
+      ],
+      "id": "exhibit_whale_skeleton"
+    },
+    {
+      "file": "public/assets/models/exhibit_science_wall.glb",
+      "vertices": 4585,
+      "triangles": 2790,
+      "min": [
+        -1.2,
+        0.0,
+        -0.3
+      ],
+      "max": [
+        1.2,
+        2.1,
+        0.33
+      ],
+      "size": [
+        2.4,
+        2.1,
+        0.63
+      ],
+      "bytes": 157868,
+      "materials": [
+        "btq_navy",
+        "btq_cream",
+        "btq_honey",
+        "btq_mint",
+        "btq_cream_shade",
+        "btq_screen",
+        "btq_navy_dark",
+        "btq_coral",
+        "btq_honey_dark",
+        "btq_yellow",
+        "btq_peach",
+        "btq_sky",
+        "btq_glass"
+      ],
+      "nodes": [
+        "exhibit_science_wall",
+        "science_kiosk",
+        "touch_screens",
+        "specimen_jars_inner",
+        "specimen_jars_glass"
+      ],
+      "id": "exhibit_science_wall"
+    }
+  ]
+}
