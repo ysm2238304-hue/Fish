@@ -205,66 +205,6 @@ export function buildShopRoom(T: typeof THREE_NS, materials: ReadonlyMap<string,
     add(new T.Mesh(new T.CylinderGeometry(0.26, 0.26, 0.08, 18), goldMat), counterX + tx, 1.86, counterZ)
   }
 
-  // 8. North-wall 3-tier merchandise & aquascape display cabinet (snowglobes, coral bowls, mini aquascapes)
-  const shelfX = cx + 0.55
-  const shelfZ = cz - hd + 0.34
-  add(new T.Mesh(new T.BoxGeometry(2.35, 1.95, 0.44), woodMat), shelfX, 1.0, shelfZ)
-  const coralPink = new T.MeshStandardMaterial({ color: 0xf48c9a, roughness: 0.45 })
-  const coralOrange = new T.MeshStandardMaterial({ color: 0xffa65c, roughness: 0.45 })
-  const leafGreen = new T.MeshStandardMaterial({ color: 0x57a773, roughness: 0.6 })
-  const potMat = new T.MeshStandardMaterial({ color: 0xd47a57, roughness: 0.7 })
-  for (const sy of [0.68, 1.22, 1.72]) {
-    add(new T.Mesh(new T.BoxGeometry(2.22, 0.05, 0.46), goldMat), shelfX, sy, shelfZ + 0.02)
-  }
-  // Merchandise items on shelves: glowing snowglobes, coral decor, mini aquascape jars
-  for (let i = 0; i < 4; i++) {
-    const ix = shelfX - 0.8 + i * 0.54
-    // Top shelf: snowglobes & glass domes
-    add(new T.Mesh(new T.SphereGeometry(0.13, 12, 10), waterGlowMat), ix, 1.88, shelfZ + 0.08, false)
-    add(new T.Mesh(new T.CylinderGeometry(0.11, 0.13, 0.06, 12), goldMat), ix, 1.77, shelfZ + 0.08)
-    // Middle shelf: coral & aquascape bowls
-    add(new T.Mesh(new T.SphereGeometry(0.12, 10, 8), i % 2 === 0 ? coralPink : coralOrange), ix, 1.36, shelfZ + 0.08)
-    add(new T.Mesh(new T.CylinderGeometry(0.12, 0.09, 0.1, 10), marbleMat), ix, 1.29, shelfZ + 0.08)
-    // Bottom shelf: gift boxes & pearl jars
-    add(new T.Mesh(new T.BoxGeometry(0.24, 0.22, 0.22), i % 2 === 0 ? navyMat : creamMat), ix, 0.82, shelfZ + 0.08)
-  }
-
-  // 9. West-wall plushie display rack (cute pastel whale, seal & jellyfish plushies)
-  const rackX = cx - hw + 0.34
-  const rackZ = cz - 0.15
-  add(new T.Mesh(new T.BoxGeometry(0.42, 1.65, 1.7), woodMat), rackX, 0.85, rackZ)
-  const plushBlue = new T.MeshStandardMaterial({ color: 0x6ec3e8, roughness: 0.75 })
-  const plushPink = new T.MeshStandardMaterial({ color: 0xf7b2c4, roughness: 0.75 })
-  const plushWhite = new T.MeshStandardMaterial({ color: 0xfdfbf7, roughness: 0.75 })
-  for (let i = 0; i < 3; i++) {
-    const pz = rackZ - 0.52 + i * 0.52
-    // Upper tier plushies
-    const p1 = add(new T.Mesh(new T.SphereGeometry(0.16, 12, 10), i === 1 ? plushPink : plushBlue), rackX + 0.08, 1.42, pz)
-    p1.scale.set(1.0, 0.9, 1.25)
-    // Lower tier seal/pearl plushies
-    const p2 = add(new T.Mesh(new T.SphereGeometry(0.15, 12, 10), i === 1 ? plushWhite : plushPink), rackX + 0.08, 0.88, pz)
-    p2.scale.set(1.1, 0.85, 1.15)
-  }
-
-  // 10. Giant Whale Mascot Plushie greeting visitors near the west entrance
-  const gx = cx - 1.55
-  const gz = cz + 1.25
-  const gBody = add(new T.Mesh(new T.SphereGeometry(0.42, 16, 14), plushBlue), gx, 0.44, gz)
-  gBody.scale.set(1.35, 0.92, 0.95)
-  const gBelly = add(new T.Mesh(new T.SphereGeometry(0.34, 14, 12), plushWhite), gx + 0.06, 0.34, gz + 0.08)
-  gBelly.scale.set(1.25, 0.72, 0.85)
-  const gTail = add(new T.Mesh(new T.ConeGeometry(0.22, 0.38, 10), plushBlue), gx - 0.56, 0.56, gz)
-  gTail.rotation.z = 0.75
-  // Cute mini golden crown on the giant whale plushie
-  add(new T.Mesh(new T.CylinderGeometry(0.11, 0.08, 0.12, 8), goldMat), gx + 0.1, 0.86, gz)
-
-  // 11. Coastal potted plants framing the open boutique entrance
-  for (const [px, pz] of [[-hw - 0.25, hd + 0.2], [hw + 0.25, hd + 0.2]]) {
-    add(new T.Mesh(new T.CylinderGeometry(0.22, 0.16, 0.34, 12), potMat), cx + px, 0.2, cz + pz)
-    const foliage = add(new T.Mesh(new T.SphereGeometry(0.32, 12, 10), leafGreen), cx + px, 0.56, cz + pz)
-    foliage.scale.set(1.1, 1.25, 1.1)
-  }
-
   // Warm interior boutique pendant lanterns & soft golden PointLight
   for (const lx of [-1.2, 1.2]) {
     add(new T.Mesh(new T.CylinderGeometry(0.014, 0.014, 0.45, 6), goldMat), cx + lx, h - 0.25, cz - 0.4, false)

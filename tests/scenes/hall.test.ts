@@ -80,7 +80,7 @@ describe('obstacles', () => {
     }
   })
   it('swap width and depth for a prop turned a quarter turn', () => {
-    const shelf = PLACEMENTS.find((p) => p.id === 'shop_plush_shelf')!
+    const shelf = PLACEMENTS.find((p) => p.id === 'plaza_bench_w')!
     const rects = obstacleRects()
     const r = rects.find((q) => Math.abs((q.minX + q.maxX) / 2 - shelf.x) < 1e-6 && Math.abs((q.minZ + q.maxZ) / 2 - shelf.z) < 1e-6)!
     expect(r.maxX - r.minX).toBeCloseTo(shelf.footprint!.d, 6)
@@ -412,7 +412,7 @@ describe('the shop room', () => {
     }
   })
   it('still blocks its west wall', () => {
-    expect(obstacleRects(false).some((r) => Math.abs(r.minX - 8.9) < 0.01 && Math.abs(r.maxX - 9.2) < 0.01)).toBe(true)
+    expect(obstacleRects(false).some((r) => Math.abs(r.minX - (SHOP.x - 2.7)) < 0.01 && Math.abs(r.maxX - (SHOP.x - 2.4)) < 0.01)).toBe(true)
   })
   it('still lets the keeper walk from the start to the counter', () => {
     const stand = hotspotById('counter')!.stand

@@ -310,10 +310,10 @@ onBeforeUnmount(() => {
       </button>
     </nav>
     <nav v-if="active === 'aquarium3d' && !build" class="zones quicknav" aria-label="快速前往">
-      <button type="button" @click="manager?.scene()?.goTo?.(11.3, -5.2)">前往商店</button>
+      <button type="button" @click="manager?.scene()?.goTo?.(6.0, -3.5)">前往商店</button>
       <button type="button" @click="manager?.scene()?.goTo?.(-6, -2.5)">珊瑚館</button>
       <button type="button" @click="manager?.scene()?.goTo?.(0, -2.5)">森林館</button>
-      <button type="button" @click="manager?.scene()?.goTo?.(6, -1.5)">水母館</button>
+      <button type="button" @click="manager?.scene()?.goTo?.(11.6, -1.5)">水母館</button>
       <button type="button" @click="manager?.scene()?.goTo?.(0, 10.5)">大廣場</button>
     </nav>
     <main ref="container" class="stage"></main>

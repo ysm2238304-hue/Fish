@@ -37,19 +37,18 @@ export interface Placement {
   footprint?: { cx?: number; cz?: number; w: number; d: number }
 }
 
-/** The shop pavilion sits at the east end of the north row, aligned with the exhibition rooms; furniture positions are relative to its centre. */
-export const SHOP = { x: 11.6, z: -7.1 }
-const inShop = (lx: number, lz: number) => ({ x: SHOP.x + lx, z: SHOP.z + lz })
+/** The shop pavilion sits at the centre-east of the north row; furniture positions are relative to its centre. */
+export const SHOP = { x: 6.0, z: -6.5 }
 
 const HIDE_FLOOR = ['floor_slab']
 const TILE_COLS = [-6, 0, 6]
 const TILE_ROWS = [-6, 0]
 
 export const PLACEMENTS: readonly Placement[] = [
-  // the three exhibition rooms along the north wall
+  // the three exhibition rooms along the north wall (deepsea swapped to east end)
   { id: 'hall_coral', file: 'hall_coral.glb', x: -6, z: -6, hide: HIDE_FLOOR, zone: 'coral', footprint: { cz: -2.25, w: 4.4, d: 1.2 } },
   { id: 'hall_forest', file: 'hall_forest.glb', x: 0, z: -6, hide: HIDE_FLOOR, zone: 'freshwater', footprint: { cz: -2.15, w: 4.2, d: 1.35 } },
-  { id: 'hall_jellyfish', file: 'hall_jellyfish.glb', x: 6, z: -6, hide: HIDE_FLOOR, zone: 'deepsea', footprint: { w: 4.8, d: 4.8 } },
+  { id: 'hall_jellyfish', file: 'hall_jellyfish.glb', x: 11.6, z: -6, hide: HIDE_FLOOR, zone: 'deepsea', footprint: { w: 4.8, d: 4.8 } },
   // lobby floor tiles under the rooms and in front of them
   ...TILE_ROWS.flatMap((z) => TILE_COLS.map((x) => ({ id: `lobby_${x}_${z}`, file: 'kit_floor_lobby.glb', x, z }))),
   // the same tiles east of the lobby, under the shop and the strip in front of it (no lawn path)
@@ -154,7 +153,7 @@ export const PLACEMENTS: readonly Placement[] = [
   // the south edge: a low railing with a 6 m gap in the middle for the street
   ...[-8, -6, -4, 4, 6, 8, 10, 12, 14, 16, 18].map((x) => ({ id: `rail_south_${x}`, file: 'kit_railing_straight.glb', x, z: 20.55 })),
   // things to see and sit on in the lobby
-  { id: 'stairs_jelly', file: 'kit_stairs.glb', x: 6, z: -1.84, scaleY: 0.44 / 1.28 },
+  { id: 'stairs_jelly', file: 'kit_stairs.glb', x: 11.6, z: -1.84, scaleY: 0.44 / 1.28 },
   { id: 'bench_a', file: 'prop_bench.glb', x: -3.8, z: -0.6, rotY: Math.PI, footprint: { w: 1.4, d: 0.48 } },
   { id: 'bench_b', file: 'prop_bench.glb', x: -1.6, z: -0.6, rotY: Math.PI, footprint: { w: 1.4, d: 0.48 } },
   { id: 'sign_coral', file: 'prop_info_sign.glb', x: -6, z: -3.5, footprint: { w: 0.5, d: 0.34 } },
@@ -162,12 +161,12 @@ export const PLACEMENTS: readonly Placement[] = [
   { id: 'fern_w1', file: 'prop_fern_tall.glb', x: -3.9, z: 8.6, footprint: { w: 0.6, d: 0.6 } },
   { id: 'fern_w2', file: 'prop_fern_tall.glb', x: -3.9, z: -2.4, footprint: { w: 0.6, d: 0.6 } },
   // the open strip in front of the shop and a few more plants in the lobby
-  { id: 'annex_fern_a', file: 'prop_fern_tall.glb', x: 13.3, z: -4.3, footprint: { w: 0.6, d: 0.6 } },
+  { id: 'annex_fern_a', file: 'prop_fern_tall.glb', x: 8.6, z: -1.6, footprint: { w: 0.6, d: 0.6 } },
   { id: 'annex_fern_b', file: 'prop_fern_tall.glb', x: 13.4, z: 2.0, footprint: { w: 0.6, d: 0.6 } },
   { id: 'annex_fern_c', file: 'prop_fern_tall.glb', x: 9.7, z: 2.1, footprint: { w: 0.6, d: 0.6 } },
   { id: 'annex_bench', file: 'prop_bench.glb', x: 11.6, z: 2.2, rotY: Math.PI, footprint: { w: 1.4, d: 0.48 } },
-  { id: 'annex_sign', file: 'prop_info_sign.glb', x: 10.3, z: -4.2, footprint: { w: 0.5, d: 0.34 } },
-  { id: 'annex_crates', file: 'shop_crates.glb', x: 12.5, z: -4.3, footprint: { w: 0.89, d: 0.44 } },
+  { id: 'annex_sign', file: 'prop_info_sign.glb', x: 8.8, z: -3.2, footprint: { w: 0.5, d: 0.34 } },
+  { id: 'annex_crates', file: 'shop_crates.glb', x: 14.1, z: -0.2, footprint: { w: 0.89, d: 0.44 } },
   { id: 'fern_n1', file: 'prop_fern_tall.glb', x: -3, z: -3.5, footprint: { w: 0.6, d: 0.6 } },
   { id: 'fern_n2', file: 'prop_fern_tall.glb', x: 3.2, z: -3.5, footprint: { w: 0.6, d: 0.6 } },
   // E1/E2: the lobby gets a centrepiece, planters, a snack cart and a lounge corner
@@ -189,9 +188,9 @@ export const PLACEMENTS: readonly Placement[] = [
   { id: 'driftwood', file: 'prop_driftwood_log.glb', x: -1.8, z: -3.7, footprint: { w: 1.56, d: 0.44 } },
   { id: 'feed_bucket', file: 'prop_feed_bucket.glb', x: 1.2, z: -3.6, footprint: { w: 0.47, d: 0.45 } },
   { id: 'net_stand', file: 'prop_net_stand.glb', x: 2.0, z: -3.6, footprint: { w: 0.7, d: 0.5 } },
-  { id: 'step_stool', file: 'prop_step_stool.glb', x: 4.3, z: -3.0, footprint: { w: 0.6, d: 0.44 } },
-  { id: 'crystals', file: 'prop_glow_crystals.glb', x: 8.1, z: -2.7, footprint: { w: 0.94, d: 0.88 } },
-  // the open strip in front of the shop: lawn, a path, a café corner, a photo spot
+  { id: 'step_stool', file: 'prop_step_stool.glb', x: 9.9, z: -3.0, footprint: { w: 0.6, d: 0.44 } },
+  { id: 'crystals', file: 'prop_glow_crystals.glb', x: 13.7, z: -2.7, footprint: { w: 0.94, d: 0.88 } },
+  // the open strip in front of the east hall: lawn, a path, a café corner, a photo spot
   { id: 'annex_tree', file: 'prop_tree_round.glb', x: 14.3, z: -3.7, footprint: { w: 0.5, d: 0.5 } },
   { id: 'annex_bush', file: 'prop_bush_round.glb', x: 9.8, z: 0.5, footprint: { w: 1.0, d: 0.9 } },
   { id: 'annex_lamp', file: 'prop_lamp_post.glb', x: 14.5, z: -1.4, footprint: { w: 0.4, d: 0.4 } },
@@ -200,17 +199,6 @@ export const PLACEMENTS: readonly Placement[] = [
   { id: 'cafe_chair_b', file: 'prop_cafe_chair.glb', x: 12.1, z: -0.9, rotY: -Math.PI / 2, footprint: { w: 0.44, d: 0.44 } },
   { id: 'photo_board', file: 'prop_photo_board.glb', x: 13.4, z: -1.4, footprint: { w: 1.3, d: 0.5 } },
   { id: 'flower_bed', file: 'prop_flower_bed.glb', x: 13.0, z: 1.0, footprint: { w: 2.4, d: 1.2 } },
-  // the shop
-  // the shop's walls and porthole are built in shopRoom.ts from the hall's own wall materials; the sign hangs on its north wall
-  { id: 'shop_awning', file: 'shop_awning.glb', x: SHOP.x - 1.53, z: SHOP.z - 1.78 },
-  { id: 'shop_counter', file: 'shop_counter.glb', ...inShop(-1.4, -1.5), footprint: { w: 1.48, d: 0.7 } },
-  { id: 'shop_cash_register', file: 'shop_cash_register.glb', ...inShop(-1.4, -1.5), y: 0.806 },
-  { id: 'shop_plush_shelf', file: 'shop_plush_shelf.glb', ...inShop(-2.3, -0.1), rotY: Math.PI / 2, footprint: { w: 1.24, d: 0.48 } },
-  { id: 'shop_goods_table', file: 'shop_goods_table.glb', ...inShop(0.1, 0.5), footprint: { w: 1.0, d: 0.7 } },
-  { id: 'shop_tank_low_a', file: 'shop_display_tank_low.glb', ...inShop(1.45, 0.35), footprint: { w: 1.21, d: 0.46 } },
-  { id: 'shop_tank_low_b', file: 'shop_display_tank_low.glb', ...inShop(1.45, 1.25), footprint: { w: 1.21, d: 0.46 } },
-  { id: 'shop_fern', file: 'prop_fern_tall.glb', ...inShop(2.5, 1.7), footprint: { w: 0.6, d: 0.6 } },
-  { id: 'shop_plant', file: 'shop_plant.glb', ...inShop(-2.05, 1.6), footprint: { w: 0.6, d: 0.6 } },
 ]
 
 /** Solid things that have no model of their own: the shop room's tall west wall and the sea. */
@@ -279,9 +267,9 @@ export const HOTSPOTS: readonly Hotspot[] = [
     id: 'counter',
     label: '進貨商店',
     action: { kind: 'shop' },
-    stand: { x: SHOP.x - 1.4, z: SHOP.z - 0.6 },
-    hit: { x: SHOP.x - 1.4, y: 0.7, z: SHOP.z - 1.5, w: 1.7, h: 1.4, d: 0.95 },
-    labelAt: { x: SHOP.x - 1.4, y: 1.9, z: SHOP.z - 1.5 },
+    stand: { x: SHOP.x, z: SHOP.z + 1.4 },
+    hit: { x: SHOP.x, y: 0.7, z: SHOP.z + 0.1, w: 2.2, h: 1.4, d: 1.1 },
+    labelAt: { x: SHOP.x, y: 2.0, z: SHOP.z + 0.1 },
   },
   {
     id: 'tunnel',
@@ -311,9 +299,9 @@ export const HOTSPOTS: readonly Hotspot[] = [
     id: 'tank_deepsea',
     label: ZONE_LABELS.deepsea,
     action: { kind: 'tank', zone: 'deepsea' },
-    stand: { x: 6, z: -3.2 },
-    hit: { x: 6, y: 0.9, z: -6.5, w: 3.8, h: 1.8, d: 2.8 },
-    labelAt: { x: 6, y: 2.4, z: -6.5 },
+    stand: { x: 11.6, z: -3.2 },
+    hit: { x: 11.6, y: 0.9, z: -6.5, w: 3.8, h: 1.8, d: 2.8 },
+    labelAt: { x: 11.6, y: 2.4, z: -6.5 },
   },
 ]
 
@@ -321,8 +309,8 @@ export function hotspotById(id: string): Hotspot | undefined {
   return HOTSPOTS.find((h) => h.id === id)
 }
 
-/** Where the keeper first appears: in the lobby, in front of the jellyfish room. */
-export const START: Point2 = { x: 9.4, z: -2.0 }
+/** Where the keeper first appears: in the lobby, facing the glass conservatory shop. */
+export const START: Point2 = { x: 6.0, z: -1.5 }
 
 /** The camera looks from this direction (towards the target), always. Only its target and distance change. */
 export const CAM_DIR = { x: 0.55, y: 0.8, z: 1 }
