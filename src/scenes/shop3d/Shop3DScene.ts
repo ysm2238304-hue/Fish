@@ -65,6 +65,7 @@ type THREE = typeof THREE_NS
 import { createSpeechTexture, pickVisitorLine } from './visitorSpeech'
 import { describePropInteraction, runPropInteraction } from './propInteract'
 import { QCharEngine, type QCharAction, type QCharRig } from './qCharEngine'
+import { dayNightAt } from './dayNight'
 
 export interface Shop3DHooks {
   /** The keeper reached a hotspot and its action should happen (open the shop, open a tank...). */
@@ -147,6 +148,8 @@ interface Runtime {
   tunnel: { volumes: THREE_NS.Box3[]; glowAt: THREE_NS.Vector3; glow: THREE_NS.PointLight | null; zone: Zone | null }
   Loader: typeof GLTFLoaderType
   sun: THREE_NS.DirectionalLight
+  hemi: THREE_NS.HemisphereLight
+  lastDayNightAt: number
   /** The shadow region last applied, so the shadow box is only rebuilt when it changes. */
   sunAt: { x: number; z: number; half: number }
 }
@@ -527,7 +530,8 @@ export class Shop3DScene implements Scene {
 
     const scene = new T.Scene()
     const camera = new T.PerspectiveCamera(CAM_FOV, 1, 0.5, 140)
-    scene.add(new T.HemisphereLight(0xf0f7ff, 0xe3d2b8, 1.6))
+    const hemi = new T.HemisphereLight(0xf0f7ff, 0xe3d2b8, 1.6)
+    scene.add(hemi)
     const sun = new T.DirectionalLight(0xfff0d6, 2.3)
     sun.castShadow = true
     sun.shadow.mapSize.set(4096, 4096)
@@ -670,6 +674,8 @@ export class Shop3DScene implements Scene {
       tunnel: { volumes: [], glowAt: new T.Vector3(), glow: null, zone: null },
       Loader: GLTFLoader,
       sun,
+      hemi,
+      lastDayNightAt: 0,
       sunAt: { x: NaN, z: NaN, half: 0 },
     }
     rt.billboards.push(rt.keeper)
@@ -1772,10 +1778,43 @@ export class Shop3DScene implements Scene {
       this.syncFurniture()
       this.syncGround()
       this.syncTunnel()
+      if (now - rt.lastDayNightAt > 10_000 || rt.lastDayNightAt === 0) {
+        rt.lastDayNightAt = now
+        this.syncDayNight(rt)
+      }
     }
     this.updateCamera()
     this.updateSun()
     rt.renderer.render(rt.scene, rt.camera)
     this.raf = requestAnimationFrame(this.frame)
+  }
+
+  /** Sync 3D sky, sun, hemisphere light, and lamp glow with the real-world local clock. */
+  private syncDayNight(rt: Runtime): void {
+    const dn = dayNightAt(new Date())
+    if (rt.scene.background instanceof rt.T.Color) rt.scene.background.setHex(dn.skyHex)
+    else rt.scene.background = new rt.T.Color(dn.skyHex)
+    if (rt.scene.fog && 'color' in rt.scene.fog) (rt.scene.fog as THREE_NS.Fog).color.setHex(dn.skyHex)
+    rt.sun.color.setHex(dn.sunHex)
+    rt.sun.intensity = dn.sunIntensity * 1.65
+    rt.hemi.color.setHex(dn.hemiSkyHex)
+    rt.hemi.groundColor.setHex(dn.hemiGroundHex)
+    rt.hemi.intensity = dn.hemiIntensity * 1.45
+    // Auto-brighten lamps, jelly lamps, lanterns, and crystals at dusk/night unless manually turned off
+    const autoGlow = 0.25 + dn.nightFactor * 1.15
+    for (const p of this.game.save.furniture) {
+      if (!/lamp|lantern|crystal/.test(p.itemId)) continue
+      if (this.lampStates.get(p.uid) === false) continue
+      const obj = rt.furniture.get(p.uid)?.obj
+      obj?.traverse((child: THREE_NS.Object3D) => {
+        const mesh = child as THREE_NS.Mesh
+        if (mesh.isMesh && mesh.material) {
+          const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+          for (const m of mats) {
+            if ('emissiveIntensity' in m) (m as THREE_NS.MeshStandardMaterial).emissiveIntensity = autoGlow
+          }
+        }
+      })
+    }
   }
 }
