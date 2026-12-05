@@ -44,12 +44,23 @@ export function shopRoomParts(): RoomPart[] {
     { name: 'band_west', material: 'navy', shape: 'box', size: [WALL + 0.04, band, westLen + 0.04], at: [westX, BAND.from + band / 2, westZ] },
     { name: 'cap_north', material: 'wood', shape: 'box', size: [northLen + 0.08, CAP, WALL + 0.08], at: [northX, h + CAP / 2, northZ] },
     { name: 'cap_west', material: 'wood', shape: 'box', size: [WALL + 0.08, CAP, westLen + 0.08], at: [westX, h + CAP / 2, westZ] },
-    // a round window in the west wall, on its inner face
+    // ornate pilasters along the north & west walls for boutique depth
+    { name: 'pilaster_nw', material: 'wood', shape: 'box', size: [0.26, h, 0.26], at: [minX + 0.13, h / 2, minZ + 0.13] },
+    { name: 'pilaster_ne', material: 'wood', shape: 'box', size: [0.22, h, 0.24], at: [SHOP.x + SHOP_ROOM.w / 2 - 0.65, h / 2, minZ + 0.12] },
+    { name: 'pilaster_n_mid', material: 'wood', shape: 'box', size: [0.18, h, 0.24], at: [SHOP.x - 0.2, h / 2, minZ + 0.12] },
+    // twin glowing porthole windows on the west wall
     { name: 'porthole', material: 'teal_trim', shape: 'ring', size: [0.9, 0.08, 0.07], at: [minX + WALL, 1.85, maxZ - 1.0] },
-    // interior north-wall storefront canopy + wood fascia + wall display shelf (keeps south-east camera view clear)
-    { name: 'awning_north', material: 'teal_trim', shape: 'box', size: [SHOP_ROOM.w - 0.2, 0.12, 0.65], at: [SHOP.x, h - 0.18, minZ + WALL + 0.32] },
-    { name: 'fascia_north', material: 'wood', shape: 'box', size: [SHOP_ROOM.w - 0.16, 0.1, 0.1], at: [SHOP.x, h - 0.12, minZ + WALL + 0.65] },
-    { name: 'shelf_north', material: 'wood', shape: 'box', size: [2.4, 0.08, 0.32], at: [SHOP.x + 0.4, 1.55, minZ + WALL + 0.16] },
+    { name: 'porthole_north', material: 'teal_trim', shape: 'ring', size: [0.72, 0.08, 0.06], at: [minX + WALL, 1.85, minZ + 1.15] },
+    // striped boutique awning & wood fascia along the north wall (keeps south-east camera view clear)
+    { name: 'awning_north', material: 'teal_trim', shape: 'box', size: [SHOP_ROOM.w - 0.2, 0.12, 0.72], at: [SHOP.x, h - 0.18, minZ + WALL + 0.36] },
+    { name: 'awning_stripe_a', material: 'wall_white', shape: 'box', size: [0.75, 0.13, 0.74], at: [SHOP.x - 1.4, h - 0.175, minZ + WALL + 0.36] },
+    { name: 'awning_stripe_b', material: 'wall_white', shape: 'box', size: [0.75, 0.13, 0.74], at: [SHOP.x + 0.0, h - 0.175, minZ + WALL + 0.36] },
+    { name: 'awning_stripe_c', material: 'wall_white', shape: 'box', size: [0.75, 0.13, 0.74], at: [SHOP.x + 1.4, h - 0.175, minZ + WALL + 0.36] },
+    { name: 'fascia_north', material: 'wood', shape: 'box', size: [SHOP_ROOM.w - 0.12, 0.11, 0.11], at: [SHOP.x, h - 0.12, minZ + WALL + 0.72] },
+    // backlit aquarium display shelf alcove on the north wall
+    { name: 'shelf_north', material: 'wood', shape: 'box', size: [2.3, 0.09, 0.34], at: [SHOP.x + 0.95, 1.5, minZ + WALL + 0.17] },
+    { name: 'shelf_top', material: 'wood', shape: 'box', size: [2.3, 0.08, 0.26], at: [SHOP.x + 0.95, 2.25, minZ + WALL + 0.13] },
+    { name: 'shelf_trim', material: 'teal_trim', shape: 'box', size: [2.16, 0.68, 0.04], at: [SHOP.x + 0.95, 1.88, minZ + WALL + 0.03] },
   ]
 }
 
@@ -67,11 +78,11 @@ export function buildShopRoom(T: typeof THREE_NS, materials: ReadonlyMap<string,
       const tube = p.size[2]
       mesh = new T.Mesh(new T.TorusGeometry((p.size[0] - tube) / 2, tube / 2, 12, 36), material)
       mesh.rotation.y = Math.PI / 2 // the ring faces east, into the room
-      // the pane: pale water-blue glass inside the ring
+      // the pane: glowing aqua glass inside the ring
       const light = materials.get('light_aqua') as THREE_NS.MeshStandardMaterial | undefined
       const pane = new T.Mesh(
         new T.CircleGeometry((p.size[0] - tube) / 2, 36),
-        new T.MeshBasicMaterial({ color: light?.color ?? 0xbfe3f2, transparent: true, opacity: 0.6 }),
+        new T.MeshBasicMaterial({ color: light?.color ?? 0xbfe3f2, transparent: true, opacity: 0.72 }),
       )
       pane.rotation.y = Math.PI / 2
       pane.position.set(p.at[0] - 0.02, p.at[1], p.at[2])
@@ -85,5 +96,22 @@ export function buildShopRoom(T: typeof THREE_NS, materials: ReadonlyMap<string,
     mesh.name = p.name
     group.add(mesh)
   }
+
+  // Warm boutique pendant lamps hanging from the north awning + soft golden glow
+  const minZ = SHOP.z - SHOP_ROOM.d / 2
+  const cordMat = new T.MeshStandardMaterial({ color: 0x5b4636, roughness: 0.7 })
+  const bulbMat = new T.MeshBasicMaterial({ color: 0xfff3cc })
+  for (const lx of [-1.4, 0, 1.4]) {
+    const cord = new T.Mesh(new T.CylinderGeometry(0.015, 0.015, 0.34, 8), cordMat)
+    cord.position.set(SHOP.x + lx, SHOP_ROOM.wallH - 0.4, minZ + WALL + 0.56)
+    group.add(cord)
+    const bulb = new T.Mesh(new T.SphereGeometry(0.09, 14, 12), bulbMat)
+    bulb.position.set(SHOP.x + lx, SHOP_ROOM.wallH - 0.58, minZ + WALL + 0.56)
+    group.add(bulb)
+  }
+  const warmLight = new T.PointLight(0xffe6b3, 1.6, 8, 1.5)
+  warmLight.position.set(SHOP.x, SHOP_ROOM.wallH - 0.65, SHOP.z - 0.8)
+  group.add(warmLight)
+
   return group
 }
