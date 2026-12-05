@@ -1657,6 +1657,7 @@ export class Shop3DScene implements Scene {
     this.driveCamera(rt, dt, moving)
     this.driveRipple(rt, dt)
     this.reportNear(now)
+    const dtSec = dt / 1000
     if (moving) {
       this.sitting = null
       const dx = this.pos.x - rt.keeper3d.root.position.x
@@ -1667,7 +1668,8 @@ export class Shop3DScene implements Scene {
     const ky = this.sitting ? this.sitting.y : groundHeight(this.pos.x, this.pos.z)
     rt.keeper.root.position.set(this.pos.x, ky, this.pos.z)
     rt.keeper3d.root.position.set(this.pos.x, this.sitting ? ky - 0.12 : ky, this.pos.z)
-    rt.keeper3d.root.rotation.y = this.keeperYaw
+    const kDiff = ((this.keeperYaw - rt.keeper3d.root.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI
+    rt.keeper3d.root.rotation.y += kDiff * Math.min(1, dtSec * 14)
     const activeAction: QCharAction = this.sitting
       ? 'sit'
       : moving
@@ -1675,7 +1677,7 @@ export class Shop3DScene implements Scene {
         : this.clock < this.keeperActionUntil
           ? this.keeperAction
           : 'idle'
-    QCharEngine.animate(rt.keeper3d, activeAction, this.clock, dt)
+    QCharEngine.animate(rt.keeper3d, activeAction, this.clock, dtSec)
     const keeperSpeaking = this.clock < this.keeperSpeechUntil && rt.keeperSpeech.material.map !== null
     rt.keeperSpeech.visible = keeperSpeaking
     if (keeperSpeaking) rt.keeperSpeech.position.set(this.pos.x, ky + 2.05, this.pos.z)
@@ -1738,12 +1740,13 @@ export class Shop3DScene implements Scene {
       if (v.state.moving && Math.hypot(dx, dz) > 0.001) v.yaw = Math.atan2(dx, dz)
       v.rig3d.root.visible = v.active
       v.rig3d.root.position.set(v.state.pos.x, vy, v.state.pos.z)
-      v.rig3d.root.rotation.y = v.yaw
+      const vDiff = ((v.yaw - v.rig3d.root.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI
+      v.rig3d.root.rotation.y += vDiff * Math.min(1, dtSec * 12)
       const vAction: QCharAction = v.state.moving ? 'walk' : this.clock < v.actionUntil ? v.action : 'idle'
-      QCharEngine.animate(v.rig3d, vAction, this.clock, dt)
+      QCharEngine.animate(v.rig3d, vAction, this.clock, dtSec)
     }
     for (const [uid, rem] of this.propBounces) {
-      const next = rem - dt
+      const next = rem - dtSec
       const obj = rt.furniture.get(uid)?.obj
       if (next <= 0 || !obj) {
         if (obj) obj.scale.set(1, 1, 1)
