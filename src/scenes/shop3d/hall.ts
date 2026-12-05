@@ -39,6 +39,7 @@ export interface Placement {
 
 /** The shop pavilion sits at the centre-east of the north row; furniture positions are relative to its centre. */
 export const SHOP = { x: 6.0, z: -6.5 }
+const inShop = (lx: number, lz: number) => ({ x: SHOP.x + lx, z: SHOP.z + lz })
 
 const HIDE_FLOOR = ['floor_slab']
 const TILE_COLS = [-6, 0, 6]
@@ -199,6 +200,19 @@ export const PLACEMENTS: readonly Placement[] = [
   { id: 'cafe_chair_b', file: 'prop_cafe_chair.glb', x: 12.1, z: -0.9, rotY: -Math.PI / 2, footprint: { w: 0.44, d: 0.44 } },
   { id: 'photo_board', file: 'prop_photo_board.glb', x: 13.4, z: -1.4, footprint: { w: 1.3, d: 0.5 } },
   { id: 'flower_bed', file: 'prop_flower_bed.glb', x: 13.0, z: 1.0, footprint: { w: 2.4, d: 1.2 } },
+  // the European Glass Conservatory Boutique interior (10 dedicated boutique_*.glb modules)
+  { id: 'boutique_counter', file: 'boutique_counter.glb', ...inShop(0, 0.1), footprint: { w: 2.2, d: 1.04 } },
+  { id: 'boutique_register', file: 'boutique_register.glb', ...inShop(0, 0.1), y: 0.901 },
+  { id: 'boutique_tank_pillar_l', file: 'boutique_tank_pillar.glb', ...inShop(-0.82, 0.1), y: 0.901 },
+  { id: 'boutique_tank_pillar_r', file: 'boutique_tank_pillar.glb', ...inShop(0.82, 0.1), y: 0.901 },
+  { id: 'boutique_plush_rack', file: 'boutique_plush_rack.glb', ...inShop(-2.05, -0.2), rotY: Math.PI / 2, footprint: { w: 1.8, d: 0.55 } },
+  { id: 'boutique_giant_whale', file: 'boutique_giant_whale.glb', ...inShop(-1.65, 1.35), rotY: 0.35, footprint: { w: 1.1, d: 0.9 } },
+  { id: 'boutique_plush_basket', file: 'boutique_plush_basket.glb', ...inShop(1.65, 1.25), footprint: { w: 0.7, d: 0.7 } },
+  { id: 'boutique_merch_shelf', file: 'boutique_merch_shelf.glb', ...inShop(0.65, -1.65), footprint: { w: 2.4, d: 0.5 } },
+  { id: 'boutique_aquascape_table', file: 'boutique_aquascape_table.glb', ...inShop(-1.25, -1.55), footprint: { w: 1.1, d: 0.65 } },
+  { id: 'boutique_planter_l', file: 'boutique_planter.glb', ...inShop(-2.55, 2.25), footprint: { w: 0.65, d: 0.65 } },
+  { id: 'boutique_planter_r', file: 'boutique_planter.glb', ...inShop(2.55, 2.25), footprint: { w: 0.65, d: 0.65 } },
+  { id: 'boutique_sign_stand', file: 'boutique_sign_stand.glb', ...inShop(-2.95, 1.1), rotY: 0.25, footprint: { w: 0.55, d: 0.4 } },
 ]
 
 /** Solid things that have no model of their own: the shop room's tall west wall and the sea. */

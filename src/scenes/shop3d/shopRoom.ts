@@ -81,7 +81,6 @@ export function buildShopRoom(T: typeof THREE_NS, materials: ReadonlyMap<string,
   // Palette-harmonized materials
   const creamMat = materials.get('wall_white') ?? new T.MeshStandardMaterial({ color: 0xf7f3e8, roughness: 0.55 })
   const navyMat = materials.get('navy') ?? new T.MeshStandardMaterial({ color: 0x264466, roughness: 0.5 })
-  const woodMat = materials.get('wood') ?? new T.MeshStandardMaterial({ color: 0x8f6241, roughness: 0.65 })
   const goldMat = new T.MeshStandardMaterial({ color: 0xe6c373, metalness: 0.48, roughness: 0.28 })
   const marbleMat = new T.MeshStandardMaterial({ color: 0xfaf8f2, roughness: 0.25, metalness: 0.05 })
   const glassRoofMat = new T.MeshPhysicalMaterial({
@@ -99,7 +98,6 @@ export function buildShopRoom(T: typeof THREE_NS, materials: ReadonlyMap<string,
     roughness: 0.1,
     side: T.DoubleSide,
   })
-  const waterGlowMat = new T.MeshBasicMaterial({ color: 0x8eeaf5, transparent: true, opacity: 0.62 })
   const bulbMat = new T.MeshBasicMaterial({ color: 0xfff3cc })
 
   const add = (mesh: THREE_NS.Mesh, x: number, y: number, z: number, cast = true) => {
@@ -190,20 +188,6 @@ export function buildShopRoom(T: typeof THREE_NS, materials: ReadonlyMap<string,
   whaleBody.scale.set(1.65, 0.85, 0.75)
   const whaleTail = add(new T.Mesh(new T.ConeGeometry(0.13, 0.24, 8), goldMat), cx + 0.28, spireY + 0.34, cz, false)
   whaleTail.rotation.z = -0.85
-
-  // 7. Interior boutique island counter (warm wood + white marble top + twin glowing cylindrical fish tanks)
-  const counterX = cx - 0.15
-  const counterZ = cz + 0.1
-  add(new T.Mesh(new T.BoxGeometry(2.1, 0.82, 0.95), woodMat), counterX, 0.44, counterZ)
-  add(new T.Mesh(new T.BoxGeometry(2.22, 0.08, 1.08), marbleMat), counterX, 0.88, counterZ)
-  add(new T.Mesh(new T.BoxGeometry(2.14, 0.05, 0.99), goldMat), counterX, 0.1, counterZ)
-
-  // Twin glowing cylindrical fish tanks flanking the marble island counter
-  for (const tx of [-0.88, 0.88]) {
-    add(new T.Mesh(new T.CylinderGeometry(0.24, 0.24, 0.95, 18), waterGlowMat), counterX + tx, 1.38, counterZ, false)
-    add(new T.Mesh(new T.CylinderGeometry(0.26, 0.26, 0.08, 18), goldMat), counterX + tx, 0.92, counterZ)
-    add(new T.Mesh(new T.CylinderGeometry(0.26, 0.26, 0.08, 18), goldMat), counterX + tx, 1.86, counterZ)
-  }
 
   // Warm interior boutique pendant lanterns & soft golden PointLight
   for (const lx of [-1.2, 1.2]) {
