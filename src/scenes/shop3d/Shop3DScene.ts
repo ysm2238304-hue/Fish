@@ -66,6 +66,7 @@ import { createSpeechTexture, pickVisitorLine } from './visitorSpeech'
 import { describePropInteraction, runPropInteraction } from './propInteract'
 import { QCharEngine, type QCharAction, type QCharRig } from './qCharEngine'
 import { dayNightAt } from './dayNight'
+import { STAFF_CATALOG } from '../../game/extras'
 
 export interface Shop3DHooks {
   /** The keeper reached a hotspot and its action should happen (open the shop, open a tank...). */
@@ -120,6 +121,7 @@ interface Runtime {
   bubbles: Bubbles[]
   labels: Map<string, { set(text: string): void; text: string }>
   visitors: { amp: number; state: Visitor; bb: Billboard; rig3d: QCharRig; yaw: number; action: QCharAction; actionUntil: number; displayName: string; sprite: CharacterSprite; emote: THREE_NS.Sprite; emoteUntil: number; speech: THREE_NS.Sprite; speechUntil: number; nextSpeechAt: number; extra: boolean; charmRank: number; active: boolean; leaving: boolean }[]
+  staff3d: Map<string, { id: string; name: string; role: string; rig: QCharRig; pos: Point2; target: Point2; yaw: number; waitUntil: number; action: QCharAction }>
   visitorControl: VisitorControl
   textures: Map<string, THREE_NS.Texture>
   texturesInFlight: Map<string, Array<{ ok: (t: THREE_NS.Texture) => void; err?: () => void }>>
@@ -207,6 +209,9 @@ export class Shop3DScene implements Scene {
   private keeperYaw = 0
   private keeperAction: QCharAction = 'idle'
   private keeperActionUntil = 0
+  private showUntil = 0
+  private showCooldownAt = 0
+  private lastStaffCleanAt = 0
 
   constructor(
     private readonly game: Game,
@@ -244,6 +249,31 @@ export class Shop3DScene implements Scene {
     next.root.rotation.y = this.keeperYaw
     rt.scene.add(next.root)
     rt.keeper3d = next
+  }
+
+  /** Trigger a 20-second Aquarium Show: visitors cheer & take photos, plus +35 box-office coins (60s cooldown). */
+  startShow(): void {
+    const rt = this.rt
+    if (!rt) return
+    const now = Date.now()
+    if (now < this.showCooldownAt) {
+      const left = Math.ceil((this.showCooldownAt - now) / 1000)
+      this.hooks.say(`表演秀籌備中，請再等 ${left} 秒喔！`)
+      return
+    }
+    this.showCooldownAt = now + 60_000
+    this.showUntil = this.clock + 20
+    this.keeperAction = 'cheer'
+    this.keeperActionUntil = this.clock + 4
+    this.sayAboveKeeper('🎪 水族館主題表演秀開始囉！大家一起歡呼吧！', 4.5)
+    for (const v of rt.visitors) {
+      if (!v.active) continue
+      v.action = Math.random() < 0.65 ? 'cheer' : 'photo'
+      v.actionUntil = this.clock + 18
+    }
+    this.game.apply((save) => ({ ...save, player: { ...save.player, coins: save.player.coins + 35 } }))
+    this.hooks.built()
+    this.hooks.say('🎪 水族館表演秀熱烈開演！全場遊客歡呼拍照，門票額外收入 +35 金幣！')
   }
 
   /** Where a floor point shows on the page (client pixels), for tests and screenshots; null before the hall is ready. */
@@ -647,6 +677,7 @@ export class Shop3DScene implements Scene {
       bubbles: [],
       labels: new Map(),
       visitors: [],
+      staff3d: new Map(),
       visitorControl: {
         choose: (from) => {
           // in a rush many head for the counter to buy something
@@ -1769,6 +1800,39 @@ export class Shop3DScene implements Scene {
       rig.swarm.update(this.clock)
       rig.bubbles.update(this.clock)
     }
+    for (const st of rt.staff3d.values()) {
+      const dx = st.target.x - st.pos.x
+      const dz = st.target.z - st.pos.z
+      const dist = Math.hypot(dx, dz)
+      if (dist > 0.25) {
+        const step = Math.min(dist, 1.35 * dtSec)
+        st.pos = { x: st.pos.x + (dx / dist) * step, z: st.pos.z + (dz / dist) * step }
+        st.yaw = Math.atan2(dx, dz)
+        const sDiff = ((st.yaw - st.rig.root.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI
+        st.rig.root.rotation.y += sDiff * Math.min(1, dtSec * 10)
+        st.rig.root.position.set(st.pos.x, groundHeight(st.pos.x, st.pos.z), st.pos.z)
+        QCharEngine.animate(st.rig, 'walk', this.clock, dtSec)
+      } else {
+        if (this.clock >= st.waitUntil) {
+          st.target = VISIT_SPOTS[Math.floor(Math.random() * VISIT_SPOTS.length)]
+          st.waitUntil = this.clock + 4 + Math.random() * 5
+          st.action = st.id === 'staff_guide' ? 'guide' : 'wave'
+        }
+        const act: QCharAction = this.clock < this.showUntil ? 'cheer' : st.action
+        QCharEngine.animate(st.rig, act, this.clock, dtSec)
+      }
+    }
+    if (rt.staff3d.has('staff_keeper') && now - this.lastStaffCleanAt > 15_000) {
+      this.lastStaffCleanAt = now
+      this.game.apply((save) => ({
+        ...save,
+        dirt: {
+          coral: Math.max(0, (save.dirt.coral ?? 0) - 4),
+          freshwater: Math.max(0, (save.dirt.freshwater ?? 0) - 4),
+          deepsea: Math.max(0, (save.dirt.deepsea ?? 0) - 4),
+        },
+      }))
+    }
     if (now - this.lastSync > 700) {
       this.lastSync = now
       this.syncKeeperAvatar()
@@ -1778,6 +1842,7 @@ export class Shop3DScene implements Scene {
       this.syncFurniture()
       this.syncGround()
       this.syncTunnel()
+      this.syncStaff(rt)
       if (now - rt.lastDayNightAt > 10_000 || rt.lastDayNightAt === 0) {
         rt.lastDayNightAt = now
         this.syncDayNight(rt)
@@ -1814,6 +1879,32 @@ export class Shop3DScene implements Scene {
             if ('emissiveIntensity' in m) (m as THREE_NS.MeshStandardMaterial).emissiveIntensity = autoGlow
           }
         }
+      })
+    }
+  }
+
+  /** Spawn any coin-unlocked 3D staff assistants into the hall. */
+  private syncStaff(rt: Runtime): void {
+    const unlocked = this.game.save.staffUnlocked ?? []
+    for (const id of unlocked) {
+      if (rt.staff3d.has(id)) continue
+      const def = STAFF_CATALOG.find((s) => s.id === id)
+      if (!def) continue
+      const preset = QCharEngine.PRESETS[def.presetIndex] ?? QCharEngine.PRESETS[1]
+      const rig = QCharEngine.build(rt.T, preset, 'game')
+      const start = VISIT_SPOTS[def.presetIndex % VISIT_SPOTS.length]
+      rig.root.position.set(start.x, groundHeight(start.x, start.z), start.z)
+      rt.scene.add(rig.root)
+      rt.staff3d.set(id, {
+        id,
+        name: def.name,
+        role: def.role,
+        rig,
+        pos: { ...start },
+        target: VISIT_SPOTS[(def.presetIndex + 3) % VISIT_SPOTS.length],
+        yaw: 0,
+        waitUntil: this.clock + 3,
+        action: id === 'staff_guide' ? 'guide' : 'wave',
       })
     }
   }

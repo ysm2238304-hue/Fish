@@ -21,4 +21,6 @@ export interface Scene {
   goTo?(x: number, z: number): void
   /** Rebuild the 3D keeper model after customizing appearance in CharacterCreator3D. */
   reloadKeeper3D?(): void
+  /** Trigger a 20-second Aquarium Show (visitors cheer/photo + box-office coin bonus). */
+  startShow?(): void
 }

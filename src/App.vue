@@ -458,6 +458,7 @@ onBeforeUnmount(() => {
         <button type="button" @click="manager?.scene()?.goTo?.(0, -2.5)">森林館</button>
         <button type="button" @click="manager?.scene()?.goTo?.(11.6, -1.5)">水母館</button>
         <button type="button" @click="manager?.scene()?.goTo?.(0, 10.5)">大廣場</button>
+        <button type="button" @click="manager?.scene()?.startShow?.()">🎪 舉辦表演秀</button>
       </nav>
     </div>
     <TutorialOverlay v-if="tutStep && !showCharacter" :step="tutStep" :phase="tutPhase" :total="TUTORIAL_STEPS.length" @start="startTutorialStep" @claim="claimTutorialStep" />
