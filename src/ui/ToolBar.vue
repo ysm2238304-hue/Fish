@@ -66,22 +66,37 @@ const feedId = computed(() => (props.tool.tool === 'feed' ? props.tool.foodId : 
 
 <style scoped>
 .toolbar {
-  position: relative;
+  position: fixed;
+  left: 50%;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 20;
+  max-width: 96vw;
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
-  padding: 0.4rem 0.5rem calc(0.4rem + env(safe-area-inset-bottom));
-  background: var(--paper);
-  border-top: 1px solid var(--water-deep);
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.75rem;
+  background: rgba(250, 246, 236, 0.86);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1.5px solid rgba(46, 84, 132, 0.22);
+  border-radius: 24px;
+  box-shadow: 0 8px 28px rgba(24, 52, 78, 0.2);
 }
 .foods {
-  /* floats over the bottom of the tank so showing or hiding it never resizes the tank */
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 100%;
-  padding: 0.3rem 0.5rem;
-  background: rgba(246, 251, 253, 0.92);
+  left: 50%;
+  bottom: calc(100% + 10px);
+  transform: translateX(-50%);
+  max-width: 92vw;
+  padding: 0.4rem 0.75rem;
+  background: rgba(250, 246, 236, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1.5px solid rgba(46, 84, 132, 0.2);
+  border-radius: 18px;
+  box-shadow: 0 6px 20px rgba(24, 52, 78, 0.16);
 }
 .tools,
 .foods {
@@ -94,19 +109,25 @@ button {
   display: flex;
   align-items: center;
   gap: 0.3rem;
-  border: 1px solid var(--water-deep);
-  background: var(--paper);
+  border: 1px solid rgba(46, 84, 132, 0.2);
+  background: rgba(255, 255, 255, 0.88);
   color: var(--ink);
-  border-radius: 14px;
-  padding: 0.25rem 0.6rem;
+  border-radius: 16px;
+  padding: 0.3rem 0.65rem;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 0.84rem;
+  font-weight: 600;
   cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+}
+button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(46, 84, 132, 0.18);
 }
 .tools button {
   flex-direction: column;
-  gap: 0;
-  min-width: 3.6rem;
+  gap: 0.1rem;
+  min-width: 3.8rem;
 }
 button img {
   width: 2rem;

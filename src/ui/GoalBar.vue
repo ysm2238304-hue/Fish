@@ -19,17 +19,24 @@ defineEmits<{ claim: [] }>()
 
 <style scoped>
 .goal {
+  pointer-events: auto;
+  align-self: center;
+  max-width: min(94vw, 560px);
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  padding: 0.35rem 0.75rem;
-  background: #fff8e1;
-  border-bottom: 1px solid #f0dca0;
-  font-size: 0.9rem;
+  gap: 0.65rem;
+  padding: 0.32rem 0.9rem;
+  background: rgba(255, 249, 230, 0.86);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(217, 166, 115, 0.45);
+  border-radius: 999px;
+  box-shadow: 0 4px 14px rgba(24, 52, 78, 0.12);
+  font-size: 0.86rem;
 }
 .goal.done {
-  background: #e4f7e1;
-  border-bottom-color: #a9d8a2;
+  background: rgba(228, 247, 225, 0.92);
+  border-color: #7cc476;
 }
 .text {
   flex: 1;

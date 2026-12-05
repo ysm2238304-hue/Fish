@@ -278,45 +278,47 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="shell">
-    <header class="bar">
-      <button type="button" class="me" aria-label="修改館長" @click="showCharacter = true">
-        <img v-if="avatar" :src="assetUrl(`${avatar}.webp`)" alt="" />
-        <strong class="title">{{ name }}</strong>
-      </button>
-      <span class="coins" aria-label="金幣">🪙 {{ coins }}</span>
-      <span class="starbadge" :aria-label="`口碑 ${stars} 星`">★{{ stars }}</span>
-      <span v-for="p in PEARLS" v-show="(inventory[p.id] ?? 0) > 0" :key="p.id" class="pearl" :aria-label="p.zh">
-        <img :src="assetUrl(p.icon)" alt="" />{{ inventory[p.id] ?? 0 }}
-      </span>
-      <span v-if="care > 0" class="care" role="status">{{ care }} 條魚需要照顧</span>
-      <nav class="tabs">
-        <button type="button" title="快捷鍵 1" :class="{ on: active === 'tank2d' }" :aria-pressed="active === 'tank2d'" @click="show('tank2d')">2D 魚缸</button>
-        <button type="button" title="快捷鍵 2" :class="{ on: active === 'aquarium3d' }" :aria-pressed="active === 'aquarium3d'" @click="show('aquarium3d')">3D 水族館</button>
-        <button type="button" @click="showShop = true">商店</button>
-        <button v-if="active === 'aquarium3d' && !build" type="button" title="快捷鍵 B" @click="startBuild(null)">佈置</button>
-        <button type="button" title="快捷鍵 O" @click="showOrders = true">委託<span v-if="orderReady > 0" class="dot">{{ orderReady }}</span></button>
-        <button type="button" title="快捷鍵 M" @click="showMemorial = true">紀念冊</button>
-        <button type="button" title="快捷鍵 K" @click="openBackup">存檔</button>
-        <button type="button" title="快捷鍵 ?" aria-label="快捷鍵說明" @click="showHelp = true">⌨</button>
-      </nav>
-    </header>
-    <div v-if="saveStatus.failed" class="warn" role="alert">
-      ⚠ 目前無法儲存進度（瀏覽器的儲存空間被封鎖或已滿）。關閉頁面後進度可能會消失，請到「存檔」複製備份代碼。
-    </div>
-    <GoalBar v-if="goal" :goal="goal.goal" :progress="goal.progress" @claim="claim(goal.goal.id)" />
-    <nav v-if="active === 'tank2d'" class="zones" aria-label="魚缸">
-      <button v-for="z in ZONES" :key="z" type="button" :class="{ on: zone === z }" :aria-pressed="zone === z" @click="pickZone(z)">
-        {{ ZONE_LABELS[z] }}
-      </button>
-    </nav>
-    <nav v-if="active === 'aquarium3d' && !build" class="zones quicknav" aria-label="快速前往">
-      <button type="button" @click="manager?.scene()?.goTo?.(6.0, -3.5)">前往商店</button>
-      <button type="button" @click="manager?.scene()?.goTo?.(-6, -2.5)">珊瑚館</button>
-      <button type="button" @click="manager?.scene()?.goTo?.(0, -2.5)">森林館</button>
-      <button type="button" @click="manager?.scene()?.goTo?.(11.6, -1.5)">水母館</button>
-      <button type="button" @click="manager?.scene()?.goTo?.(0, 10.5)">大廣場</button>
-    </nav>
     <main ref="container" class="stage"></main>
+    <div class="hud-top">
+      <header class="bar">
+        <button type="button" class="me" aria-label="修改館長" @click="showCharacter = true">
+          <img v-if="avatar" :src="assetUrl(`${avatar}.webp`)" alt="" />
+          <strong class="title">{{ name }}</strong>
+        </button>
+        <span class="coins" aria-label="金幣">🪙 {{ coins }}</span>
+        <span class="starbadge" :aria-label="`口碑 ${stars} 星`">★{{ stars }}</span>
+        <span v-for="p in PEARLS" v-show="(inventory[p.id] ?? 0) > 0" :key="p.id" class="pearl" :aria-label="p.zh">
+          <img :src="assetUrl(p.icon)" alt="" />{{ inventory[p.id] ?? 0 }}
+        </span>
+        <span v-if="care > 0" class="care" role="status">{{ care }} 條魚需要照顧</span>
+        <nav class="tabs">
+          <button type="button" title="快捷鍵 1" :class="{ on: active === 'tank2d' }" :aria-pressed="active === 'tank2d'" @click="show('tank2d')">2D 魚缸</button>
+          <button type="button" title="快捷鍵 2" :class="{ on: active === 'aquarium3d' }" :aria-pressed="active === 'aquarium3d'" @click="show('aquarium3d')">3D 水族館</button>
+          <button type="button" class="shop-btn" @click="showShop = true">🛍 商店</button>
+          <button v-if="active === 'aquarium3d' && !build" type="button" title="快捷鍵 B" @click="startBuild(null)">佈置</button>
+          <button type="button" title="快捷鍵 O" @click="showOrders = true">委託<span v-if="orderReady > 0" class="dot">{{ orderReady }}</span></button>
+          <button type="button" title="快捷鍵 M" @click="showMemorial = true">紀念冊</button>
+          <button type="button" title="快捷鍵 K" @click="openBackup">存檔</button>
+          <button type="button" title="快捷鍵 ?" aria-label="快捷鍵說明" @click="showHelp = true">⌨</button>
+        </nav>
+      </header>
+      <div v-if="saveStatus.failed" class="warn" role="alert">
+        ⚠ 目前無法儲存進度（瀏覽器的儲存空間被封鎖或已滿）。關閉頁面後進度可能會消失，請到「存檔」複製備份代碼。
+      </div>
+      <GoalBar v-if="goal" :goal="goal.goal" :progress="goal.progress" @claim="claim(goal.goal.id)" />
+      <nav v-if="active === 'tank2d'" class="zones" aria-label="魚缸">
+        <button v-for="z in ZONES" :key="z" type="button" :class="{ on: zone === z }" :aria-pressed="zone === z" @click="pickZone(z)">
+          {{ ZONE_LABELS[z] }}
+        </button>
+      </nav>
+      <nav v-if="active === 'aquarium3d' && !build" class="zones quicknav" aria-label="快速前往">
+        <button type="button" @click="manager?.scene()?.goTo?.(6.0, -3.5)">前往商店</button>
+        <button type="button" @click="manager?.scene()?.goTo?.(-6, -2.5)">珊瑚館</button>
+        <button type="button" @click="manager?.scene()?.goTo?.(0, -2.5)">森林館</button>
+        <button type="button" @click="manager?.scene()?.goTo?.(11.6, -1.5)">水母館</button>
+        <button type="button" @click="manager?.scene()?.goTo?.(0, 10.5)">大廣場</button>
+      </nav>
+    </div>
     <ToolBar v-if="active === 'tank2d'" :tool="tool" :inventory="inventory" :zone="zone" @pick="pickTool" @photo="takePhoto" @shop="showShop = true" />
     <p v-if="toast" class="toast" role="status">{{ toast }}</p>
     <p v-if="nearLabel && active === 'aquarium3d' && !build" class="near" aria-live="polite"><kbd>E</kbd> 互動：{{ nearLabel }}</p>
@@ -405,21 +407,39 @@ textarea {
   font-weight: 700;
 }
 .shell {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+}
+.hud-top {
+  position: fixed;
+  top: 10px;
+  left: 12px;
+  right: 12px;
+  z-index: 20;
   display: flex;
   flex-direction: column;
-  height: 100dvh;
+  gap: 6px;
+  pointer-events: none;
 }
 .bar {
+  pointer-events: auto;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.5rem 1rem;
-  padding: 0.5rem 0.75rem;
-  background: var(--paper);
-  border-bottom: 1px solid var(--water-deep);
+  gap: 0.45rem 0.85rem;
+  padding: 0.45rem 0.85rem;
+  background: rgba(250, 246, 236, 0.84);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1.5px solid rgba(46, 84, 132, 0.22);
+  border-radius: 20px;
+  box-shadow: 0 6px 22px rgba(24, 52, 78, 0.14);
 }
 .title {
-  font-size: 1.1rem;
+  font-size: 1.05rem;
+  font-weight: 700;
 }
 .me {
   display: flex;
@@ -433,17 +453,27 @@ textarea {
   cursor: pointer;
 }
 .me img {
-  width: 2.2rem;
-  height: 2.2rem;
+  width: 2.15rem;
+  height: 2.15rem;
   border-radius: 50%;
   object-fit: cover;
   background: #fff;
-  border: 1px solid var(--water-deep);
+  border: 2px solid #2e5484;
+}
+.coins {
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(255, 244, 210, 0.9);
+  border: 1px solid rgba(217, 166, 115, 0.5);
+  font-weight: 700;
 }
 .starbadge {
-  color: #c98a00;
-  font-weight: 600;
-  font-size: 0.9rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(255, 248, 225, 0.9);
+  color: #b87a00;
+  font-weight: 700;
+  font-size: 0.88rem;
 }
 .tabs .dot {
   display: inline-block;
@@ -478,69 +508,98 @@ textarea {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 0.4rem;
+  gap: 0.35rem;
   margin-left: auto;
 }
 .tabs button {
   white-space: nowrap;
-  border: 1px solid var(--water-deep);
-  background: var(--paper);
+  border: 1px solid rgba(46, 84, 132, 0.25);
+  background: rgba(255, 255, 255, 0.85);
   color: var(--ink);
   border-radius: 999px;
-  padding: 0.35rem 0.6rem;
-  font-size: 0.92rem;
+  padding: 0.32rem 0.7rem;
+  font-size: 0.9rem;
   font: inherit;
+  font-weight: 600;
   cursor: pointer;
+  transition: transform 0.12s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+.tabs button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 3px 10px rgba(46, 84, 132, 0.16);
+}
+.tabs button.shop-btn {
+  background: linear-gradient(135deg, #fff4d2, #ffe3a3);
+  border-color: #d9a673;
+  color: #5c3b09;
 }
 .tabs button.on {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: linear-gradient(135deg, #2e5484, #4078a8);
+  border-color: #2e5484;
   color: #fff;
 }
 .zones {
-  display: flex;
-  gap: 0.5rem;
-  padding: 0.4rem 0.75rem;
-  background: var(--paper);
+  pointer-events: auto;
+  align-self: center;
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.45rem;
+  background: rgba(250, 246, 236, 0.8);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(46, 84, 132, 0.18);
+  border-radius: 999px;
+  box-shadow: 0 4px 16px rgba(24, 52, 78, 0.12);
 }
 .zones button {
-  flex: 1;
-  border: 1px solid var(--water-deep);
-  background: var(--paper);
+  border: 0;
+  background: transparent;
   color: var(--ink);
   border-radius: 999px;
-  padding: 0.3rem 0.5rem;
+  padding: 0.28rem 0.8rem;
   font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
   cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.zones button:hover {
+  background: rgba(86, 184, 184, 0.18);
 }
 .zones button.on {
-  background: var(--water-deep);
+  background: linear-gradient(135deg, #2e5484, #4c8ab8);
   color: #fff;
 }
 .toast {
   position: fixed;
   left: 50%;
-  bottom: 5.5rem;
+  bottom: 6.2rem;
   transform: translateX(-50%);
+  z-index: 30;
   margin: 0;
   max-width: 90vw;
-  padding: 0.5rem 1rem;
+  padding: 0.5rem 1.1rem;
   border-radius: 999px;
-  background: rgba(36, 68, 92, 0.92);
+  background: rgba(32, 56, 76, 0.92);
   color: #fff;
   font-size: 0.9rem;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
   pointer-events: none;
 }
 .stage {
-  flex: 1;
-  min-height: 0;
-  position: relative;
+  position: absolute;
+  inset: 0;
 }
 .warn {
-  padding: 0.5rem 0.75rem;
-  background: #fff3cd;
+  pointer-events: auto;
+  align-self: center;
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  background: rgba(255, 243, 205, 0.95);
   color: #5c4400;
-  font-size: 0.9rem;
+  font-size: 0.86rem;
 }
 .sheet {
   position: fixed;
