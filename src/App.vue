@@ -47,6 +47,8 @@ const name = ref(props.game.save.player.name)
 const coins = ref(props.game.save.player.coins)
 const showBackup = ref(false)
 const showInventory = ref(false)
+const showStats = ref(false)
+const fishCount = ref(props.game.save.fish.length)
 const hoverInfo = ref<{ name: string; sub: string; x: number; y: number } | null>(null)
 const exportCode = ref('')
 const importText = ref('')
@@ -164,6 +166,7 @@ function refresh(): void {
   inventory.value = { ...props.game.save.inventory }
   stock.value = { ...props.game.save.furnitureStock }
   placedCount.value = props.game.save.furniture.length
+  fishCount.value = props.game.save.fish.length
   charm.value = charmOf(props.game.save)
   care.value = careCount(props.game.save.fish)
   goal.value = currentGoal(props.game.save)
@@ -364,27 +367,48 @@ onBeforeUnmount(() => {
   <div class="shell">
     <main ref="container" class="stage"></main>
     <div class="hud-top">
-      <header class="bar">
-        <button type="button" class="me" aria-label="修改館長" @click="showCharacter = true">
-          <img v-if="avatar" :src="assetUrl(`${avatar}.webp`)" alt="" />
-          <strong class="title">{{ name }}</strong>
-        </button>
-        <span class="coins" aria-label="金幣">🪙 {{ coins }}</span>
-        <span class="starbadge" :aria-label="`口碑 ${stars} 星`">★{{ stars }}</span>
-        <span v-for="p in PEARLS" v-show="(inventory[p.id] ?? 0) > 0" :key="p.id" class="pearl" :aria-label="p.zh">
-          <img :src="assetUrl(p.icon)" alt="" />{{ inventory[p.id] ?? 0 }}
-        </span>
-        <span v-if="care > 0" class="care" role="status">{{ care }} 條魚需要照顧</span>
-        <nav class="tabs">
-          <button type="button" title="快捷鍵 1" :disabled="tutLocked('tank2d')" :class="{ on: active === 'tank2d' }" :aria-pressed="active === 'tank2d'" @click="show('tank2d'); checkTutorialProgress()">2D 魚缸</button>
-          <button type="button" title="快捷鍵 2" :disabled="tutLocked('other')" :class="{ on: active === 'aquarium3d' }" :aria-pressed="active === 'aquarium3d'" @click="show('aquarium3d')">3D 水族館</button>
-          <button type="button" class="shop-btn" :disabled="tutLocked('shop')" @click="showShop = true; checkTutorialProgress()">🛍 商店</button>
-          <button type="button" :disabled="tutLocked('build')" @click="showInventory = true">🎒 背包<span v-if="Object.values(stock).reduce((a, b) => a + b, 0) > 0" class="dot">{{ Object.values(stock).reduce((a, b) => a + b, 0) }}</span></button>
-          <button v-if="active === 'aquarium3d' && !build" type="button" title="快捷鍵 B" :disabled="tutLocked('build')" @click="startBuild(null)">佈置</button>
-          <button type="button" title="快捷鍵 O" :disabled="tutLocked('other')" @click="showOrders = true">委託<span v-if="orderReady > 0" class="dot">{{ orderReady }}</span></button>
-          <button type="button" title="快捷鍵 M" :disabled="tutLocked('other')" @click="showMemorial = true">紀念冊</button>
-          <button type="button" title="快捷鍵 K" :disabled="tutLocked('other')" @click="openBackup">存檔</button>
-          <button type="button" title="快捷鍵 ?" aria-label="快捷鍵說明" @click="showHelp = true">⌨</button>
+      <header class="hud-corners">
+        <div class="hud-char">
+          <button type="button" class="avatar-frame" title="修改館長與換裝" aria-label="修改館長" @click="showCharacter = true">
+            <img v-if="avatar" :src="assetUrl(`${avatar}.webp`)" alt="" />
+            <span v-else class="avatar-fallback">🧑‍✈️</span>
+            <span class="lv-badge" :aria-label="`口碑 ${stars} 星`">★{{ stars }}</span>
+          </button>
+          <div class="char-meta">
+            <div class="char-top">
+              <strong class="char-name">{{ name }}</strong>
+              <button type="button" class="info-btn" title="館長與水族館資訊" :aria-pressed="showStats" @click="showStats = !showStats">ℹ</button>
+            </div>
+            <div class="char-res">
+              <span class="res-pill coin" aria-label="金幣">🪙 {{ coins }}</span>
+              <span v-for="p in PEARLS" v-show="(inventory[p.id] ?? 0) > 0" :key="p.id" class="res-pill pearl-pill" :aria-label="p.zh">
+                <img :src="assetUrl(p.icon)" alt="" />{{ inventory[p.id] ?? 0 }}
+              </span>
+              <button v-if="care > 0" type="button" class="res-pill care-pill" title="前往照顧需要關心的魚" @click="show('tank2d')">❤️ {{ care }}</button>
+            </div>
+          </div>
+          <div v-if="showStats" class="char-popover" role="region" aria-label="館長資訊">
+            <div>✨ 魅力值：<strong>{{ charm }}</strong></div>
+            <div>🐠 魚隻數：<strong>{{ fishCount }}</strong> 條</div>
+            <div>🏛 場上模組：<strong>{{ placedCount }}</strong> 件</div>
+            <div>🎒 背包庫存：<strong>{{ Object.values(stock).reduce((a, b) => a + b, 0) }}</strong> 件</div>
+          </div>
+        </div>
+
+        <nav class="hud-actions" aria-label="主功能列">
+          <div class="pill-group">
+            <button type="button" title="2D 魚缸 (快捷鍵 1)" :disabled="tutLocked('tank2d')" :class="{ on: active === 'tank2d' }" :aria-pressed="active === 'tank2d'" @click="show('tank2d'); checkTutorialProgress()">🐠 缸</button>
+            <button type="button" title="3D 水族館 (快捷鍵 2)" :disabled="tutLocked('other')" :class="{ on: active === 'aquarium3d' }" :aria-pressed="active === 'aquarium3d'" @click="show('aquarium3d')">🏛 館</button>
+          </div>
+          <div class="pill-group">
+            <button type="button" class="shop-btn" title="商店" :disabled="tutLocked('shop')" @click="showShop = true; checkTutorialProgress()">🛍 店</button>
+            <button type="button" title="家具背包" :disabled="tutLocked('build')" @click="showInventory = true">🎒 包<span v-if="Object.values(stock).reduce((a, b) => a + b, 0) > 0" class="dot">{{ Object.values(stock).reduce((a, b) => a + b, 0) }}</span></button>
+            <button v-if="active === 'aquarium3d' && !build" type="button" title="佈置模式 (快捷鍵 B)" :disabled="tutLocked('build')" @click="startBuild(null)">🛠 佈</button>
+            <button type="button" title="委託任務 (快捷鍵 O)" :disabled="tutLocked('other')" @click="showOrders = true">📋 單<span v-if="orderReady > 0" class="dot">{{ orderReady }}</span></button>
+            <button type="button" title="魚種紀念冊 (快捷鍵 M)" :disabled="tutLocked('other')" @click="showMemorial = true">📖 冊</button>
+            <button type="button" title="存檔備份 (快捷鍵 K)" :disabled="tutLocked('other')" @click="openBackup">💾 存</button>
+            <button type="button" title="快捷鍵說明 (快捷鍵 ?)" aria-label="快捷鍵說明" @click="showHelp = true">⌨</button>
+          </div>
         </nav>
       </header>
       <div v-if="saveStatus.failed" class="warn" role="alert">
@@ -768,5 +792,191 @@ textarea {
 .hover-tip span {
   font-size: 0.74rem;
   color: #9ed8f2;
+}
+.hud-corners {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  pointer-events: none;
+}
+.hud-char {
+  position: relative;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.36rem 0.72rem 0.36rem 0.38rem;
+  border-radius: 22px;
+  background: linear-gradient(145deg, rgba(10, 38, 64, 0.86), rgba(7, 25, 44, 0.9));
+  border: 1px solid rgba(118, 214, 255, 0.42);
+  box-shadow: 0 8px 24px rgba(0, 14, 30, 0.4);
+  backdrop-filter: blur(10px);
+  color: #effaff;
+}
+.avatar-frame {
+  position: relative;
+  width: 3rem;
+  height: 3rem;
+  padding: 0;
+  border-radius: 50%;
+  border: 2.5px solid #ffd573;
+  background: radial-gradient(circle at 30% 30%, #2a78a8, #0f3554);
+  box-shadow: 0 0 0 3px rgba(255, 213, 115, 0.22);
+  cursor: pointer;
+  overflow: visible;
+  display: grid;
+  place-items: center;
+}
+.avatar-frame img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.avatar-fallback {
+  font-size: 1.5rem;
+}
+.lv-badge {
+  position: absolute;
+  right: -0.25rem;
+  bottom: -0.2rem;
+  padding: 0.06rem 0.34rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ffca4b, #f0951f);
+  color: #2b1600;
+  font-size: 0.68rem;
+  font-weight: 800;
+  border: 1.5px solid #fff3cf;
+}
+.char-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.char-top {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.char-name {
+  font-size: 0.92rem;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+}
+.info-btn {
+  width: 1.25rem;
+  height: 1.25rem;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(130, 214, 255, 0.45);
+  background: rgba(255, 255, 255, 0.12);
+  color: #bcecff;
+  font-size: 0.72rem;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.char-res {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.res-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.12rem 0.48rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(140, 220, 255, 0.25);
+  color: #eaf8ff;
+}
+.res-pill.coin {
+  background: rgba(255, 206, 86, 0.2);
+  border-color: rgba(255, 214, 102, 0.48);
+  color: #ffe79e;
+}
+.res-pill.pearl-pill img {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+.res-pill.care-pill {
+  background: rgba(255, 96, 130, 0.28);
+  border-color: rgba(255, 138, 165, 0.65);
+  color: #ffdce5;
+  cursor: pointer;
+}
+.char-popover {
+  position: absolute;
+  top: calc(100% + 0.45rem);
+  left: 0;
+  z-index: 25;
+  min-width: 11.5rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 14px;
+  background: rgba(9, 32, 54, 0.94);
+  border: 1px solid rgba(118, 214, 255, 0.42);
+  box-shadow: 0 12px 28px rgba(0, 12, 26, 0.5);
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  font-size: 0.82rem;
+  color: #cdeeff;
+}
+.char-popover strong {
+  color: #fff;
+}
+.hud-actions {
+  pointer-events: auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+.pill-group {
+  display: flex;
+  align-items: center;
+  gap: 0.26rem;
+  padding: 0.28rem 0.36rem;
+  border-radius: 999px;
+  background: linear-gradient(145deg, rgba(10, 38, 64, 0.86), rgba(7, 25, 44, 0.9));
+  border: 1px solid rgba(118, 214, 255, 0.38);
+  box-shadow: 0 8px 24px rgba(0, 14, 30, 0.38);
+  backdrop-filter: blur(10px);
+}
+.pill-group button {
+  position: relative;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.08);
+  color: #eaf8ff;
+  border-radius: 999px;
+  padding: 0.32rem 0.62rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.12s;
+}
+.pill-group button:hover:not(:disabled) {
+  background: rgba(96, 200, 255, 0.26);
+  transform: translateY(-1px);
+}
+.pill-group button.on {
+  background: linear-gradient(135deg, #27a8f0, #1675c4);
+  border-color: rgba(154, 228, 255, 0.7);
+  color: #fff;
+}
+.pill-group button.shop-btn {
+  background: linear-gradient(135deg, #f6b93b, #e58e26);
+  color: #241300;
+  font-weight: 700;
+}
+.pill-group button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 </style>
