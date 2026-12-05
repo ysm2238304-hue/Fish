@@ -412,7 +412,7 @@ describe('the shop room', () => {
     }
   })
   it('still blocks its west wall', () => {
-    expect(obstacleRects(false).some((r) => r.minX === 8.9 && r.maxX === 9.2)).toBe(true)
+    expect(obstacleRects(false).some((r) => Math.abs(r.minX - 8.9) < 0.01 && Math.abs(r.maxX - 9.2) < 0.01)).toBe(true)
   })
   it('still lets the keeper walk from the start to the counter', () => {
     const stand = hotspotById('counter')!.stand

@@ -18,6 +18,7 @@ import {
   type Hotspot,
   INITIAL_TARGET,
   PLACEMENTS,
+  SHOP,
   START,
   WORLD_FILES,
   clampDist,
@@ -84,7 +85,7 @@ const CURSOR_GRABBING = cursorCss('grabbing')
 const CURSOR_BUILD = cursorCss('build')
 const KEEPER_HEIGHT = { full: 1.25, legacy: 0.95 }
 const PENGUIN_HEIGHT = { full: 1.25, legacy: 0.85 }
-const PENGUIN_AT: Point2 = { x: 11.3, z: -8.4 }
+const PENGUIN_AT: Point2 = { x: SHOP.x - 0.3, z: SHOP.z - 1.3 }
 const BIG_TANK_FISH = 6
 const VISITOR_SPEED = 1.3
 const VISITOR_HEIGHT = { full: 1.25, legacy: 0.9 }
