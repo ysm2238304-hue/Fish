@@ -65,102 +65,213 @@ export function shopRoomParts(): RoomPart[] {
 }
 
 /**
- * The shop room as meshes. Each part takes the material of the same name from `materials` (the hall's walls' own, so
- * the colours match exactly); a missing name falls back to plain grey. Geometry is freed with the scene.
+ * The European Glass Conservatory Aquarium Boutique as Three.js meshes.
+ * Features slender cream & champagne-gold arched columns, translucent aqua double-tier domed glass roof,
+ * golden whale weathervane, navy scalloped trim, central marble-wood island counter with twin glowing
+ * cylindrical fish tanks, and warm interior lighting.
  */
 export function buildShopRoom(T: typeof THREE_NS, materials: ReadonlyMap<string, THREE_NS.Material>): THREE_NS.Group {
   const group = new T.Group()
-  const grey = new T.MeshStandardMaterial({ color: 0xcccccc })
-  for (const p of shopRoomParts()) {
-    const material = materials.get(p.material) ?? grey
-    let mesh: THREE_NS.Mesh
-    if (p.shape === 'ring') {
-      const tube = p.size[2]
-      mesh = new T.Mesh(new T.TorusGeometry((p.size[0] - tube) / 2, tube / 2, 12, 36), material)
-      mesh.rotation.y = Math.PI / 2 // the ring faces east, into the room
-      // the pane: glowing aqua glass inside the ring
-      const light = materials.get('light_aqua') as THREE_NS.MeshStandardMaterial | undefined
-      const pane = new T.Mesh(
-        new T.CircleGeometry((p.size[0] - tube) / 2, 36),
-        new T.MeshBasicMaterial({ color: light?.color ?? 0xbfe3f2, transparent: true, opacity: 0.72 }),
-      )
-      pane.rotation.y = Math.PI / 2
-      pane.position.set(p.at[0] - 0.02, p.at[1], p.at[2])
-      group.add(pane)
-    } else {
-      mesh = new T.Mesh(new T.BoxGeometry(p.size[0], p.size[1], p.size[2]), material)
-    }
-    mesh.position.set(p.at[0], p.at[1], p.at[2])
-    mesh.castShadow = true
-    mesh.receiveShadow = true
-    mesh.name = p.name
-    group.add(mesh)
-  }
-
-  // Ornate aquarium boutique details: champagne-gold arch crown, pearl-shell crest, scalloped valance, backlit alcove & pendant lanterns
-  const minZ = SHOP.z - SHOP_ROOM.d / 2
+  const w = SHOP_ROOM.w
+  const d = SHOP_ROOM.d
   const h = SHOP_ROOM.wallH
-  const goldMat = new T.MeshStandardMaterial({ color: 0xe8c674, metalness: 0.45, roughness: 0.28 })
-  const pearlMat = new T.MeshStandardMaterial({ color: 0xfffaf0, emissive: 0xfff0cc, emissiveIntensity: 0.45, roughness: 0.15 })
-  const aquaGlowMat = new T.MeshBasicMaterial({ color: 0x9be7f5, transparent: true, opacity: 0.55 })
-  const creamMat = materials.get('wall_white') ?? new T.MeshStandardMaterial({ color: 0xf7f4ea })
-  const tealMat = materials.get('teal_trim') ?? new T.MeshStandardMaterial({ color: 0x3ea8a8 })
+  const cx = SHOP.x
+  const cz = SHOP.z
 
-  // 1. Curved champagne-gold arch crown & glowing pearl-shell crest over the north wall
-  const arch = new T.Mesh(new T.TorusGeometry(1.55, 0.09, 12, 32, Math.PI), goldMat)
-  arch.position.set(SHOP.x, h + 0.04, minZ + WALL / 2)
-  group.add(arch)
-
-  const crestBack = new T.Mesh(new T.CircleGeometry(1.48, 28, 0, Math.PI), aquaGlowMat)
-  crestBack.position.set(SHOP.x, h + 0.04, minZ + WALL / 2 + 0.02)
-  group.add(crestBack)
-
-  // Sculpted shell fan ribs + luminous pearl centerpiece
-  for (let i = -3; i <= 3; i++) {
-    const rib = new T.Mesh(new T.CylinderGeometry(0.03, 0.06, 0.72, 8), goldMat)
-    const angle = i * 0.24
-    rib.position.set(SHOP.x + Math.sin(angle) * 0.36, h + 0.38 + Math.cos(angle) * 0.24, minZ + WALL / 2 + 0.08)
-    rib.rotation.z = -angle
-    group.add(rib)
-  }
-  const pearl = new T.Mesh(new T.SphereGeometry(0.24, 18, 16), pearlMat)
-  pearl.position.set(SHOP.x, h + 0.32, minZ + WALL / 2 + 0.14)
-  group.add(pearl)
-
-  // 2. Scalloped wave valance along the front of the north awning
-  const scallops = 12
-  for (let i = 0; i < scallops; i++) {
-    const sx = SHOP.x - 2.2 + (i / (scallops - 1)) * 4.4
-    const drop = new T.Mesh(new T.SphereGeometry(0.14, 12, 10), i % 2 === 0 ? tealMat : creamMat)
-    drop.scale.set(1.2, 0.85, 0.45)
-    drop.position.set(sx, h - 0.25, minZ + WALL + 0.72)
-    group.add(drop)
-  }
-
-  // 3. Backlit aqua glass panel inside the north display alcove + gold frame bar
-  const alcoveGlow = new T.Mesh(new T.PlaneGeometry(2.1, 0.62), aquaGlowMat)
-  alcoveGlow.position.set(SHOP.x + 0.95, 1.88, minZ + WALL + 0.06)
-  group.add(alcoveGlow)
-  const goldBar = new T.Mesh(new T.BoxGeometry(2.34, 0.04, 0.04), goldMat)
-  goldBar.position.set(SHOP.x + 0.95, 2.29, minZ + WALL + 0.26)
-  group.add(goldBar)
-
-  // 4. Three warm golden boutique pendant lanterns + soft golden light
-  const cordMat = new T.MeshStandardMaterial({ color: 0x5b4636, roughness: 0.7 })
+  // Palette-harmonized materials
+  const creamMat = materials.get('wall_white') ?? new T.MeshStandardMaterial({ color: 0xf7f3e8, roughness: 0.55 })
+  const navyMat = materials.get('navy') ?? new T.MeshStandardMaterial({ color: 0x264466, roughness: 0.5 })
+  const woodMat = materials.get('wood') ?? new T.MeshStandardMaterial({ color: 0x8f6241, roughness: 0.65 })
+  const goldMat = new T.MeshStandardMaterial({ color: 0xe6c373, metalness: 0.48, roughness: 0.28 })
+  const marbleMat = new T.MeshStandardMaterial({ color: 0xfaf8f2, roughness: 0.25, metalness: 0.05 })
+  const glassRoofMat = new T.MeshPhysicalMaterial({
+    color: 0x7fd8e0,
+    transparent: true,
+    opacity: 0.42,
+    roughness: 0.12,
+    metalness: 0.05,
+    side: T.DoubleSide,
+  })
+  const glassWallMat = new T.MeshPhysicalMaterial({
+    color: 0xa8e6ec,
+    transparent: true,
+    opacity: 0.26,
+    roughness: 0.1,
+    side: T.DoubleSide,
+  })
+  const waterGlowMat = new T.MeshBasicMaterial({ color: 0x8eeaf5, transparent: true, opacity: 0.62 })
   const bulbMat = new T.MeshBasicMaterial({ color: 0xfff3cc })
-  for (const lx of [-1.4, 0, 1.4]) {
-    const cord = new T.Mesh(new T.CylinderGeometry(0.015, 0.015, 0.34, 8), cordMat)
-    cord.position.set(SHOP.x + lx, h - 0.4, minZ + WALL + 0.56)
-    group.add(cord)
-    const cap = new T.Mesh(new T.ConeGeometry(0.14, 0.1, 14), goldMat)
-    cap.position.set(SHOP.x + lx, h - 0.52, minZ + WALL + 0.56)
-    group.add(cap)
-    const bulb = new T.Mesh(new T.SphereGeometry(0.09, 14, 12), bulbMat)
-    bulb.position.set(SHOP.x + lx, h - 0.6, minZ + WALL + 0.56)
-    group.add(bulb)
+
+  const add = (mesh: THREE_NS.Mesh, x: number, y: number, z: number, cast = true) => {
+    mesh.position.set(x, y, z)
+    mesh.castShadow = cast
+    mesh.receiveShadow = true
+    group.add(mesh)
+    return mesh
   }
-  const warmLight = new T.PointLight(0xffe6b3, 1.8, 8.5, 1.4)
-  warmLight.position.set(SHOP.x, h - 0.65, SHOP.z - 0.6)
+
+  // 1. Subtle low-profile stone plinth & mosaic floor inlay (sits flush on lobby/plaza floor)
+  add(new T.Mesh(new T.BoxGeometry(w + 0.16, 0.06, d + 0.16), marbleMat), cx, 0.03, cz, false)
+  add(new T.Mesh(new T.RingGeometry(0.95, 1.35, 32), new T.MeshBasicMaterial({ color: 0x5ab4c5, side: T.DoubleSide })), cx, 0.065, cz + 0.2, false).rotation.x = -Math.PI / 2
+
+  // 2. Slender cream & champagne-gold perimeter columns (open southeast arches for unobstructed camera)
+  const hw = w / 2 - 0.12
+  const hd = d / 2 - 0.12
+  const colPositions: [number, number][] = [
+    [-hw, -hd], [0, -hd], [hw, -hd],
+    [-hw, 0], [hw, 0],
+    [-hw, hd], [hw, hd],
+  ]
+  for (const [lx, lz] of colPositions) {
+    add(new T.Mesh(new T.CylinderGeometry(0.11, 0.12, h, 14), creamMat), cx + lx, h / 2, cz + lz)
+    add(new T.Mesh(new T.CylinderGeometry(0.15, 0.16, 0.18, 14), goldMat), cx + lx, 0.12, cz + lz)
+    add(new T.Mesh(new T.CylinderGeometry(0.16, 0.12, 0.16, 14), goldMat), cx + lx, h - 0.08, cz + lz)
+  }
+
+  // 3. Low wainscot + translucent glass panels on the north & west sides only (south & east remain open arches)
+  add(new T.Mesh(new T.BoxGeometry(w - 0.24, 0.65, 0.12), navyMat), cx, 0.36, cz - hd)
+  add(new T.Mesh(new T.BoxGeometry(w - 0.24, 0.06, 0.16), goldMat), cx, 0.7, cz - hd)
+  add(new T.Mesh(new T.BoxGeometry(w - 0.28, h - 0.85, 0.05), glassWallMat), cx, 0.72 + (h - 0.85) / 2, cz - hd, false)
+
+  add(new T.Mesh(new T.BoxGeometry(0.12, 0.65, d - 0.24), navyMat), cx - hw, 0.36, cz)
+  add(new T.Mesh(new T.BoxGeometry(0.16, 0.06, d - 0.24), goldMat), cx - hw, 0.7, cz)
+  add(new T.Mesh(new T.BoxGeometry(0.05, h - 0.85, d - 0.28), glassWallMat), cx - hw, 0.72 + (h - 0.85) / 2, cz, false)
+
+  // 4. Perimeter upper cornice beam + navy-blue scalloped trim
+  const cornice = (sx: number, sz: number, lx: number, lz: number) => {
+    add(new T.Mesh(new T.BoxGeometry(sx, 0.18, sz), navyMat), cx + lx, h + 0.05, cz + lz)
+    add(new T.Mesh(new T.BoxGeometry(sx + 0.04, 0.06, sz + 0.04), goldMat), cx + lx, h + 0.16, cz + lz)
+  }
+  cornice(w + 0.1, 0.18, 0, -hd)
+  cornice(w + 0.1, 0.18, 0, hd)
+  cornice(0.18, d + 0.1, -hw, 0)
+  cornice(0.18, d + 0.1, hw, 0)
+
+  // Scalloped navy-blue wave drops along the front south & east eaves
+  for (let i = 0; i < 11; i++) {
+    const lx = -hw + (i / 10) * (hw * 2)
+    const drop = add(new T.Mesh(new T.SphereGeometry(0.14, 10, 8), navyMat), cx + lx, h - 0.06, cz + hd + 0.06, false)
+    drop.scale.set(1.2, 0.75, 0.45)
+  }
+  for (let i = 0; i < 9; i++) {
+    const lz = -hd + (i / 8) * (hd * 2)
+    const drop = add(new T.Mesh(new T.SphereGeometry(0.14, 10, 8), navyMat), cx + hw + 0.06, h - 0.06, cz + lz, false)
+    drop.scale.set(0.45, 0.75, 1.2)
+  }
+
+  // 5. Double-tier French curved translucent aqua glass dome roof with champagne-gold ribs
+  const lowerDome = add(
+    new T.Mesh(new T.SphereGeometry(1, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.42), glassRoofMat),
+    cx, h + 0.14, cz, false,
+  )
+  lowerDome.scale.set(w * 0.52, 1.05, d * 0.52)
+
+  // Upper clerestory lantern dome
+  const lanternRim = add(new T.Mesh(new T.CylinderGeometry(1.1, 1.15, 0.22, 24), creamMat), cx, h + 1.08, cz, false)
+  lanternRim.scale.set(1.15, 1, 0.85)
+  const upperDome = add(
+    new T.Mesh(new T.SphereGeometry(1, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.48), glassRoofMat),
+    cx, h + 1.18, cz, false,
+  )
+  upperDome.scale.set(1.22, 0.65, 0.9)
+
+  // Golden roof ribs curving over the dome
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI
+    const rib = add(new T.Mesh(new T.TorusGeometry(1, 0.022, 8, 28, Math.PI), goldMat), cx, h + 0.16, cz, false)
+    rib.rotation.y = a
+    rib.scale.set(w * 0.5, 1.04, d * 0.5)
+  }
+
+  // 6. Golden Whale Weathervane crowning the glass conservatory
+  const spireY = h + 1.85
+  add(new T.Mesh(new T.CylinderGeometry(0.025, 0.035, 0.42, 8), goldMat), cx, spireY, cz, false)
+  const whaleBody = add(new T.Mesh(new T.SphereGeometry(0.18, 14, 12), goldMat), cx - 0.05, spireY + 0.26, cz, false)
+  whaleBody.scale.set(1.65, 0.85, 0.75)
+  const whaleTail = add(new T.Mesh(new T.ConeGeometry(0.13, 0.24, 8), goldMat), cx + 0.28, spireY + 0.34, cz, false)
+  whaleTail.rotation.z = -0.85
+
+  // 7. Interior boutique island counter (warm wood + white marble top + twin glowing cylindrical fish tanks)
+  const counterX = cx - 0.15
+  const counterZ = cz + 0.1
+  add(new T.Mesh(new T.BoxGeometry(2.1, 0.82, 0.95), woodMat), counterX, 0.44, counterZ)
+  add(new T.Mesh(new T.BoxGeometry(2.22, 0.08, 1.08), marbleMat), counterX, 0.88, counterZ)
+  add(new T.Mesh(new T.BoxGeometry(2.14, 0.05, 0.99), goldMat), counterX, 0.1, counterZ)
+
+  // Twin glowing cylindrical fish tanks flanking the marble island counter
+  for (const tx of [-0.88, 0.88]) {
+    add(new T.Mesh(new T.CylinderGeometry(0.24, 0.24, 0.95, 18), waterGlowMat), counterX + tx, 1.38, counterZ, false)
+    add(new T.Mesh(new T.CylinderGeometry(0.26, 0.26, 0.08, 18), goldMat), counterX + tx, 0.92, counterZ)
+    add(new T.Mesh(new T.CylinderGeometry(0.26, 0.26, 0.08, 18), goldMat), counterX + tx, 1.86, counterZ)
+  }
+
+  // 8. North-wall 3-tier merchandise & aquascape display cabinet (snowglobes, coral bowls, mini aquascapes)
+  const shelfX = cx + 0.55
+  const shelfZ = cz - hd + 0.34
+  add(new T.Mesh(new T.BoxGeometry(2.35, 1.95, 0.44), woodMat), shelfX, 1.0, shelfZ)
+  const coralPink = new T.MeshStandardMaterial({ color: 0xf48c9a, roughness: 0.45 })
+  const coralOrange = new T.MeshStandardMaterial({ color: 0xffa65c, roughness: 0.45 })
+  const leafGreen = new T.MeshStandardMaterial({ color: 0x57a773, roughness: 0.6 })
+  const potMat = new T.MeshStandardMaterial({ color: 0xd47a57, roughness: 0.7 })
+  for (const sy of [0.68, 1.22, 1.72]) {
+    add(new T.Mesh(new T.BoxGeometry(2.22, 0.05, 0.46), goldMat), shelfX, sy, shelfZ + 0.02)
+  }
+  // Merchandise items on shelves: glowing snowglobes, coral decor, mini aquascape jars
+  for (let i = 0; i < 4; i++) {
+    const ix = shelfX - 0.8 + i * 0.54
+    // Top shelf: snowglobes & glass domes
+    add(new T.Mesh(new T.SphereGeometry(0.13, 12, 10), waterGlowMat), ix, 1.88, shelfZ + 0.08, false)
+    add(new T.Mesh(new T.CylinderGeometry(0.11, 0.13, 0.06, 12), goldMat), ix, 1.77, shelfZ + 0.08)
+    // Middle shelf: coral & aquascape bowls
+    add(new T.Mesh(new T.SphereGeometry(0.12, 10, 8), i % 2 === 0 ? coralPink : coralOrange), ix, 1.36, shelfZ + 0.08)
+    add(new T.Mesh(new T.CylinderGeometry(0.12, 0.09, 0.1, 10), marbleMat), ix, 1.29, shelfZ + 0.08)
+    // Bottom shelf: gift boxes & pearl jars
+    add(new T.Mesh(new T.BoxGeometry(0.24, 0.22, 0.22), i % 2 === 0 ? navyMat : creamMat), ix, 0.82, shelfZ + 0.08)
+  }
+
+  // 9. West-wall plushie display rack (cute pastel whale, seal & jellyfish plushies)
+  const rackX = cx - hw + 0.34
+  const rackZ = cz - 0.15
+  add(new T.Mesh(new T.BoxGeometry(0.42, 1.65, 1.7), woodMat), rackX, 0.85, rackZ)
+  const plushBlue = new T.MeshStandardMaterial({ color: 0x6ec3e8, roughness: 0.75 })
+  const plushPink = new T.MeshStandardMaterial({ color: 0xf7b2c4, roughness: 0.75 })
+  const plushWhite = new T.MeshStandardMaterial({ color: 0xfdfbf7, roughness: 0.75 })
+  for (let i = 0; i < 3; i++) {
+    const pz = rackZ - 0.52 + i * 0.52
+    // Upper tier plushies
+    const p1 = add(new T.Mesh(new T.SphereGeometry(0.16, 12, 10), i === 1 ? plushPink : plushBlue), rackX + 0.08, 1.42, pz)
+    p1.scale.set(1.0, 0.9, 1.25)
+    // Lower tier seal/pearl plushies
+    const p2 = add(new T.Mesh(new T.SphereGeometry(0.15, 12, 10), i === 1 ? plushWhite : plushPink), rackX + 0.08, 0.88, pz)
+    p2.scale.set(1.1, 0.85, 1.15)
+  }
+
+  // 10. Giant Whale Mascot Plushie greeting visitors near the west entrance
+  const gx = cx - 1.55
+  const gz = cz + 1.25
+  const gBody = add(new T.Mesh(new T.SphereGeometry(0.42, 16, 14), plushBlue), gx, 0.44, gz)
+  gBody.scale.set(1.35, 0.92, 0.95)
+  const gBelly = add(new T.Mesh(new T.SphereGeometry(0.34, 14, 12), plushWhite), gx + 0.06, 0.34, gz + 0.08)
+  gBelly.scale.set(1.25, 0.72, 0.85)
+  const gTail = add(new T.Mesh(new T.ConeGeometry(0.22, 0.38, 10), plushBlue), gx - 0.56, 0.56, gz)
+  gTail.rotation.z = 0.75
+  // Cute mini golden crown on the giant whale plushie
+  add(new T.Mesh(new T.CylinderGeometry(0.11, 0.08, 0.12, 8), goldMat), gx + 0.1, 0.86, gz)
+
+  // 11. Coastal potted plants framing the open boutique entrance
+  for (const [px, pz] of [[-hw - 0.25, hd + 0.2], [hw + 0.25, hd + 0.2]]) {
+    add(new T.Mesh(new T.CylinderGeometry(0.22, 0.16, 0.34, 12), potMat), cx + px, 0.2, cz + pz)
+    const foliage = add(new T.Mesh(new T.SphereGeometry(0.32, 12, 10), leafGreen), cx + px, 0.56, cz + pz)
+    foliage.scale.set(1.1, 1.25, 1.1)
+  }
+
+  // Warm interior boutique pendant lanterns & soft golden PointLight
+  for (const lx of [-1.2, 1.2]) {
+    add(new T.Mesh(new T.CylinderGeometry(0.014, 0.014, 0.45, 6), goldMat), cx + lx, h - 0.25, cz - 0.4, false)
+    add(new T.Mesh(new T.SphereGeometry(0.11, 12, 10), bulbMat), cx + lx, h - 0.5, cz - 0.4, false)
+  }
+  const warmLight = new T.PointLight(0xffe6b3, 1.9, 9.5, 1.3)
+  warmLight.position.set(cx, h - 0.4, cz)
   group.add(warmLight)
 
   return group
