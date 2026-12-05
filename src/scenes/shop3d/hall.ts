@@ -1,4 +1,4 @@
-import { TUNNEL } from '../../data/furniture'
+import { TUNNEL, furnitureById } from '../../data/furniture'
 import type { Zone } from '../../data/types'
 import { ZONE_LABELS } from '../tank2d/layout'
 import { clampTo, type Point2, type Rect } from './layout'
@@ -220,16 +220,35 @@ const EXTRA_OBSTACLES: readonly Rect[] = [
 /** Every distinct model file the hall needs. */
 export const WORLD_FILES: string[] = [...new Set(PLACEMENTS.map((p) => p.file))]
 
+/** True when a default placement is an editable furniture piece (movable, 360° rotatable, stowable into inventory). */
+export function isEditablePlacement(p: Placement): boolean {
+  if (p.market || p.y !== undefined) return false
+  const def = furnitureById(p.file.replace(/\.glb$/, ''))
+  return !!def && def.kind !== 'wall'
+}
+
+let _editableWorldIds: ReadonlySet<string> | null = null
+
+/** IDs of default placements that are migrated into `save.furniture` on load. */
+export function editableWorldIds(): ReadonlySet<string> {
+  if (!_editableWorldIds) {
+    _editableWorldIds = new Set(PLACEMENTS.filter(isEditablePlacement).map((p) => p.id))
+  }
+  return _editableWorldIds
+}
+
 /**
  * The floor each solid prop covers, for keeping the keeper from walking through it. A new array each time (the
  * path finder caches its grid by the array's identity). While the east market is closed all of it is blocked;
  * once open only the backyard behind the shop stays blocked, and the stalls count.
  */
-export function obstacleRects(marketOpen: boolean = false): Rect[] {
+export function obstacleRects(marketOpen: boolean = false, excludeEditable: boolean = false): Rect[] {
   const rects: Rect[] = [...EXTRA_OBSTACLES, marketOpen ? BACKYARD : MARKET_AREA]
+  const skip = excludeEditable ? editableWorldIds() : null
   for (const p of PLACEMENTS) {
     const f = p.footprint
     if (!f) continue
+    if (skip && skip.has(p.id)) continue
     if (p.market === (marketOpen ? 'closed' : 'open')) continue
     const rot = p.rotY ?? 0
     const cos = Math.cos(rot)

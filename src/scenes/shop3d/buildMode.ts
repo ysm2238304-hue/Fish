@@ -97,7 +97,7 @@ export class BuildMode implements Builder {
       return
     }
     const candidate = this.candidate(def, this.spot)
-    this.verdict = canPlace(def, candidate, this.others(), this.ctx.marketOpen())
+    this.verdict = canPlace(def, candidate, this.others(), this.ctx.marketOpen(), !!this.ctx.game.save.worldMigrated)
     const key = `${itemId}|${this.spot.x}|${this.spot.z}|${this.spot.rot}|${this.spot.mount ?? ''}|${this.verdict}`
     if (key === this.shown || !this.ghost) return
     this.shown = key
@@ -122,7 +122,8 @@ export class BuildMode implements Builder {
     if (!this.spot) return this.ctx.say(def.kind === 'wall' ? '靠近西邊牆上的掛點再點一下' : '這裡不能擺')
     if (this.verdict !== 'ok') return this.ctx.say(buildHint(this.verdict))
     const spot = this.spot
-    const check = (save: Parameters<Parameters<Game['apply']>[0]>[0], c: PlacedFurniture) => canPlace(def, c, save.furniture, this.ctx.marketOpen())
+    const check = (save: Parameters<Parameters<Game['apply']>[0]>[0], c: PlacedFurniture) =>
+      canPlace(def, c, save.furniture, this.ctx.marketOpen(), !!save.worldMigrated)
     try {
       if (this.holding) {
         const uid = this.holding
@@ -309,7 +310,7 @@ export class BuildMode implements Builder {
     const def = itemId ? furnitureById(itemId) : undefined
     if (!def) return
     const candidate = this.candidate(def, this.spot)
-    this.verdict = canPlace(def, candidate, this.others(), this.ctx.marketOpen())
+    this.verdict = canPlace(def, candidate, this.others(), this.ctx.marketOpen(), !!this.ctx.game.save.worldMigrated)
     const at = furniturePlacement(candidate)
     this.ghost.position.set(at.x, at.y ?? 0, at.z)
     this.ghost.rotation.y = at.rotY ?? 0

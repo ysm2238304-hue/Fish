@@ -3,6 +3,7 @@ import { MAX_FURNITURE, MAX_TANK_MODULES, furnitureById, type PlacedFurniture } 
 import type { Zone } from '../data/types'
 import type { SaveData } from '../storage/types'
 import { RETILE_CELLS, RETILE_GROUNDS, cellKey, type Ground } from '../scenes/shop3d/plaza'
+import { PLACEMENTS, isEditablePlacement } from '../scenes/shop3d/hall'
 import { EconomyError, shownCount } from './economy'
 import { displayCap } from './tanks'
 
@@ -105,4 +106,41 @@ export function setGround(save: SaveData, cell: { x: number; z: number }, ground
   if (ground === original.ground) delete next[key]
   else next[key] = ground
   return { ...save, player: { ...save.player, coins: save.player.coins - GROUND_PRICE }, ground: next }
+}
+
+/** Sell one piece from the inventory (furnitureStock) for 50% of its shop price. */
+export function sellFurniture(save: SaveData, itemId: string): { save: SaveData; refund: number } {
+  const def = furnitureById(itemId)
+  if (!def) throw new EconomyError('not-found')
+  if ((save.furnitureStock[itemId] ?? 0) < 1) throw new EconomyError('no-stock')
+  const refund = Math.max(1, Math.floor(def.price * 0.5))
+  const next = withStock(save, itemId, -1)
+  return {
+    save: { ...next, player: { ...next.player, coins: next.player.coins + refund } },
+    refund,
+  }
+}
+
+/**
+ * One-time migration: moves all editable default hall props from static PLACEMENTS into `save.furniture`
+ * so the player can drag, 360°-rotate, or stow them into the furniture backpack.
+ */
+export function migrateWorldFurniture(save: SaveData): SaveData {
+  if (save.worldMigrated) return save
+  const existingUids = new Set(save.furniture.map((p) => p.uid))
+  const migrated: PlacedFurniture[] = []
+  for (const p of PLACEMENTS) {
+    if (!isEditablePlacement(p)) continue
+    const uid = `world_${p.id}`
+    if (existingUids.has(uid)) continue
+    const itemId = p.file.replace(/\.glb$/, '')
+    const rawRot = (p.rotY ?? 0) / (Math.PI / 2)
+    const rot = ((rawRot % 4) + 4) % 4
+    migrated.push({ uid, itemId, x: p.x, z: p.z, rot })
+  }
+  return {
+    ...save,
+    worldMigrated: true,
+    furniture: [...save.furniture, ...migrated],
+  }
 }

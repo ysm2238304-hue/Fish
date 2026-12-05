@@ -14,13 +14,32 @@ export interface CharFiles {
 export const FEET_INSET = 0.05
 
 /**
+ * Visitor keys whose `_walk_1`/`_walk_2` assets have a different art style/proportion from their `idle` portrait.
+ * Locking them to `idle` (with `walkPose` bounce + turn) prevents them from morphing into another character mid-walk.
+ */
+export const SINGLE_FRAME_VISITORS: ReadonlySet<string> = new Set([
+  'customer_collector',
+  'customer_dessert',
+  'customer_photographer',
+  'customer_professor',
+  'customer_scaper',
+  'visitor_boy',
+  'visitor_grandma',
+  'visitor_schoolgirl',
+  'visitor_tourist',
+  'visitor_worker',
+])
+
+/**
  * Where a character's full-body pictures live (under public/assets): `characters/<key>.webp` standing, and
  * optionally `characters/<key>_walk_1.webp`, `_walk_2.webp` for walking. Any may be missing; the hall then falls back.
  */
 export function charFiles(key: string): CharFiles {
   return {
     idle: `characters/${key}.webp`,
-    walk: Array.from({ length: WALK_FRAMES }, (_, i) => `characters/${key}_walk_${i + 1}.webp`),
+    walk: SINGLE_FRAME_VISITORS.has(key)
+      ? []
+      : Array.from({ length: WALK_FRAMES }, (_, i) => `characters/${key}_walk_${i + 1}.webp`),
   }
 }
 

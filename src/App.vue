@@ -20,7 +20,7 @@ import ShortcutsSheet from './ui/ShortcutsSheet.vue'
 import { shortcutFor } from './ui/shortcuts'
 import BuildBar from './ui/BuildBar.vue'
 import type { Ground } from './scenes/shop3d/plaza'
-import { charmOf } from './game/furniture'
+import { charmOf, migrateWorldFurniture, sellFurniture } from './game/furniture'
 import MemorialSheet from './ui/MemorialSheet.vue'
 import GoalBar from './ui/GoalBar.vue'
 import OrdersSheet from './ui/OrdersSheet.vue'
@@ -32,15 +32,21 @@ import { PEARLS } from './data/items'
 import type { ToolState } from './scenes/tank2d/interact'
 import { downloadBlob } from './scenes/tank2d/photo'
 import TutorialOverlay from './ui/TutorialOverlay.vue'
+import InventorySheet from './ui/InventorySheet.vue'
 import { TUTORIAL_STEPS, activeTutorialStep, advanceTutorial } from './game/tutorial'
 
 const props = defineProps<{ game: Game; store: SaveStore; saveStatus: { failed: boolean } }>()
+
+if (!props.game.save.worldMigrated) {
+  props.game.apply(migrateWorldFurniture)
+}
 
 const container = ref<HTMLElement | null>(null)
 const active = ref<SceneId>('aquarium3d')
 const name = ref(props.game.save.player.name)
 const coins = ref(props.game.save.player.coins)
 const showBackup = ref(false)
+const showInventory = ref(false)
 const exportCode = ref('')
 const importText = ref('')
 const message = ref('')
@@ -99,6 +105,7 @@ function onShopAction(action: HotspotAction): void {
 /** Enter build mode with a piece from the stock (null: tidy what is placed), going to the 3D hall first. */
 function startBuild(itemId: string | null): void {
   showShop.value = false
+  showInventory.value = false
   if (active.value !== 'aquarium3d' || manager?.active() !== 'aquarium3d') show('aquarium3d')
   const scene = manager?.scene()
   if (itemId === null) scene?.setOrganizeMode?.()
@@ -107,6 +114,22 @@ function startBuild(itemId: string | null): void {
     scene?.setBuildMode?.(itemId)
   }
   build.value = { itemId, tile: null }
+}
+
+/** Sell one piece from the furniture backpack for 50% coin refund. */
+function sellStockItem(itemId: string): void {
+  try {
+    let refund = 0
+    props.game.apply((save) => {
+      const res = sellFurniture(save, itemId)
+      refund = res.refund
+      return res.save
+    })
+    refresh()
+    say(`已出售家具，獲得 +${refund} 金幣`)
+  } catch (e) {
+    say(describeEconomyError(e))
+  }
 }
 
 /** Lay a tile on plaza cells the player clicks. */
@@ -343,6 +366,7 @@ onBeforeUnmount(() => {
           <button type="button" title="快捷鍵 1" :disabled="tutLocked('tank2d')" :class="{ on: active === 'tank2d' }" :aria-pressed="active === 'tank2d'" @click="show('tank2d'); checkTutorialProgress()">2D 魚缸</button>
           <button type="button" title="快捷鍵 2" :disabled="tutLocked('other')" :class="{ on: active === 'aquarium3d' }" :aria-pressed="active === 'aquarium3d'" @click="show('aquarium3d')">3D 水族館</button>
           <button type="button" class="shop-btn" :disabled="tutLocked('shop')" @click="showShop = true; checkTutorialProgress()">🛍 商店</button>
+          <button type="button" :disabled="tutLocked('build')" @click="showInventory = true">🎒 背包<span v-if="Object.values(stock).reduce((a, b) => a + b, 0) > 0" class="dot">{{ Object.values(stock).reduce((a, b) => a + b, 0) }}</span></button>
           <button v-if="active === 'aquarium3d' && !build" type="button" title="快捷鍵 B" :disabled="tutLocked('build')" @click="startBuild(null)">佈置</button>
           <button type="button" title="快捷鍵 O" :disabled="tutLocked('other')" @click="showOrders = true">委託<span v-if="orderReady > 0" class="dot">{{ orderReady }}</span></button>
           <button type="button" title="快捷鍵 M" :disabled="tutLocked('other')" @click="showMemorial = true">紀念冊</button>
@@ -368,6 +392,7 @@ onBeforeUnmount(() => {
       </nav>
     </div>
     <TutorialOverlay v-if="tutStep && !showCharacter" :step="tutStep" :phase="tutPhase" :total="TUTORIAL_STEPS.length" @start="startTutorialStep" @claim="claimTutorialStep" />
+    <InventorySheet v-if="showInventory" :stock="stock" :charm="charm" :placed="placedCount" @build="startBuild" @sell="sellStockItem" @close="showInventory = false" />
     <ToolBar v-if="active === 'tank2d'" :tool="tool" :inventory="inventory" :zone="zone" @pick="pickTool" @photo="takePhoto" @shop="showShop = true" />
     <p v-if="toast" class="toast" role="status">{{ toast }}</p>
     <p v-if="nearLabel && active === 'aquarium3d' && !build" class="near" aria-live="polite"><kbd>E</kbd> 互動：{{ nearLabel }}</p>

@@ -43,7 +43,7 @@ export function createBillboard(T: THREE, opts: BillboardOptions = {}): Billboar
   const geo = new T.PlaneGeometry(1, 1, 8, 1) // cut into columns so a fish's tail can bend
   geo.translate(0, 0.5, 0) // bottom edge at the origin
   const rest = Float32Array.from(geo.getAttribute('position').array as ArrayLike<number>)
-  const mat = new T.MeshBasicMaterial({ color: opts.tint ?? 0xffffff, transparent: true, alphaTest: 0.35, side: T.DoubleSide })
+  const mat = new T.MeshBasicMaterial({ color: opts.tint ?? 0xffffff, transparent: false, alphaTest: 0.5, depthWrite: true, side: T.DoubleSide })
   const plane = new T.Mesh(geo, mat)
   plane.visible = false // until its picture is in, or it would show as a white square
   const lifter = new T.Group()

@@ -43,7 +43,7 @@ export interface PlacedFurniture {
 export const CHARM_CAP = 60
 
 /** The most pieces that may stand in the hall at once. */
-export const MAX_FURNITURE = 60
+export const MAX_FURNITURE = 150
 
 /** The most display tanks (a tank module is a piece of furniture with `tank`) that may stand at once. */
 export const MAX_TANK_MODULES = 8
@@ -168,6 +168,25 @@ export const FURNITURE: readonly FurnitureDef[] = [
   f('deepsea_shell_bench', '巨型珍珠貝殼椅', '庭園', 'floor', 180, 3, [1.65, 1.05], 2),
   f('boutique_planter', '海濱繡球棕櫚盆栽', '庭園', 'floor', 75, 1, [0.65, 0.65]),
   f('boutique_giant_whale', '巨型皇冠鯨魚玩偶', '展示', 'floor', 220, 3, [1.1, 0.9]),
+  // default hall, exhibit & boutique props (editable, movable, stowable into inventory)
+  f('prop_whale_fountain', '廣場鯨魚噴泉', '展示', 'floor', 450, 4, [1.8, 1.8]),
+  f('prop_info_sign', '解說立牌', '地面', 'floor', 50, 1, [0.5, 0.34]),
+  f('prop_fern_tall', '高蕨盆栽', '庭園', 'floor', 70, 1, [0.6, 0.6]),
+  f('prop_snack_cart', '海洋點心推車', '室內', 'floor', 220, 3, [1.4, 0.8]),
+  f('prop_feed_bucket', '飼料桶', '室內', 'floor', 40, 0, [0.47, 0.45]),
+  f('prop_net_stand', '撈網架', '室內', 'floor', 50, 1, [0.7, 0.5]),
+  f('prop_step_stool', '觀賞墊腳凳', '地面', 'floor', 40, 1, [0.6, 0.44]),
+  f('exhibit_whale_skeleton', '鯨魚骨架標本', '展示', 'floor', 680, 4, [3.6, 1.5]),
+  f('exhibit_science_wall', '海洋科普互動牆', '展示', 'floor', 420, 3, [2.3, 0.6]),
+  f('exhibit_turtle_pond', '戶外海龜潟湖池', '展示', 'floor', 850, 4, [4.0, 3.2]),
+  f('exhibit_penguin_pool', '極地企鵝冰池', '展示', 'floor', 850, 4, [3.8, 3.0]),
+  f('exhibit_touch_pool', '星沙觸摸池', '展示', 'floor', 520, 4, [2.2, 2.2]),
+  f('exhibit_seahorse_tank', '發光海馬柱缸', '展示', 'floor', 360, 3, [1.05, 1.05]),
+  f('boutique_sign_stand', '迎賓木質立牌', '室內', 'floor', 65, 1, [0.55, 0.4]),
+  f('boutique_plush_rack', '海洋玩偶展示架', '室內', 'floor', 180, 2, [1.8, 0.55]),
+  f('boutique_plush_basket', '玩偶花車', '室內', 'floor', 110, 2, [0.7, 0.7]),
+  f('boutique_merch_shelf', '精品紀念貨架', '室內', 'floor', 210, 2, [2.4, 0.5]),
+  f('boutique_aquascape_table', '造景展示桌', '室內', 'floor', 190, 2, [1.1, 0.65]),
 ]
 
 const BY_ID = new Map(FURNITURE.map((d) => [d.id, d]))

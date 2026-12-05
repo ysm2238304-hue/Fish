@@ -17,6 +17,7 @@ import {
   HOTSPOTS,
   type Hotspot,
   INITIAL_TARGET,
+  editableWorldIds,
   PLACEMENTS,
   SHOP,
   START,
@@ -112,6 +113,7 @@ interface Runtime {
   visitors: { amp: number; state: Visitor; bb: Billboard; sprite: CharacterSprite; emote: THREE_NS.Sprite; emoteUntil: number; extra: boolean; charmRank: number; active: boolean; leaving: boolean }[]
   visitorControl: VisitorControl
   textures: Map<string, THREE_NS.Texture>
+  texturesInFlight: Map<string, Array<{ ok: (t: THREE_NS.Texture) => void; err?: () => void }>>
   world: Map<string, THREE_NS.Object3D>
   /** Replaced (by a new array) whenever the market opens, so the path finder rebuilds its grid. */
   obstacles: Rect[]
@@ -608,8 +610,9 @@ export class Shop3DScene implements Scene {
         idle: () => 3000 + Math.random() * 5000,
       },
       textures,
+      texturesInFlight: new Map(),
       world,
-      obstacles: obstacleRects(marketOpen),
+      obstacles: obstacleRects(marketOpen, !!this.game.save.worldMigrated),
       spots: visitSpots(marketOpen),
       marketModels: { closed: [], open: [] },
       marketOpen,
@@ -631,7 +634,9 @@ export class Shop3DScene implements Scene {
     scene.add(buildShopRoom(T, materialsByName(world.values())))
 
     // the building
+    const skipEditable = this.game.save.worldMigrated ? editableWorldIds() : null
     for (const p of PLACEMENTS) {
+      if (skipEditable && skipEditable.has(p.id)) continue
       const src = world.get(p.file)
       if (!src) continue // this file failed to load: the hall shows without it
       const obj = instantiate(src, p)
@@ -886,16 +891,27 @@ export class Shop3DScene implements Scene {
   private texture(rt: Runtime, file: string, onReady: (t: THREE_NS.Texture) => void, onError?: () => void): void {
     const known = rt.textures.get(file)
     if (known?.image) return onReady(known)
+    const pending = rt.texturesInFlight.get(file)
+    if (pending) {
+      pending.push({ ok: onReady, err: onError })
+      return
+    }
+    const queue: Array<{ ok: (t: THREE_NS.Texture) => void; err?: () => void }> = [{ ok: onReady, err: onError }]
+    rt.texturesInFlight.set(file, queue)
     new rt.T.TextureLoader().load(
       assetUrl(file),
       (t) => {
+        rt.texturesInFlight.delete(file)
         if (this.disposed || this.rt !== rt) return t.dispose()
         t.colorSpace = rt.T.SRGBColorSpace
         rt.textures.set(file, t)
-        onReady(t)
+        for (const cb of queue) cb.ok(t)
       },
       undefined,
-      () => onError?.(),
+      () => {
+        rt.texturesInFlight.delete(file)
+        for (const cb of queue) cb.err?.()
+      },
     )
   }
 
@@ -932,7 +948,7 @@ export class Shop3DScene implements Scene {
    */
   private rebuildNavigation(rt: Runtime): void {
     const placed = this.game.save.furniture
-    rt.obstacles = [...obstacleRects(rt.marketOpen), ...furnitureObstacles(placed)]
+    rt.obstacles = [...obstacleRects(rt.marketOpen, !!this.game.save.worldMigrated), ...furnitureObstacles(placed)]
     rt.spots = [...visitSpots(rt.marketOpen), ...seatSpots(placed).filter((p) => isFree(p, rt.obstacles, HALL_BOUNDS))]
     const last = this.route[this.route.length - 1]
     if (last) this.route = findPath(this.pos, last, rt.obstacles, HALL_BOUNDS)

@@ -27,7 +27,7 @@ describe('furniture catalogue', () => {
     expect(furnitureById('nope')).toBeUndefined()
   })
   it('caps the placed furniture at 60', () => {
-    expect(MAX_FURNITURE).toBe(60)
+    expect(MAX_FURNITURE).toBe(150)
   })
 })
 

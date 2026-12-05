@@ -61,13 +61,19 @@ function waypoints(marketOpen: boolean): Point2[] {
 }
 
 /** Check a piece against every rule. `placed` is everything already standing, not including the candidate. */
-export function placementIssue(def: FurnitureDef, candidate: PlacedFurniture, placed: readonly PlacedFurniture[], marketOpen: boolean = false): PlacementIssue {
+export function placementIssue(
+  def: FurnitureDef,
+  candidate: PlacedFurniture,
+  placed: readonly PlacedFurniture[],
+  marketOpen: boolean = false,
+  excludeEditable: boolean = false,
+): PlacementIssue {
   if (def.kind === 'wall') {
     if (!MOUNTS.some((m) => m.id === candidate.mount)) return 'bad-mount'
     return placed.some((p) => p.mount === candidate.mount && p.uid !== candidate.uid) ? 'bad-mount' : 'ok'
   }
   const here: Point2 = { x: candidate.x, z: candidate.z }
-  const fixed = obstacleRects(marketOpen)
+  const fixed = obstacleRects(marketOpen, excludeEditable)
   const standing = furnitureObstacles(placed)
   if (def.kind === 'rug') {
     if (here.x < BUILD_AREA.minX || here.x > BUILD_AREA.maxX || here.z < BUILD_AREA.minZ || here.z > BUILD_AREA.maxZ) return 'outside'
@@ -88,8 +94,14 @@ export function placementIssue(def: FurnitureDef, candidate: PlacedFurniture, pl
 }
 
 /** Can this piece go here? 'bad-mount' for a wall piece without a free hanging spot, 'blocked' for any other refusal. */
-export function canPlace(def: FurnitureDef, candidate: PlacedFurniture, placed: readonly PlacedFurniture[], marketOpen: boolean = false): 'ok' | 'blocked' | 'bad-mount' {
-  const issue = placementIssue(def, candidate, placed, marketOpen)
+export function canPlace(
+  def: FurnitureDef,
+  candidate: PlacedFurniture,
+  placed: readonly PlacedFurniture[],
+  marketOpen: boolean = false,
+  excludeEditable: boolean = false,
+): 'ok' | 'blocked' | 'bad-mount' {
+  const issue = placementIssue(def, candidate, placed, marketOpen, excludeEditable)
   return issue === 'ok' || issue === 'bad-mount' ? issue : 'blocked'
 }
 

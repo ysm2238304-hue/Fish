@@ -55,6 +55,8 @@ export interface SaveData {
   ground: Record<string, Ground>
   /** Current gated onboarding tutorial step (1..7) or 'done' once completed (old saves without it are treated as 'done'). */
   tutorialStep?: number | 'done'
+  /** True once default editable hall props have been migrated into save.furniture so they can be moved, rotated, or stowed. */
+  worldMigrated?: boolean
 }
 
 export type SaveErrorCode = 'corrupt' | 'newer-version' | 'storage-unavailable' | 'invalid-code'

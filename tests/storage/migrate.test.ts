@@ -140,9 +140,9 @@ describe('furniture in a save', () => {
   })
 
   it('keeps at most MAX_FURNITURE placed items', () => {
-    const many = Array.from({ length: 70 }, (_, i) => ({ ...spot, uid: `u${i}` }))
+    const many = Array.from({ length: 160 }, (_, i) => ({ ...spot, uid: `u${i}` }))
     const out = parseSave(withFurniture(many)).furniture
-    expect(out).toHaveLength(60)
+    expect(out).toHaveLength(150)
     expect(out[0].uid).toBe('u0')
   })
 
