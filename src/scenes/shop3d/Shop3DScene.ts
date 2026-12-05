@@ -107,6 +107,7 @@ interface Runtime {
   raycaster: THREE_NS.Raycaster
   keeper: Billboard
   keeperSprite: CharacterSprite
+  keeperSpeech: THREE_NS.Sprite
   penguinSprite: CharacterSprite
   billboards: Billboard[]
   hitBoxes: THREE_NS.Mesh[]
@@ -195,6 +196,9 @@ export class Shop3DScene implements Scene {
   private lampStates = new Map<string, boolean>()
   private propCooldowns = new Map<string, number>()
   private propBounces = new Map<string, number>()
+  private sitting: { x: number; z: number; y: number } | null = null
+  private keeperSpeechUntil = 0
+  private visitorChatAt = 0
 
   constructor(
     private readonly game: Game,
@@ -596,11 +600,16 @@ export class Shop3DScene implements Scene {
     const penguin = createBillboard(T, { tint: WARM, shadow: 0.25 })
     const load = (f: string, ok: (t: THREE_NS.Texture) => void, err?: () => void) => this.texture(rt, f, ok, err)
     const marketOpen = this.game.save.market
+    const keeperSpeech = new T.Sprite(new T.SpriteMaterial({ transparent: true, depthTest: false }))
+    keeperSpeech.visible = false
+    keeperSpeech.renderOrder = 13
+    scene.add(keeperSpeech)
     const rt: Runtime = {
       T, renderer, scene, camera,
       raycaster: new T.Raycaster(),
       keeper,
       keeperSprite: new CharacterSprite(keeper, KEEPER_HEIGHT, load),
+      keeperSpeech,
       penguinSprite: new CharacterSprite(penguin, PENGUIN_HEIGHT, load),
       billboards: [],
       hitBoxes: [],
@@ -1286,6 +1295,71 @@ export class Shop3DScene implements Scene {
     return null
   }
 
+  /** Show a crisp frosted-white speech bubble above the keeper's head. */
+  private sayAboveKeeper(text: string, durationSec: number = 3.8): void {
+    const rt = this.rt
+    if (!rt) return
+    const { texture, aspect } = createSpeechTexture(rt.T, text)
+    const old = rt.keeperSpeech.material.map
+    rt.keeperSpeech.material.map = texture
+    rt.keeperSpeech.material.needsUpdate = true
+    old?.dispose()
+    const h = 0.56
+    rt.keeperSpeech.scale.set(h * aspect, h, 1)
+    rt.keeperSpeech.visible = true
+    this.keeperSpeechUntil = this.clock + durationSec
+  }
+
+  /** Find an active visitor under the pointer, if any. */
+  private visitorAt(ev: { clientX: number; clientY: number }): Runtime['visitors'][number] | null {
+    const rt = this.rt
+    if (!rt) return null
+    const rect = rt.renderer.domElement.getBoundingClientRect()
+    const ndc = new rt.T.Vector2(((ev.clientX - rect.left) / rect.width) * 2 - 1, -((ev.clientY - rect.top) / rect.height) * 2 + 1)
+    rt.raycaster.setFromCamera(ndc, rt.camera)
+    const active = rt.visitors.filter((v) => v.active)
+    const hits = rt.raycaster.intersectObjects(active.map((v) => v.bb.root), true)
+    if (!hits.length) return null
+    let cur: THREE_NS.Object3D | null = hits[0].object
+    while (cur) {
+      const found = active.find((v) => v.bb.root === cur)
+      if (found) return found
+      cur = cur.parent
+    }
+    return null
+  }
+
+  /** Greet and chat with a visitor: two-way speech bubbles + occasional happy tip. */
+  private chatWithVisitor(v: Runtime['visitors'][number]): void {
+    const rt = this.rt
+    if (!rt) return
+    const line = pickVisitorLine(v.state.pos, false)
+    const { texture, aspect } = createSpeechTexture(rt.T, line)
+    const oldMap = v.speech.material.map
+    v.speech.material.map = texture
+    v.speech.material.needsUpdate = true
+    oldMap?.dispose()
+    const h = 0.56
+    v.speech.scale.set(h * aspect, h, 1)
+    v.speechUntil = this.clock + 4.4
+    v.nextSpeechAt = this.clock + 14 + Math.random() * 10
+    const replies = [
+      '歡迎光臨！慢慢欣賞喔～ 😊',
+      '謝謝喜歡我們的水族館！',
+      '今天魚兒們都很有精神呢！',
+      '有任何問題都可以問我喔～ 🐠',
+      '祝你今天在水族館玩得開心！',
+    ]
+    this.sayAboveKeeper(replies[Math.floor(Math.random() * replies.length)], 3.8)
+    const now = Date.now()
+    if (now - this.visitorChatAt > 20_000) {
+      this.visitorChatAt = now
+      this.game.apply((save) => ({ ...save, player: { ...save.player, coins: save.player.coins + 2 } }))
+      this.hooks.built()
+      this.hooks.say('跟遊客聊得很開心！獲得讚美小費 +2 金幣 💬')
+    }
+  }
+
   /** Trigger a logical, contextual interaction on any placed furniture/facility module. */
   private interactWithFurniture(uid: string): void {
     const rt = this.rt
@@ -1295,6 +1369,7 @@ export class Shop3DScene implements Scene {
     if (!piece || !def) return
     const interaction = describePropInteraction(def, piece)
     if (interaction.kind === 'tank') {
+      this.sitting = null
       this.hooks.act({ kind: 'tank', zone: interaction.zone ?? 'coral' })
       return
     }
@@ -1316,6 +1391,16 @@ export class Shop3DScene implements Scene {
       })
     }
     const res = runPropInteraction(def, interaction, lampOn)
+    if (interaction.kind === 'seat') {
+      this.route = []
+      this.pending = null
+      this.pos = { x: piece.x, z: piece.z }
+      this.sitting = { x: piece.x, z: piece.z, y: groundHeight(piece.x, piece.z) + 0.22 }
+      this.sayAboveKeeper(res.message, 4.5)
+      this.hooks.say(`已坐在「${def.name}」上休息（點擊地面或移動鍵即可起身）`)
+      return
+    }
+    this.sayAboveKeeper(res.message, 3.6)
     const now = Date.now()
     const readyAt = this.propCooldowns.get(uid) ?? 0
     if (res.coins && now >= readyAt) {
@@ -1329,16 +1414,22 @@ export class Shop3DScene implements Scene {
     if (res.openShop) this.hooks.act({ kind: 'shop' })
   }
 
-  /** A tap: a hotspot sends the keeper there to act; a placed furniture piece triggers its interaction; bare ground walks there. */
+  /** A tap: a hotspot sends the keeper there to act; a visitor chats; a placed furniture piece triggers its interaction; bare ground walks there. */
   private pick(ev: PointerEvent): void {
     const rt = this.rt
     if (!rt) return
+    const v = this.visitorAt(ev)
+    if (v) return this.chatWithVisitor(v)
     const spot = this.hotspotAt(ev)
-    if (spot) return this.walkTo(spot.stand, spot.action)
+    if (spot) {
+      this.sitting = null
+      return this.walkTo(spot.stand, spot.action)
+    }
     const uid = this.furnitureAt(ev)
     if (uid) return this.interactWithFurniture(uid)
     const ground = new rt.T.Vector3()
     if (rt.raycaster.ray.intersectPlane(new rt.T.Plane(new rt.T.Vector3(0, 1, 0), 0), ground)) {
+      this.sitting = null
       this.walkTo({ x: ground.x, z: ground.z }, null)
     }
   }
@@ -1349,7 +1440,7 @@ export class Shop3DScene implements Scene {
     this.rt.renderer.domElement.style.cursor = c
   }
 
-  /** A mouse: dynamic build cursors (grab/grabbing/place/swap/blocked) + hover tooltips for furniture & buildings. */
+  /** A mouse: dynamic build cursors (grab/grabbing/place/swap/blocked) + hover tooltips for furniture, visitors & buildings. */
   private updateCursor(ev: PointerEvent): void {
     if (ev.pointerType === 'touch') return
     if (this.build) {
@@ -1374,6 +1465,12 @@ export class Shop3DScene implements Scene {
     const now = performance.now()
     if (now - this.hoverAt < 40) return
     this.hoverAt = now
+    const v = this.visitorAt(ev)
+    if (v) {
+      this.setCursor(CURSOR_HAND)
+      this.hooks.onHoverInfo?.({ name: '水族館遊客', sub: '點擊打招呼聊天 💬', x: ev.clientX, y: ev.clientY })
+      return
+    }
     const spot = this.hotspotAt(ev)
     if (spot) {
       this.setCursor(CURSOR_HAND)
@@ -1513,9 +1610,18 @@ export class Shop3DScene implements Scene {
     this.driveCamera(rt, dt, moving)
     this.driveRipple(rt, dt)
     this.reportNear(now)
+    if (moving) this.sitting = null
     this.keeperAmp = settle(this.keeperAmp, moving, dt)
-    rt.keeper.root.position.set(this.pos.x, groundHeight(this.pos.x, this.pos.z), this.pos.z)
-    rt.keeper.setPose({ ...walkPose(this.walked, this.keeperAmp, rt.keeperSprite.hasWalkFrames(), this.facing), facing: this.facing })
+    const ky = this.sitting ? this.sitting.y : groundHeight(this.pos.x, this.pos.z)
+    rt.keeper.root.position.set(this.pos.x, ky, this.pos.z)
+    if (this.sitting) {
+      rt.keeper.setPose({ lift: 0, squash: 0.88, facing: this.facing })
+    } else {
+      rt.keeper.setPose({ ...walkPose(this.walked, this.keeperAmp, rt.keeperSprite.hasWalkFrames(), this.facing), facing: this.facing })
+    }
+    const keeperSpeaking = this.clock < this.keeperSpeechUntil && rt.keeperSpeech.material.map !== null
+    rt.keeperSpeech.visible = keeperSpeaking
+    if (keeperSpeaking) rt.keeperSpeech.position.set(this.pos.x, ky + 2.1, this.pos.z)
     rt.keeperSprite.update(moving, this.walked)
     rt.penguinSprite.update(false, 0)
 
