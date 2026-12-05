@@ -190,7 +190,15 @@ export function parseSave(raw: unknown): SaveData {
   const fish = markDisplay(rawFish)
   return {
     ...(raw as unknown as SaveData),
-    player: { name: player.name, coins: player.coins, hearts: player.hearts, avatar: (player.avatar as string | null | undefined) ?? null, ...(typeof player.outfit === 'string' ? { outfit: player.outfit } : {}) },
+    player: {
+      name: player.name,
+      coins: player.coins,
+      hearts: player.hearts,
+      avatar: (player.avatar as string | null | undefined) ?? null,
+      ...(typeof player.outfit === 'string' ? { outfit: player.outfit } : {}),
+      ...(player.qChar && typeof player.qChar === 'object' ? { qChar: player.qChar as Record<string, unknown> } : {}),
+      ...(typeof player.qPortrait === 'string' ? { qPortrait: player.qPortrait } : {}),
+    },
     fish,
     inventory: parseInventory(raw.inventory),
     decor: parseDecor(raw.decor),
@@ -204,5 +212,7 @@ export function parseSave(raw: unknown): SaveData {
     furniture: parseFurniture(raw.furniture),
     furnitureStock: parseFurnitureStock(raw.furnitureStock),
     ground: parseGround(raw.ground),
+    ...(raw.tutorialStep === 'done' || typeof raw.tutorialStep === 'number' ? { tutorialStep: raw.tutorialStep } : {}),
+    ...(typeof raw.worldMigrated === 'boolean' ? { worldMigrated: raw.worldMigrated } : {}),
   }
 }
