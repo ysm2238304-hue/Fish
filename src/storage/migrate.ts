@@ -214,5 +214,9 @@ export function parseSave(raw: unknown): SaveData {
     ground: parseGround(raw.ground),
     ...(raw.tutorialStep === 'done' || typeof raw.tutorialStep === 'number' ? { tutorialStep: raw.tutorialStep } : {}),
     ...(typeof raw.worldMigrated === 'boolean' ? { worldMigrated: raw.worldMigrated } : {}),
+    ...(Array.isArray(raw.staffUnlocked) ? { staffUnlocked: raw.staffUnlocked.filter((x): x is string => typeof x === 'string') } : {}),
+    ...(raw.dailyCheckIn && typeof raw.dailyCheckIn === 'object' ? { dailyCheckIn: raw.dailyCheckIn as { lastDate: string; streak: number } } : {}),
+    ...(Array.isArray(raw.achievementsClaimed) ? { achievementsClaimed: raw.achievementsClaimed.filter((x): x is string => typeof x === 'string') } : {}),
+    ...(Array.isArray(raw.unlockedCosmetics) ? { unlockedCosmetics: raw.unlockedCosmetics.filter((x): x is string => typeof x === 'string') } : {}),
   }
 }

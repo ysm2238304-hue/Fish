@@ -57,6 +57,14 @@ export interface SaveData {
   tutorialStep?: number | 'done'
   /** True once default editable hall props have been migrated into save.furniture so they can be moved, rotated, or stowed. */
   worldMigrated?: boolean
+  /** Coin-unlocked 3D staff assistant IDs. */
+  staffUnlocked?: string[]
+  /** Daily check-in state. */
+  dailyCheckIn?: { lastDate: string; streak: number }
+  /** Claimed achievement IDs. */
+  achievementsClaimed?: string[]
+  /** Coin-unlocked 3D character creator cosmetics. */
+  unlockedCosmetics?: string[]
 }
 
 export type SaveErrorCode = 'corrupt' | 'newer-version' | 'storage-unavailable' | 'invalid-code'

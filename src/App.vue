@@ -14,7 +14,9 @@ import { ZONES, type Zone } from './data/types'
 import { careCount } from './sim/fish'
 import ShopSheet from './ui/ShopSheet.vue'
 import { isMuted, playClick, playCoin, toggleMute } from './audio/sfx'
+import { canClaimDaily } from './game/extras'
 const CharacterCreator3D = defineAsyncComponent(() => import('./ui/CharacterCreator3D.vue'))
+const HubSheet = defineAsyncComponent(() => import('./ui/HubSheet.vue'))
 import { assetUrl } from './data/assets'
 import ToolBar from './ui/ToolBar.vue'
 import ShortcutsSheet from './ui/ShortcutsSheet.vue'
@@ -48,6 +50,9 @@ const name = ref(props.game.save.player.name)
 const coins = ref(props.game.save.player.coins)
 const showBackup = ref(false)
 const showInventory = ref(false)
+const showHub = ref(false)
+const photoMode = ref(false)
+const dailyReady = ref(canClaimDaily(props.game.save))
 const showStats = ref(false)
 const fishCount = ref(props.game.save.fish.length)
 const qPortrait = ref<string | null>((props.game.save.player as { qPortrait?: string }).qPortrait ?? null)
@@ -58,6 +63,15 @@ function onToggleMute(): void {
 function rotateBuildTouch(): void {
   playClick()
   window.dispatchEvent(new KeyboardEvent('keydown', { key: 'r' }))
+}
+function snap3DPostcard(): void {
+  const canvas = container.value?.querySelector('canvas')
+  if (!canvas) return say('找不到畫面可截圖')
+  canvas.toBlob((blob) => {
+    if (!blob) return say('截圖失敗，請再試一次')
+    downloadBlob(blob, `${name.value || 'aquarium'}-postcard.png`)
+    say('📸 已拍下水族館紀念明信片並下載！')
+  }, 'image/png')
 }
 const hoverInfo = ref<{ name: string; sub: string; x: number; y: number } | null>(null)
 const exportCode = ref('')
@@ -180,6 +194,7 @@ function refresh(): void {
   placedCount.value = props.game.save.furniture.length
   fishCount.value = props.game.save.fish.length
   qPortrait.value = (props.game.save.player as { qPortrait?: string }).qPortrait ?? null
+  dailyReady.value = canClaimDaily(props.game.save)
   charm.value = charmOf(props.game.save)
   care.value = careCount(props.game.save.fish)
   goal.value = currentGoal(props.game.save)
@@ -379,7 +394,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="shell">
     <main ref="container" class="stage"></main>
-    <div class="hud-top">
+    <div v-show="!photoMode" class="hud-top">
       <header class="hud-corners">
         <div class="hud-char">
           <button type="button" class="avatar-frame" title="3D 館長創角與換裝" aria-label="修改館長" @click="showCharacter = true">
@@ -420,6 +435,8 @@ onBeforeUnmount(() => {
             <button v-if="active === 'aquarium3d' && !build" type="button" title="佈置模式 (快捷鍵 B)" :disabled="tutLocked('build')" @click="startBuild(null)">🛠 佈</button>
             <button type="button" title="委託任務 (快捷鍵 O)" :disabled="tutLocked('other')" @click="showOrders = true">📋 單<span v-if="orderReady > 0" class="dot">{{ orderReady }}</span></button>
             <button type="button" title="魚種紀念冊 (快捷鍵 M)" :disabled="tutLocked('other')" @click="showMemorial = true">📖 冊</button>
+            <button type="button" title="館務中心（簽到／3D館員／成就／好評）" :disabled="tutLocked('other')" @click="showHub = true">🌟 務<span v-if="dailyReady" class="dot">!</span></button>
+            <button v-if="active === 'aquarium3d'" type="button" title="隱藏介面拍照模式" @click="photoMode = true">📸</button>
             <button type="button" title="存檔備份 (快捷鍵 K)" :disabled="tutLocked('other')" @click="openBackup">💾 存</button>
             <button type="button" :title="muted ? '開啟音效' : '靜音'" :aria-label="muted ? '開啟音效' : '靜音'" @click="onToggleMute">{{ muted ? '🔇' : '🔊' }}</button>
             <button type="button" title="快捷鍵說明 (快捷鍵 ?)" aria-label="快捷鍵說明" @click="showHelp = true">⌨</button>
@@ -445,6 +462,11 @@ onBeforeUnmount(() => {
     </div>
     <TutorialOverlay v-if="tutStep && !showCharacter" :step="tutStep" :phase="tutPhase" :total="TUTORIAL_STEPS.length" @start="startTutorialStep" @claim="claimTutorialStep" />
     <InventorySheet v-if="showInventory" :stock="stock" :charm="charm" :placed="placedCount" @build="startBuild" @sell="sellStockItem" @close="showInventory = false" />
+    <HubSheet v-if="showHub" :game="game" @changed="refresh" @say="say" @close="showHub = false" />
+    <div v-if="photoMode" class="photo-bar">
+      <button type="button" class="photo-snap" @click="snap3DPostcard">📸 拍下明信片 PNG</button>
+      <button type="button" class="photo-exit" @click="photoMode = false">✕ 離開拍照</button>
+    </div>
     <ToolBar v-if="active === 'tank2d'" :tool="tool" :inventory="inventory" :zone="zone" @pick="pickTool" @photo="takePhoto" @shop="showShop = true" />
     <p v-if="toast" class="toast" role="status">{{ toast }}</p>
     <p v-if="nearLabel && active === 'aquarium3d' && !build" class="near" aria-live="polite"><kbd>E</kbd> 互動：{{ nearLabel }}</p>
@@ -993,5 +1015,32 @@ textarea {
 .pill-group button:disabled {
   opacity: 0.4;
   cursor: not-allowed;
+}
+.photo-bar {
+  position: fixed;
+  right: 1.1rem;
+  bottom: 1.1rem;
+  z-index: 45;
+  display: flex;
+  gap: 0.5rem;
+}
+.photo-snap {
+  border: 0;
+  border-radius: 999px;
+  padding: 0.55rem 1.1rem;
+  background: linear-gradient(135deg, #27c6e0, #1482c8);
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 14, 30, 0.45);
+}
+.photo-exit {
+  border: 1px solid rgba(130, 214, 255, 0.45);
+  border-radius: 999px;
+  padding: 0.55rem 0.95rem;
+  background: rgba(9, 32, 54, 0.88);
+  color: #eaf7ff;
+  font-weight: 600;
+  cursor: pointer;
 }
 </style>
