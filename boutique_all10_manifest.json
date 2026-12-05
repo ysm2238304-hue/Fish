@@ -1,0 +1,403 @@
+{
+  "pack": "aquarium_boutique_all10_master",
+  "total_models": 10,
+  "batches": [
+    "B1",
+    "B2",
+    "B3"
+  ],
+  "assets": [
+    {
+      "file": "public/assets/models/boutique_counter.glb",
+      "vertices": 3852,
+      "triangles": 3460,
+      "min": [
+        -1.1,
+        0.0,
+        -0.503
+      ],
+      "max": [
+        1.1,
+        0.901,
+        0.536
+      ],
+      "size": [
+        2.2,
+        0.901,
+        1.039
+      ],
+      "bytes": 143852,
+      "materials": [
+        "btq_navy",
+        "btq_cream",
+        "btq_cream_shade",
+        "btq_honey",
+        "btq_honey_light",
+        "btq_mint",
+        "btq_coral",
+        "btq_navy_dark"
+      ],
+      "nodes": [
+        "boutique_counter",
+        "counter_body",
+        "counter_top",
+        "wave_trim",
+        "fish_emblem",
+        "rear_drawers"
+      ],
+      "id": "boutique_counter"
+    },
+    {
+      "file": "public/assets/models/boutique_register.glb",
+      "vertices": 2357,
+      "triangles": 1882,
+      "min": [
+        -0.224,
+        0.0,
+        -0.16
+      ],
+      "max": [
+        0.229,
+        0.391,
+        0.184
+      ],
+      "size": [
+        0.453,
+        0.391,
+        0.344
+      ],
+      "bytes": 86244,
+      "materials": [
+        "btq_navy",
+        "btq_cream",
+        "btq_mint",
+        "btq_cream_shade",
+        "btq_coral",
+        "btq_screen",
+        "btq_yellow"
+      ],
+      "nodes": [
+        "boutique_register",
+        "cash_register",
+        "seashell_coin_tray"
+      ],
+      "id": "boutique_register"
+    },
+    {
+      "file": "public/assets/models/boutique_tank_pillar.glb",
+      "vertices": 3243,
+      "triangles": 2326,
+      "min": [
+        -0.26,
+        0.0,
+        -0.26
+      ],
+      "max": [
+        0.26,
+        0.951,
+        0.26
+      ],
+      "size": [
+        0.52,
+        0.951,
+        0.52
+      ],
+      "bytes": 115964,
+      "materials": [
+        "btq_navy",
+        "btq_mint",
+        "btq_cream",
+        "btq_sand",
+        "btq_coral",
+        "btq_peach",
+        "btq_sky",
+        "btq_leaf",
+        "btq_glass",
+        "btq_screen"
+      ],
+      "nodes": [
+        "boutique_tank_pillar",
+        "tank_base",
+        "coral_interior",
+        "glass_cylinder",
+        "tank_lid"
+      ],
+      "id": "boutique_tank_pillar"
+    },
+    {
+      "file": "public/assets/models/boutique_giant_whale.glb",
+      "vertices": 2877,
+      "triangles": 3414,
+      "min": [
+        -0.609,
+        0.0,
+        -0.577
+      ],
+      "max": [
+        0.609,
+        0.952,
+        0.443
+      ],
+      "size": [
+        1.217,
+        0.952,
+        1.02
+      ],
+      "bytes": 116408,
+      "materials": [
+        "btq_sky",
+        "btq_cream",
+        "btq_navy_dark",
+        "btq_coral",
+        "btq_yellow"
+      ],
+      "nodes": [
+        "boutique_giant_whale",
+        "whale_body",
+        "whale_belly",
+        "whale_flippers_tail",
+        "whale_face",
+        "whale_crown"
+      ],
+      "id": "boutique_giant_whale"
+    },
+    {
+      "file": "public/assets/models/boutique_plush_rack.glb",
+      "vertices": 5757,
+      "triangles": 5562,
+      "min": [
+        -0.9,
+        0.0,
+        -0.275
+      ],
+      "max": [
+        0.9,
+        1.73,
+        0.279
+      ],
+      "size": [
+        1.8,
+        1.73,
+        0.554
+      ],
+      "bytes": 212816,
+      "materials": [
+        "btq_navy",
+        "btq_cream",
+        "btq_honey",
+        "btq_mint",
+        "btq_sky",
+        "btq_navy_dark",
+        "btq_coral",
+        "btq_peach"
+      ],
+      "nodes": [
+        "boutique_plush_rack",
+        "shelf_frame",
+        "plush_toys"
+      ],
+      "id": "boutique_plush_rack"
+    },
+    {
+      "file": "public/assets/models/boutique_plush_basket.glb",
+      "vertices": 5278,
+      "triangles": 5252,
+      "min": [
+        -0.36,
+        0.0,
+        -0.362
+      ],
+      "max": [
+        0.363,
+        0.65,
+        0.382
+      ],
+      "size": [
+        0.723,
+        0.65,
+        0.744
+      ],
+      "bytes": 200116,
+      "materials": [
+        "btq_honey_dark",
+        "btq_honey",
+        "btq_honey_light",
+        "btq_cream_shade",
+        "btq_cream",
+        "btq_mint",
+        "btq_yellow",
+        "btq_navy_dark",
+        "btq_coral",
+        "btq_peach",
+        "btq_sky"
+      ],
+      "nodes": [
+        "boutique_plush_basket",
+        "wicker_basket",
+        "basket_ribbon",
+        "overflowing_plushies"
+      ],
+      "id": "boutique_plush_basket"
+    },
+    {
+      "file": "public/assets/models/boutique_merch_shelf.glb",
+      "vertices": 6431,
+      "triangles": 4066,
+      "min": [
+        -1.2,
+        0.0,
+        -0.25
+      ],
+      "max": [
+        1.2,
+        2.05,
+        0.286
+      ],
+      "size": [
+        2.4,
+        2.05,
+        0.536
+      ],
+      "bytes": 216424,
+      "materials": [
+        "btq_navy",
+        "btq_cream",
+        "btq_honey",
+        "btq_cream_shade",
+        "btq_mint",
+        "btq_sand",
+        "btq_coral",
+        "btq_sky",
+        "btq_peach",
+        "btq_screen",
+        "btq_honey_dark",
+        "btq_leaf",
+        "btq_yellow",
+        "btq_glass"
+      ],
+      "nodes": [
+        "boutique_merch_shelf",
+        "cabinet_frame",
+        "shelf_merchandise",
+        "shelf_glass_domes"
+      ],
+      "id": "boutique_merch_shelf"
+    },
+    {
+      "file": "public/assets/models/boutique_aquascape_table.glb",
+      "vertices": 3937,
+      "triangles": 2886,
+      "min": [
+        -0.55,
+        0.0,
+        -0.325
+      ],
+      "max": [
+        0.55,
+        0.889,
+        0.325
+      ],
+      "size": [
+        1.1,
+        0.889,
+        0.65
+      ],
+      "bytes": 139540,
+      "materials": [
+        "btq_navy",
+        "btq_cream",
+        "btq_honey",
+        "btq_honey_light",
+        "btq_sand",
+        "btq_leaf",
+        "btq_leaf_dark",
+        "btq_honey_dark",
+        "btq_coral",
+        "btq_mint",
+        "btq_glass"
+      ],
+      "nodes": [
+        "boutique_aquascape_table",
+        "table_frame",
+        "terrarium_contents",
+        "terrarium_glass_bowls"
+      ],
+      "id": "boutique_aquascape_table"
+    },
+    {
+      "file": "public/assets/models/boutique_planter.glb",
+      "vertices": 3772,
+      "triangles": 3820,
+      "min": [
+        -0.327,
+        0.0,
+        -0.341
+      ],
+      "max": [
+        0.306,
+        1.144,
+        0.289
+      ],
+      "size": [
+        0.633,
+        1.144,
+        0.63
+      ],
+      "bytes": 144500,
+      "materials": [
+        "btq_cream_shade",
+        "btq_cream",
+        "btq_navy",
+        "btq_mint",
+        "btq_honey_dark",
+        "btq_leaf_dark",
+        "btq_leaf",
+        "btq_sky",
+        "btq_lavender"
+      ],
+      "nodes": [
+        "boutique_planter",
+        "ceramic_pot",
+        "palm_and_hydrangea"
+      ],
+      "id": "boutique_planter"
+    },
+    {
+      "file": "public/assets/models/boutique_sign_stand.glb",
+      "vertices": 1122,
+      "triangles": 892,
+      "min": [
+        -0.275,
+        -0.002,
+        -0.201
+      ],
+      "max": [
+        0.275,
+        1.109,
+        0.201
+      ],
+      "size": [
+        0.55,
+        1.112,
+        0.402
+      ],
+      "bytes": 44748,
+      "materials": [
+        "btq_honey",
+        "btq_honey_dark",
+        "btq_mint_light",
+        "btq_coral",
+        "btq_cream",
+        "btq_navy_dark"
+      ],
+      "nodes": [
+        "boutique_sign_stand",
+        "a_frame_wood",
+        "signboard_panels",
+        "fish_wave_icon",
+        "top_seashell"
+      ],
+      "id": "boutique_sign_stand"
+    }
+  ]
+}
