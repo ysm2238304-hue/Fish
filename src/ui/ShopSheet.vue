@@ -20,10 +20,22 @@ const props = defineProps<{ game: Game }>()
 const emit = defineEmits<{ close: []; changed: []; build: [itemId: string] }>()
 
 type Tab = 'fish' | 'food' | 'recipe' | 'decor' | 'furniture' | 'expand' | 'sell'
-const TABS: Array<[Tab, string]> = [['fish', '魚'], ['food', '補給'], ['recipe', '秘方'], ['decor', '裝飾'], ['furniture', '家具'], ['expand', '擴建'], ['sell', '賣出']]
+type Group = 'aquarium' | 'building' | 'trade'
+const GROUPS: Array<{ id: Group; label: string; tabs: Array<[Tab, string]> }> = [
+  { id: 'aquarium', label: '水族進貨', tabs: [['fish', '魚'], ['food', '補給'], ['decor', '裝飾']] },
+  { id: 'building', label: '場館建設', tabs: [['furniture', '家具'], ['expand', '擴建']] },
+  { id: 'trade', label: '加工收購', tabs: [['recipe', '秘方'], ['sell', '賣出']] },
+]
 const STAGE_LABELS = { egg: '魚卵', fry: '幼魚', juvenile: '成長期', adult: '成魚' } as const
 
+const group = ref<Group>('aquarium')
 const tab = ref<Tab>('fish')
+const groupTabs = computed(() => GROUPS.find((g) => g.id === group.value)?.tabs ?? GROUPS[0].tabs)
+function pickGroup(g: Group): void {
+  group.value = g
+  const first = GROUPS.find((x) => x.id === g)?.tabs[0]?.[0]
+  if (first) tab.value = first
+}
 const zone = ref<Zone>('freshwater')
 const message = ref('')
 const version = ref(0) // the game's save is not reactive, so bump this after every change
@@ -82,8 +94,11 @@ const sell = (id: string, zh: string, price: number) => run((save) => sellFish(s
         <span class="purse" aria-label="金幣"><img :src="assetUrl('icon_coin.webp')" alt="" /> {{ coins }}</span>
         <button type="button" class="close" @click="emit('close')">關閉</button>
       </header>
-      <nav class="tabs">
-        <button v-for="[id, label] in TABS" :key="id" type="button" :class="{ on: tab === id }" :aria-pressed="tab === id" @click="tab = id">{{ label }}</button>
+      <nav class="tabs" aria-label="商店分類">
+        <button v-for="g in GROUPS" :key="g.id" type="button" :class="{ on: group === g.id }" :aria-pressed="group === g.id" @click="pickGroup(g.id)">{{ g.label }}</button>
+      </nav>
+      <nav class="tabs sub" aria-label="細項分類">
+        <button v-for="[id, label] in groupTabs" :key="id" type="button" :class="{ on: tab === id }" :aria-pressed="tab === id" @click="tab = id">{{ label }}</button>
       </nav>
       <nav v-if="tab === 'fish' || tab === 'decor' || (tab === 'expand' && !tunnel)" class="tabs sub">
         <button v-for="z in ZONES" :key="z" type="button" :class="{ on: zone === z }" :aria-pressed="zone === z" @click="zone = z">{{ ZONE_LABELS[z] }}</button>

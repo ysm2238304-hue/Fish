@@ -292,6 +292,7 @@ onBeforeUnmount(() => {
       <nav class="tabs">
         <button type="button" title="快捷鍵 1" :class="{ on: active === 'tank2d' }" :aria-pressed="active === 'tank2d'" @click="show('tank2d')">2D 魚缸</button>
         <button type="button" title="快捷鍵 2" :class="{ on: active === 'aquarium3d' }" :aria-pressed="active === 'aquarium3d'" @click="show('aquarium3d')">3D 水族館</button>
+        <button type="button" @click="showShop = true">商店</button>
         <button v-if="active === 'aquarium3d' && !build" type="button" title="快捷鍵 B" @click="startBuild(null)">佈置</button>
         <button type="button" title="快捷鍵 O" @click="showOrders = true">委託<span v-if="orderReady > 0" class="dot">{{ orderReady }}</span></button>
         <button type="button" title="快捷鍵 M" @click="showMemorial = true">紀念冊</button>
@@ -308,8 +309,15 @@ onBeforeUnmount(() => {
         {{ ZONE_LABELS[z] }}
       </button>
     </nav>
+    <nav v-if="active === 'aquarium3d' && !build" class="zones quicknav" aria-label="快速前往">
+      <button type="button" @click="manager?.scene()?.goTo?.(11.3, -5.2)">前往商店</button>
+      <button type="button" @click="manager?.scene()?.goTo?.(-6, -2.5)">珊瑚館</button>
+      <button type="button" @click="manager?.scene()?.goTo?.(0, -2.5)">森林館</button>
+      <button type="button" @click="manager?.scene()?.goTo?.(6, -1.5)">水母館</button>
+      <button type="button" @click="manager?.scene()?.goTo?.(0, 10.5)">大廣場</button>
+    </nav>
     <main ref="container" class="stage"></main>
-    <ToolBar v-if="active === 'tank2d'" :tool="tool" :inventory="inventory" :zone="zone" @pick="pickTool" @photo="takePhoto" />
+    <ToolBar v-if="active === 'tank2d'" :tool="tool" :inventory="inventory" :zone="zone" @pick="pickTool" @photo="takePhoto" @shop="showShop = true" />
     <p v-if="toast" class="toast" role="status">{{ toast }}</p>
     <p v-if="nearLabel && active === 'aquarium3d' && !build" class="near" aria-live="polite"><kbd>E</kbd> 互動：{{ nearLabel }}</p>
     <CharacterSheet v-if="showCharacter" :game="game" :required="props.game.save.player.avatar === null" @done="showCharacter = false; refresh()" @close="showCharacter = false" />

@@ -46,6 +46,10 @@ export function shopRoomParts(): RoomPart[] {
     { name: 'cap_west', material: 'wood', shape: 'box', size: [WALL + 0.08, CAP, westLen + 0.08], at: [westX, h + CAP / 2, westZ] },
     // a round window in the west wall, on its inner face
     { name: 'porthole', material: 'teal_trim', shape: 'ring', size: [0.9, 0.08, 0.07], at: [minX + WALL, 1.85, maxZ - 1.0] },
+    // interior north-wall storefront canopy + wood fascia + wall display shelf (keeps south-east camera view clear)
+    { name: 'awning_north', material: 'teal_trim', shape: 'box', size: [SHOP_ROOM.w - 0.2, 0.12, 0.65], at: [SHOP.x, h - 0.18, minZ + WALL + 0.32] },
+    { name: 'fascia_north', material: 'wood', shape: 'box', size: [SHOP_ROOM.w - 0.16, 0.1, 0.1], at: [SHOP.x, h - 0.12, minZ + WALL + 0.65] },
+    { name: 'shelf_north', material: 'wood', shape: 'box', size: [2.4, 0.08, 0.32], at: [SHOP.x + 0.4, 1.55, minZ + WALL + 0.16] },
   ]
 }
 

@@ -157,8 +157,22 @@ export class Tank2DScene implements Scene {
         break
       }
       case 'feed': {
-        const id = hitFish(this.drawn, p.x, p.y)
+        let id = hitFish(this.drawn, p.x, p.y)
+        if (!id && this.drawn.length > 0) {
+          let best = this.drawn[0]
+          let bestDist = Math.hypot(best.x - p.x, best.y - p.y)
+          for (const d of this.drawn) {
+            const dist = Math.hypot(d.x - p.x, d.y - p.y)
+            if (dist < bestDist) {
+              best = d
+              bestDist = dist
+            }
+          }
+          id = best.id
+        }
+        for (const [swId, sw] of this.swimmers) this.swimmers.set(swId, teaseAt(sw, p.x, p.y, TEASE_RADIUS_PX * 1.4))
         if (id) this.feedFishAt(id, this.tool.foodId, p)
+        else this.hooks.say('這個魚缸還沒有魚，可以到商店買魚喔！')
         break
       }
       case 'heal': {
@@ -174,7 +188,7 @@ export class Tank2DScene implements Scene {
       case 'tease':
         // a knock on the glass: nearby fish turn towards it and dash
         for (const [id, sw] of this.swimmers) this.swimmers.set(id, teaseAt(sw, p.x, p.y, TEASE_RADIUS_PX))
-        this.effects.push({ ...p, age: 0, icon: 'emote_sparkle.webp' })
+        this.effects.push({ ...p, age: 0, text: '✨', icon: 'emote_sparkle.webp' })
         break
       case 'decor':
         this.decorAt(p, this.tool.itemId)
@@ -182,6 +196,7 @@ export class Tank2DScene implements Scene {
       case 'scrape':
         this.canvas.setPointerCapture?.(e.pointerId)
         this.scrub = p
+        this.effects.push({ ...p, age: 0, text: '🫧' })
         break
     }
   }
@@ -191,7 +206,10 @@ export class Tank2DScene implements Scene {
     const p = this.point(e)
     const distance = Math.hypot(p.x - this.scrub.x, p.y - this.scrub.y)
     this.scrub = p
-    if (distance > 0) this.game.apply((s) => scrapeTank(s, this.zone, scrapeAmount(distance)))
+    if (distance > 0) {
+      this.game.apply((s) => scrapeTank(s, this.zone, scrapeAmount(distance)))
+      if (distance > 12 && this.effects.length < 18) this.effects.push({ ...p, age: 0, text: '✨' })
+    }
   }
 
   private onUp = (): void => {
@@ -317,9 +335,15 @@ export class Tank2DScene implements Scene {
       return
     }
     const palette = getTheme('ocean-blue').palette
+    const colors: Record<Zone, [string, string]> = {
+      freshwater: ['#bfe8df', '#5fa89d'],
+      coral: [palette.water, palette.waterDeep],
+      deepsea: ['#1b3556', '#091526'],
+    }
+    const [top, bottom] = colors[this.zone]
     const water = ctx.createLinearGradient(0, 0, 0, h)
-    water.addColorStop(0, palette.water)
-    water.addColorStop(1, palette.waterDeep)
+    water.addColorStop(0, top)
+    water.addColorStop(1, bottom)
     ctx.fillStyle = water
     ctx.fillRect(0, 0, w, h)
   }

@@ -17,4 +17,6 @@ export interface Scene {
   setTileMode?(ground: Ground | null): void
   /** Which fish room the next display tank belongs to. */
   setBuildZone?(zone: Zone): void
+  /** Walk the keeper to a world coordinate and follow them with the camera. */
+  goTo?(x: number, z: number): void
 }

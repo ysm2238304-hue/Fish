@@ -263,12 +263,20 @@ export class Shop3DScene implements Scene {
       disposeWorld(rt.world)
       rt.textures.forEach((t) => t.dispose())
       rt.renderer.dispose()
-      rt.renderer.forceContextLoss()
       c.remove()
     }
     this.host?.remove()
     this.host = null
     this.pointers.clear()
+  }
+
+  /** Walk the keeper to a world coordinate and follow them with the camera. */
+  goTo(x: number, z: number): void {
+    const rt = this.rt
+    if (!rt) return
+    this.follow = true
+    this.pending = null
+    this.route = findPath(this.pos, { x, z }, rt.obstacles, HALL_BOUNDS)
   }
 
   /** Place furniture from the stock; null leaves build mode. */

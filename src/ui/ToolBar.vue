@@ -6,7 +6,7 @@ import type { Zone } from '../data/types'
 import type { ToolState } from '../scenes/tank2d/interact'
 
 const props = defineProps<{ tool: ToolState; inventory: Record<string, number>; zone: Zone }>()
-const emit = defineEmits<{ pick: [ToolState]; photo: [] }>()
+const emit = defineEmits<{ pick: [ToolState]; photo: []; shop: [] }>()
 
 const stock = (id: string) => props.inventory[id] ?? 0
 /** Everything for sale, and a secret mix once the player has made one. */
@@ -23,7 +23,7 @@ const feedId = computed(() => (props.tool.tool === 'feed' ? props.tool.foodId : 
       <button v-for="f in FOODS" :key="f.id" type="button" :title="foodAbout(f)" :class="{ on: feedId === f.id, empty: stock(f.id) === 0 }" :aria-pressed="feedId === f.id" @click="emit('pick', { tool: 'feed', foodId: f.id })">
         <img :src="assetUrl(f.icon)" alt="" />{{ f.zh }} ×{{ stock(f.id) }}
       </button>
-      <span v-if="FOODS.every((f) => stock(f.id) === 0)" class="hint">沒有飼料了，去商店買吧</span>
+      <button v-if="FOODS.every((f) => stock(f.id) === 0)" type="button" class="shop-link" @click="emit('shop')">沒有飼料了，點此去商店買</button>
     </div>
     <div v-if="tool.tool === 'net'" class="foods">
       <span class="hint">點魚搬進展廳（頭上有王冠＝展出中，產幣多 25%），再點一次撈回缸裡。每區展廳放得下的魚有限（深海 3 條，其他 6 條；到商店買「展示缸」擺出來可以增加）。</span>
@@ -32,7 +32,7 @@ const feedId = computed(() => (props.tool.tool === 'feed' ? props.tool.foodId : 
       <button v-for="d in ownedDecor" :key="d.id" type="button" :class="{ on: decorId === d.id }" :aria-pressed="decorId === d.id" @click="emit('pick', { tool: 'decor', itemId: d.id })">
         <img :src="assetUrl(d.file)" alt="" />{{ d.zh }} ×{{ stock(d.id) }}
       </button>
-      <span v-if="!ownedDecor.length" class="hint">這個缸沒有可擺的裝飾，去商店買吧。點已擺好的裝飾可以收回。</span>
+      <button v-if="!ownedDecor.length" type="button" class="shop-link" @click="emit('shop')">這個缸沒有可擺的裝飾，點此去商店買</button>
       <span v-else class="hint">點魚缸擺放，點已擺好的裝飾收回</span>
     </div>
     <div class="tools">
