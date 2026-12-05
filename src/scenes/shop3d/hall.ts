@@ -161,11 +161,13 @@ export const PLACEMENTS: readonly Placement[] = [
   { id: 'sign_forest', file: 'prop_info_sign.glb', x: 0, z: -3.5, footprint: { w: 0.5, d: 0.34 } },
   { id: 'fern_w1', file: 'prop_fern_tall.glb', x: -3.9, z: 8.6, footprint: { w: 0.6, d: 0.6 } },
   { id: 'fern_w2', file: 'prop_fern_tall.glb', x: -3.9, z: -2.4, footprint: { w: 0.6, d: 0.6 } },
-  // clean deepsea forecourt: open walkway in front of stairs, symmetrical planters, aquarium signboard & plushie rack
+  // clean deepsea forecourt: open walkway in front of stairs, symmetrical jellyfish lamps, giant pearl shell bench, planters, signboard & plushie rack
   { id: 'deepsea_planter_l', file: 'boutique_planter.glb', x: 9.6, z: 2.1, footprint: { w: 0.65, d: 0.65 } },
   { id: 'deepsea_planter_r', file: 'boutique_planter.glb', x: 13.6, z: 2.1, footprint: { w: 0.65, d: 0.65 } },
-  { id: 'annex_bench', file: 'prop_bench.glb', x: 11.6, z: 2.2, rotY: Math.PI, footprint: { w: 1.4, d: 0.48 } },
-  { id: 'deepsea_sign_stand', file: 'boutique_sign_stand.glb', x: 9.4, z: -1.9, rotY: 0.25, footprint: { w: 0.55, d: 0.4 } },
+  { id: 'deepsea_shell_bench', file: 'deepsea_shell_bench.glb', x: 11.6, z: 2.0, rotY: Math.PI, footprint: { w: 1.65, d: 1.05 } },
+  { id: 'deepsea_jelly_lamp_l', file: 'deepsea_jelly_lamp.glb', x: 10.1, z: -1.6, footprint: { w: 0.48, d: 0.48 } },
+  { id: 'deepsea_jelly_lamp_r', file: 'deepsea_jelly_lamp.glb', x: 13.1, z: -1.6, footprint: { w: 0.48, d: 0.48 } },
+  { id: 'deepsea_sign_stand', file: 'boutique_sign_stand.glb', x: 9.1, z: -1.9, rotY: 0.25, footprint: { w: 0.55, d: 0.4 } },
   { id: 'deepsea_plush_rack', file: 'boutique_plush_rack.glb', x: 14.0, z: -0.2, rotY: -Math.PI / 2, footprint: { w: 1.8, d: 0.55 } },
   { id: 'fern_n1', file: 'prop_fern_tall.glb', x: -3, z: -3.5, footprint: { w: 0.6, d: 0.6 } },
   { id: 'fern_n2', file: 'prop_fern_tall.glb', x: 3.2, z: -3.5, footprint: { w: 0.6, d: 0.6 } },
