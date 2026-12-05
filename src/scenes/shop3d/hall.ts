@@ -37,8 +37,8 @@ export interface Placement {
   footprint?: { cx?: number; cz?: number; w: number; d: number }
 }
 
-/** The shop room sits in the prominent east wing of the main lobby; furniture positions are given relative to its centre. */
-export const SHOP = { x: 11.6, z: -1.4 }
+/** The shop pavilion sits at the east end of the north row, aligned with the exhibition rooms; furniture positions are relative to its centre. */
+export const SHOP = { x: 11.6, z: -7.1 }
 const inShop = (lx: number, lz: number) => ({ x: SHOP.x + lx, z: SHOP.z + lz })
 
 const HIDE_FLOOR = ['floor_slab']
@@ -192,15 +192,14 @@ export const PLACEMENTS: readonly Placement[] = [
   { id: 'step_stool', file: 'prop_step_stool.glb', x: 4.3, z: -3.0, footprint: { w: 0.6, d: 0.44 } },
   { id: 'crystals', file: 'prop_glow_crystals.glb', x: 8.1, z: -2.7, footprint: { w: 0.94, d: 0.88 } },
   // the open strip in front of the shop: lawn, a path, a café corner, a photo spot
-  // cozy north-east garden patio (swapped behind the relocated shop)
-  { id: 'annex_tree', file: 'prop_tree_round.glb', x: 14.3, z: -8.3, footprint: { w: 0.5, d: 0.5 } },
-  { id: 'annex_bush', file: 'prop_bush_round.glb', x: 9.8, z: -5.2, footprint: { w: 1.0, d: 0.9 } },
-  { id: 'annex_lamp', file: 'prop_lamp_post.glb', x: 14.3, z: -5.4, footprint: { w: 0.4, d: 0.4 } },
-  { id: 'cafe_table', file: 'prop_cafe_table.glb', x: 11.4, z: -6.8, footprint: { w: 0.9, d: 0.9 } },
-  { id: 'cafe_chair_a', file: 'prop_cafe_chair.glb', x: 10.5, z: -6.8, rotY: Math.PI / 2, footprint: { w: 0.44, d: 0.44 } },
-  { id: 'cafe_chair_b', file: 'prop_cafe_chair.glb', x: 12.3, z: -6.8, rotY: -Math.PI / 2, footprint: { w: 0.44, d: 0.44 } },
-  { id: 'photo_board', file: 'prop_photo_board.glb', x: 13.4, z: -7.4, footprint: { w: 1.3, d: 0.5 } },
-  { id: 'flower_bed', file: 'prop_flower_bed.glb', x: 11.4, z: -8.3, footprint: { w: 2.4, d: 1.2 } },
+  { id: 'annex_tree', file: 'prop_tree_round.glb', x: 14.3, z: -3.7, footprint: { w: 0.5, d: 0.5 } },
+  { id: 'annex_bush', file: 'prop_bush_round.glb', x: 9.8, z: 0.5, footprint: { w: 1.0, d: 0.9 } },
+  { id: 'annex_lamp', file: 'prop_lamp_post.glb', x: 14.5, z: -1.4, footprint: { w: 0.4, d: 0.4 } },
+  { id: 'cafe_table', file: 'prop_cafe_table.glb', x: 11.2, z: -0.9, footprint: { w: 0.9, d: 0.9 } },
+  { id: 'cafe_chair_a', file: 'prop_cafe_chair.glb', x: 10.3, z: -0.9, rotY: Math.PI / 2, footprint: { w: 0.44, d: 0.44 } },
+  { id: 'cafe_chair_b', file: 'prop_cafe_chair.glb', x: 12.1, z: -0.9, rotY: -Math.PI / 2, footprint: { w: 0.44, d: 0.44 } },
+  { id: 'photo_board', file: 'prop_photo_board.glb', x: 13.4, z: -1.4, footprint: { w: 1.3, d: 0.5 } },
+  { id: 'flower_bed', file: 'prop_flower_bed.glb', x: 13.0, z: 1.0, footprint: { w: 2.4, d: 1.2 } },
   // the shop
   // the shop's walls and porthole are built in shopRoom.ts from the hall's own wall materials; the sign hangs on its north wall
   { id: 'shop_awning', file: 'shop_awning.glb', x: SHOP.x - 1.53, z: SHOP.z - 1.78 },
@@ -323,7 +322,7 @@ export function hotspotById(id: string): Hotspot | undefined {
 }
 
 /** Where the keeper first appears: in the lobby, in front of the jellyfish room. */
-export const START: Point2 = { x: 7.4, z: 0.2 }
+export const START: Point2 = { x: 9.4, z: -2.0 }
 
 /** The camera looks from this direction (towards the target), always. Only its target and distance change. */
 export const CAM_DIR = { x: 0.55, y: 0.8, z: 1 }

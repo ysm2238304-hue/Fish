@@ -97,20 +97,70 @@ export function buildShopRoom(T: typeof THREE_NS, materials: ReadonlyMap<string,
     group.add(mesh)
   }
 
-  // Warm boutique pendant lamps hanging from the north awning + soft golden glow
+  // Ornate aquarium boutique details: champagne-gold arch crown, pearl-shell crest, scalloped valance, backlit alcove & pendant lanterns
   const minZ = SHOP.z - SHOP_ROOM.d / 2
+  const h = SHOP_ROOM.wallH
+  const goldMat = new T.MeshStandardMaterial({ color: 0xe8c674, metalness: 0.45, roughness: 0.28 })
+  const pearlMat = new T.MeshStandardMaterial({ color: 0xfffaf0, emissive: 0xfff0cc, emissiveIntensity: 0.45, roughness: 0.15 })
+  const aquaGlowMat = new T.MeshBasicMaterial({ color: 0x9be7f5, transparent: true, opacity: 0.55 })
+  const creamMat = materials.get('wall_white') ?? new T.MeshStandardMaterial({ color: 0xf7f4ea })
+  const tealMat = materials.get('teal_trim') ?? new T.MeshStandardMaterial({ color: 0x3ea8a8 })
+
+  // 1. Curved champagne-gold arch crown & glowing pearl-shell crest over the north wall
+  const arch = new T.Mesh(new T.TorusGeometry(1.55, 0.09, 12, 32, Math.PI), goldMat)
+  arch.position.set(SHOP.x, h + 0.04, minZ + WALL / 2)
+  group.add(arch)
+
+  const crestBack = new T.Mesh(new T.CircleGeometry(1.48, 28, 0, Math.PI), aquaGlowMat)
+  crestBack.position.set(SHOP.x, h + 0.04, minZ + WALL / 2 + 0.02)
+  group.add(crestBack)
+
+  // Sculpted shell fan ribs + luminous pearl centerpiece
+  for (let i = -3; i <= 3; i++) {
+    const rib = new T.Mesh(new T.CylinderGeometry(0.03, 0.06, 0.72, 8), goldMat)
+    const angle = i * 0.24
+    rib.position.set(SHOP.x + Math.sin(angle) * 0.36, h + 0.38 + Math.cos(angle) * 0.24, minZ + WALL / 2 + 0.08)
+    rib.rotation.z = -angle
+    group.add(rib)
+  }
+  const pearl = new T.Mesh(new T.SphereGeometry(0.24, 18, 16), pearlMat)
+  pearl.position.set(SHOP.x, h + 0.32, minZ + WALL / 2 + 0.14)
+  group.add(pearl)
+
+  // 2. Scalloped wave valance along the front of the north awning
+  const scallops = 12
+  for (let i = 0; i < scallops; i++) {
+    const sx = SHOP.x - 2.2 + (i / (scallops - 1)) * 4.4
+    const drop = new T.Mesh(new T.SphereGeometry(0.14, 12, 10), i % 2 === 0 ? tealMat : creamMat)
+    drop.scale.set(1.2, 0.85, 0.45)
+    drop.position.set(sx, h - 0.25, minZ + WALL + 0.72)
+    group.add(drop)
+  }
+
+  // 3. Backlit aqua glass panel inside the north display alcove + gold frame bar
+  const alcoveGlow = new T.Mesh(new T.PlaneGeometry(2.1, 0.62), aquaGlowMat)
+  alcoveGlow.position.set(SHOP.x + 0.95, 1.88, minZ + WALL + 0.06)
+  group.add(alcoveGlow)
+  const goldBar = new T.Mesh(new T.BoxGeometry(2.34, 0.04, 0.04), goldMat)
+  goldBar.position.set(SHOP.x + 0.95, 2.29, minZ + WALL + 0.26)
+  group.add(goldBar)
+
+  // 4. Three warm golden boutique pendant lanterns + soft golden light
   const cordMat = new T.MeshStandardMaterial({ color: 0x5b4636, roughness: 0.7 })
   const bulbMat = new T.MeshBasicMaterial({ color: 0xfff3cc })
   for (const lx of [-1.4, 0, 1.4]) {
     const cord = new T.Mesh(new T.CylinderGeometry(0.015, 0.015, 0.34, 8), cordMat)
-    cord.position.set(SHOP.x + lx, SHOP_ROOM.wallH - 0.4, minZ + WALL + 0.56)
+    cord.position.set(SHOP.x + lx, h - 0.4, minZ + WALL + 0.56)
     group.add(cord)
+    const cap = new T.Mesh(new T.ConeGeometry(0.14, 0.1, 14), goldMat)
+    cap.position.set(SHOP.x + lx, h - 0.52, minZ + WALL + 0.56)
+    group.add(cap)
     const bulb = new T.Mesh(new T.SphereGeometry(0.09, 14, 12), bulbMat)
-    bulb.position.set(SHOP.x + lx, SHOP_ROOM.wallH - 0.58, minZ + WALL + 0.56)
+    bulb.position.set(SHOP.x + lx, h - 0.6, minZ + WALL + 0.56)
     group.add(bulb)
   }
-  const warmLight = new T.PointLight(0xffe6b3, 1.6, 8, 1.5)
-  warmLight.position.set(SHOP.x, SHOP_ROOM.wallH - 0.65, SHOP.z - 0.8)
+  const warmLight = new T.PointLight(0xffe6b3, 1.8, 8.5, 1.4)
+  warmLight.position.set(SHOP.x, h - 0.65, SHOP.z - 0.6)
   group.add(warmLight)
 
   return group

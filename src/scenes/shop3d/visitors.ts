@@ -30,12 +30,12 @@ export const VISIT_SPOTS: readonly Point2[] = [
   { x: -3.8, z: 0.6 },
   { x: -1.6, z: 0.6 },
   { x: -3, z: 1.8 },
-  { x: 7.4, z: 0.2 },
-  { x: 10.8, z: -5.4 },
+  { x: 10.4, z: -3.2 },
+  { x: 10.4, z: -6.4 },
   { x: 7.9, z: 2.1 }, // snack cart
-  { x: 13.4, z: -6.4 }, // photo board
+  { x: 13.4, z: -0.4 }, // photo board
   { x: 1.6, z: 2.1 }, // lobby fountain
-  { x: 11.4, z: -5.8 }, // café table
+  { x: 11.2, z: 0.3 }, // café table
   // the plaza
   { x: 0, z: 10 }, // whale fountain, north side
   { x: 0, z: 14 }, // whale fountain, south side
@@ -51,7 +51,7 @@ export const VISIT_SPOTS: readonly Point2[] = [
   { x: -6.6, z: 12 }, // the gallery on the west wall
   { x: -5.6, z: 17.1 },
   { x: 1.8, z: 18.6 }, // by the street gap
-  { x: 10.2, z: -1.7 }, // in front of the shop counter: where a visitor pays
+  { x: 10.0, z: -6.7 }, // in front of the shop counter: where a visitor pays
 ]
 
 /** Extra places to stop on the east promenade; visitors only go there once the market is open. */

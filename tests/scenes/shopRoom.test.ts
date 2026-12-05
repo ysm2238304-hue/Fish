@@ -15,7 +15,7 @@ describe('shop room', () => {
   it('is the old room\'s size, centred on the shop spot', () => {
     expect(SHOP_ROOM).toEqual({ w: 5.14, d: 4.14, wallH: 2.88 })
     expect(room.minX).toBeCloseTo(9.03, 2)
-    expect(room.maxZ).toBeCloseTo(0.67, 2)
+    expect(room.maxZ).toBeCloseTo(-5.03, 2)
   })
   it('stays inside the room\'s frame (walls may stand 0.25 m outside it)', () => {
     for (const p of parts) {
