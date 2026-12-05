@@ -472,7 +472,7 @@ import * as THREE from 'three'
         ctx.globalAlpha = 1;
       }
       const tex = new THREE.CanvasTexture(canvas);
-      tex.encoding = THREE.sRGBEncoding;
+      tex.colorSpace = THREE.SRGBColorSpace;
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
       textureCache.set(key, tex);
@@ -500,7 +500,7 @@ import * as THREE from 'three'
         ctx.fillRect(x, 0, 1.5, 256);
       }
       const tex = new THREE.CanvasTexture(canvas);
-      tex.encoding = THREE.sRGBEncoding;
+      tex.colorSpace = THREE.SRGBColorSpace;
       textureCache.set(key, tex);
       return tex;
     }
@@ -528,7 +528,7 @@ import * as THREE from 'three'
       ctx.fillStyle = '#94a3b8';
       ctx.fillRect(34, 137, 60, 7);
       const tex = new THREE.CanvasTexture(canvas);
-      tex.encoding = THREE.sRGBEncoding;
+      tex.colorSpace = THREE.SRGBColorSpace;
       return tex;
     }
 
@@ -789,7 +789,7 @@ import * as THREE from 'three'
       }
 
       const tex = new THREE.CanvasTexture(canvas);
-      tex.encoding = THREE.sRGBEncoding;
+      tex.colorSpace = THREE.SRGBColorSpace;
       tex.needsUpdate = true;
       return tex;
     }

@@ -57,7 +57,7 @@ import {
   EMOTES, ENTRANCE, RUSH_EXTRA, SHOP_SPOT_INDEX, TIP_SPOT_INDEXES, VISITOR_COUNT, VISITOR_FILES, VISIT_SPOTS, charmLevel, seatSpots, visitSpots, visitorCount,
   createVisitor, rushActive, saleAmount, saleDue, stepVisitor, tipDue, type Visitor, type VisitorControl,
 } from './visitors'
-import { facingAfter, findPath, isFree, settle, slideMove, walkPose } from './walk'
+import { facingAfter, findPath, isFree, settle, slideMove } from './walk'
 
 type THREE = typeof THREE_NS
 
@@ -118,7 +118,7 @@ interface Runtime {
   swarms: { zone: Zone; swarm: FishSwarm }[]
   bubbles: Bubbles[]
   labels: Map<string, { set(text: string): void; text: string }>
-  visitors: { amp: number; state: Visitor; bb: Billboard; sprite: CharacterSprite; emote: THREE_NS.Sprite; emoteUntil: number; speech: THREE_NS.Sprite; speechUntil: number; nextSpeechAt: number; extra: boolean; charmRank: number; active: boolean; leaving: boolean }[]
+  visitors: { amp: number; state: Visitor; bb: Billboard; rig3d: QCharRig; yaw: number; action: QCharAction; actionUntil: number; displayName: string; sprite: CharacterSprite; emote: THREE_NS.Sprite; emoteUntil: number; speech: THREE_NS.Sprite; speechUntil: number; nextSpeechAt: number; extra: boolean; charmRank: number; active: boolean; leaving: boolean }[]
   visitorControl: VisitorControl
   textures: Map<string, THREE_NS.Texture>
   texturesInFlight: Map<string, Array<{ ok: (t: THREE_NS.Texture) => void; err?: () => void }>>
@@ -729,6 +729,7 @@ export class Shop3DScene implements Scene {
     // (base visitors always walk; a charming hall draws up to 4 more; an order's rush brings the last 5)
     const charmMax = visitorCount(CHARM_CAP) - VISITOR_COUNT
     const files = Array.from({ length: VISITOR_COUNT + charmMax + RUSH_EXTRA }, (_, i) => shuffled[i % shuffled.length])
+    const visitorPresets = QCharEngine.PRESETS.filter((p) => p.role !== '館長').sort(() => Math.random() - 0.5)
     files.forEach((file, i) => {
       const extra = i >= VISITOR_COUNT + charmMax
       const charmRank = i >= VISITOR_COUNT && !extra ? i - VISITOR_COUNT + 1 : 0
@@ -736,8 +737,14 @@ export class Shop3DScene implements Scene {
       const start = wait ? ENTRANCE : VISIT_SPOTS[Math.floor(Math.random() * VISIT_SPOTS.length)] // (base spots only: the market may be closed)
       const bb = createBillboard(T, { tint: WARM, shadow: 0.25 })
       bb.root.position.set(start.x, 0, start.z)
+      bb.root.visible = false
       rt.billboards.push(bb)
       scene.add(bb.root)
+      const preset = visitorPresets[i % visitorPresets.length] ?? QCharEngine.PRESETS[1]
+      const rig3d = QCharEngine.build(T, preset, 'game')
+      rig3d.root.position.set(start.x, groundHeight(start.x, start.z), start.z)
+      rig3d.root.visible = !wait
+      scene.add(rig3d.root)
       const sprite = new CharacterSprite(bb, VISITOR_HEIGHT, load)
       sprite.setKey(file.replace(/\.webp$/, ''))
       const emote = new T.Sprite(new T.SpriteMaterial({ transparent: true, depthTest: false }))
@@ -749,11 +756,15 @@ export class Shop3DScene implements Scene {
       speech.visible = false
       speech.renderOrder = 12
       scene.add(speech)
-      bb.root.visible = !wait
       rt.visitors.push({
         amp: 0,
         state: createVisitor(`v${i}`, file, start, wait ? 0 : Math.random() * 3000),
         bb,
+        rig3d,
+        yaw: 0,
+        action: 'idle',
+        actionUntil: 0,
+        displayName: String(preset.name || '水族館遊客'),
         sprite,
         emote,
         emoteUntil: 0,
@@ -1329,11 +1340,11 @@ export class Shop3DScene implements Scene {
     const ndc = new rt.T.Vector2(((ev.clientX - rect.left) / rect.width) * 2 - 1, -((ev.clientY - rect.top) / rect.height) * 2 + 1)
     rt.raycaster.setFromCamera(ndc, rt.camera)
     const active = rt.visitors.filter((v) => v.active)
-    const hits = rt.raycaster.intersectObjects(active.map((v) => v.bb.root), true)
+    const hits = rt.raycaster.intersectObjects(active.map((v) => v.rig3d.root), true)
     if (!hits.length) return null
     let cur: THREE_NS.Object3D | null = hits[0].object
     while (cur) {
-      const found = active.find((v) => v.bb.root === cur)
+      const found = active.find((v) => v.rig3d.root === cur)
       if (found) return found
       cur = cur.parent
     }
@@ -1354,6 +1365,8 @@ export class Shop3DScene implements Scene {
     v.speech.scale.set(h * aspect, h, 1)
     v.speechUntil = this.clock + 4.4
     v.nextSpeechAt = this.clock + 14 + Math.random() * 10
+    v.action = Math.random() < 0.5 ? 'talk' : 'wave'
+    v.actionUntil = this.clock + 3.5
     const replies = [
       '歡迎光臨！慢慢欣賞喔～ 😊',
       '謝謝喜歡我們的水族館！',
@@ -1488,7 +1501,7 @@ export class Shop3DScene implements Scene {
     const v = this.visitorAt(ev)
     if (v) {
       this.setCursor(CURSOR_HAND)
-      this.hooks.onHoverInfo?.({ name: '水族館遊客', sub: '點擊打招呼聊天 💬', x: ev.clientX, y: ev.clientY })
+      this.hooks.onHoverInfo?.({ name: v.displayName, sub: '點擊打招呼聊天 💬', x: ev.clientX, y: ev.clientY })
       return
     }
     const spot = this.hotspotAt(ev)
@@ -1669,11 +1682,17 @@ export class Shop3DScene implements Scene {
         v.active = false
         v.leaving = false
         v.bb.root.visible = false
+        v.rig3d.root.visible = false
         v.emote.visible = false
         v.speech.visible = false
         continue
       }
-      if (wasMoving && !v.state.moving && v.state.route.length === 0 && !v.leaving) this.visitorArrived(rt, v)
+      if (wasMoving && !v.state.moving && v.state.route.length === 0 && !v.leaving) {
+        this.visitorArrived(rt, v)
+        const arriveAnims: QCharAction[] = ['admire', 'photo', 'look_up', 'idle']
+        v.action = arriveAnims[Math.floor(Math.random() * arriveAnims.length)]
+        v.actionUntil = this.clock + 3.5 + Math.random() * 2.5
+      }
       const showing = this.clock < v.emoteUntil
       v.emote.visible = showing && v.emote.material.map !== null
       if (showing) v.emote.position.set(v.state.pos.x, 1.7 + (1 - (v.emoteUntil - this.clock) / 2.5) * 0.25, v.state.pos.z)
@@ -1699,9 +1718,15 @@ export class Shop3DScene implements Scene {
         v.speech.position.set(v.state.pos.x, yBase + 2.05, v.state.pos.z)
       }
       v.amp = settle(v.amp, v.state.moving, dt)
-      v.bb.root.position.set(v.state.pos.x, groundHeight(v.state.pos.x, v.state.pos.z), v.state.pos.z)
-      v.bb.setPose({ ...walkPose(v.state.walked, v.amp, v.sprite.hasWalkFrames(), v.state.facing), facing: v.state.facing })
-      v.sprite.update(v.state.moving, v.state.walked)
+      const vy = groundHeight(v.state.pos.x, v.state.pos.z)
+      const dx = v.state.pos.x - v.rig3d.root.position.x
+      const dz = v.state.pos.z - v.rig3d.root.position.z
+      if (v.state.moving && Math.hypot(dx, dz) > 0.001) v.yaw = Math.atan2(dx, dz)
+      v.rig3d.root.visible = v.active
+      v.rig3d.root.position.set(v.state.pos.x, vy, v.state.pos.z)
+      v.rig3d.root.rotation.y = v.yaw
+      const vAction: QCharAction = v.state.moving ? 'walk' : this.clock < v.actionUntil ? v.action : 'idle'
+      QCharEngine.animate(v.rig3d, vAction, this.clock, dt)
     }
     for (const [uid, rem] of this.propBounces) {
       const next = rem - dt
