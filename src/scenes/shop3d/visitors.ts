@@ -43,10 +43,10 @@ export const VISIT_SPOTS: readonly Point2[] = [
   { x: 2.3, z: 12 },
   { x: -4.5, z: 8.6 }, // in front of the ocean tunnel
   { x: -4.4, z: 1.2 },
-  { x: 11, z: 10 }, // café garden
-  { x: 13.2, z: 12.6 },
-  { x: 11.6, z: 14.9 }, // picnic table
-  { x: 13.4, z: 8.6 },
+  { x: 9.0, z: 9.2 }, // sea turtle pond
+  { x: 11.8, z: 11.4 }, // between turtle pond & cafe
+  { x: 9.0, z: 15.8 }, // penguin pool
+  { x: 11.8, z: 13.4 }, // viewing penguin pool
   { x: 5.4, z: 6.3 }, // the ticket booth
   { x: -6.6, z: 12 }, // the gallery on the west wall
   { x: -5.6, z: 17.1 },
