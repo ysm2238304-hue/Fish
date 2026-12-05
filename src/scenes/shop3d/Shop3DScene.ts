@@ -172,6 +172,8 @@ export class Shop3DScene implements Scene {
   private avatarShown: string | null = null
   private camTarget: Point2 = { ...INITIAL_TARGET }
   private camDist: number = CAM_LIMITS.initialDist
+  private camYaw = Math.atan2(CAM_DIR.x, CAM_DIR.z)
+  private camPitch = Math.atan2(CAM_DIR.y, Math.hypot(CAM_DIR.x, CAM_DIR.z))
   /** The camera trails the keeper while this is on; dragging the map or the keys turn it off, a tap to walk (or F) turns it back on. */
   private follow = true
   private keysHeld = new Set<string>()
@@ -1213,8 +1215,15 @@ export class Shop3DScene implements Scene {
     }
     if (!this.dragged && this.downAt && Math.hypot(next.x - this.downAt.x, next.z - this.downAt.z) > TAP_SLOP_PX) this.dragged = true
     if (!this.dragged) return
-    // while building, left-drag belongs to placing: the camera pans with the right or middle button (or a finger)
-    if (this.build && ev.pointerType !== 'touch' && (ev.buttons & 6) === 0) return
+    // Right mouse button drag rotates the 3D scene 360° around the target
+    if (ev.pointerType !== 'touch' && (ev.buttons & 2) !== 0) {
+      this.camYaw -= (next.x - prev.x) * 0.0065
+      this.camPitch = Math.max(0.36, Math.min(1.22, this.camPitch + (next.z - prev.z) * 0.005))
+      this.setCursor('grabbing')
+      return
+    }
+    // while building, left-drag belongs to placing: the camera pans with the middle button (or a finger)
+    if (this.build && ev.pointerType !== 'touch' && (ev.buttons & 4) === 0) return
     const rect = rt.renderer.domElement.getBoundingClientRect()
     this.follow = false
     const d = panDelta(next.x - prev.x, next.z - prev.z, rect.height, this.camDist, CAM_FOV)
@@ -1230,7 +1239,7 @@ export class Shop3DScene implements Scene {
         if (this.build && ev.pointerType !== 'touch') this.build.up?.(ev)
       } else {
         if (this.build) this.build.click(ev)
-        else this.pick(ev)
+        else if (ev.button === 0) this.pick(ev)
       }
     }
     if (this.pointers.size === 0) this.dragged = false
@@ -1245,7 +1254,7 @@ export class Shop3DScene implements Scene {
   private onWheel = (ev: WheelEvent): void => {
     ev.preventDefault()
     if (this.build?.wheel?.(ev.deltaY)) return
-    this.camDist = clampDist(this.camDist * Math.exp(ev.deltaY * 0.0012))
+    this.camDist = Math.max(4.5, Math.min(26, this.camDist * Math.exp(ev.deltaY * 0.0012)))
   }
 
   /** The hotspot under a pointer position, if any. */

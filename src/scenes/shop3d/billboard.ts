@@ -27,6 +27,8 @@ export interface Billboard {
   setPose(pose: { lift: number; squash: number; facing: 1 | -1; roll?: number; shadow?: number; turn?: number }): void
   /** Beat a fish's tail: the picture faces right, so its left end bends most. `phase` radians, `amp` as a fraction of the height; amp 0 straightens it. */
   setBend(phase: number, amp: number): void
+  /** Rotate the upright billboard around Y to match the orbiting camera's azimuth. */
+  setYaw?(yaw: number): void
   dispose(): void
 }
 
@@ -110,6 +112,9 @@ export function createBillboard(T: THREE, opts: BillboardOptions = {}): Billboar
       const pos = geo.getAttribute('position') as THREE_NS.BufferAttribute
       for (let i = 0; i < pos.count; i++) pos.setY(i, rest[i * 3 + 1] + bendOffset(0.5 - rest[i * 3], phase, amp))
       pos.needsUpdate = true
+    },
+    setYaw(yaw) {
+      body.rotation.y = yaw
     },
     dispose() {
       geo.dispose()
