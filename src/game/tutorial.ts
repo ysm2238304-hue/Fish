@@ -1,0 +1,87 @@
+import type { SaveData } from '../storage/types'
+
+export interface TutorialStepDef {
+  step: number
+  title: string
+  desc: string
+  actionHint: string
+  reward: number
+  /** Which top-bar / UI capabilities are unlocked during this step. */
+  allow: readonly ('character' | 'build' | 'tank2d' | 'shop')[]
+}
+
+export const TUTORIAL_STEPS: readonly TutorialStepDef[] = [
+  {
+    step: 1,
+    title: '歡迎成為水族館館長！',
+    desc: '先為你的水族館取個響亮的名字，並挑選一位館長頭像吧！大門拱門招牌也會自動換上你的館名。',
+    actionHint: '完成創角視窗並點擊「開始」',
+    reward: 100,
+    allow: ['character'],
+  },
+  {
+    step: 2,
+    title: '親手擺放第一座展示缸',
+    desc: '我們送了你新手建館禮包！請點上方「佈置」按鈕，從下方選取「迷你桌缸」拖拉擺放到廣場上（滾輪或 Q/E/R 可 360° 旋轉）。',
+    actionHint: '點「佈置」→ 擺放 1 座展示缸',
+    reward: 80,
+    allow: ['build'],
+  },
+  {
+    step: 3,
+    title: '妝點水族館門面',
+    desc: '再從新手包裡選一件「海濱繡球棕櫚盆栽」或「水母發光地燈」擺在園區裡，試試用滾輪 360° 調整最漂亮的角度！',
+    actionHint: '在「佈置」模式再擺放 1 件設施或造景',
+    reward: 80,
+    allow: ['build'],
+  },
+  {
+    step: 4,
+    title: '進入 2D 魚缸認識魚群',
+    desc: '館內已經有幾條可愛的小魚在等你囉！請點擊上方「2D 魚缸」按鈕進去看看牠們。',
+    actionHint: '點擊頂部「2D 魚缸」',
+    reward: 50,
+    allow: ['tank2d'],
+  },
+  {
+    step: 5,
+    title: '第一次餵食魚群',
+    desc: '點選魚缸底部工具列的「餵食」，再點魚缸任意位置就能灑下飼料，吸引魚群游過來吃！',
+    actionHint: '在 2D 魚缸使用「餵食」餵魚 1 次',
+    reward: 60,
+    allow: ['tank2d'],
+  },
+  {
+    step: 6,
+    title: '摸摸收金幣',
+    desc: '成魚會持續產出金幣！切換到「摸摸收幣」點一下游動的魚，收取你的第一筆營運收入。',
+    actionHint: '在 2D 魚缸使用「摸摸收幣」點魚 1 次',
+    reward: 80,
+    allow: ['tank2d'],
+  },
+  {
+    step: 7,
+    title: '前往商店擴充你的海生館',
+    desc: '最後一步！打開「🛍 商店」逛逛全新的水族館設施、場景模組與魚種。完成後就正式開館，解除所有新手限制！',
+    actionHint: '點擊頂部「🛍 商店」打開商店',
+    reward: 150,
+    allow: ['shop'],
+  },
+]
+
+export function activeTutorialStep(save: SaveData): TutorialStepDef | null {
+  const s = save.tutorialStep
+  if (!s || s === 'done') return null
+  return TUTORIAL_STEPS.find((t) => t.step === s) ?? null
+}
+
+export function advanceTutorial(save: SaveData): SaveData {
+  const cur = activeTutorialStep(save)
+  if (!cur) return save
+  const next = cur.step >= TUTORIAL_STEPS.length ? 'done' : cur.step + 1
+  return {
+    ...save,
+    player: { ...save.player, coins: save.player.coins + cur.reward },
+    tutorialStep: next,
+  }
+}

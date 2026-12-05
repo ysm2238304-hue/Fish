@@ -53,6 +53,8 @@ export interface SaveData {
   furnitureStock: Record<string, number>
   /** Plaza cells the player re-tiled: "x,z" of the cell to its ground (cells not listed keep their original tile). */
   ground: Record<string, Ground>
+  /** Current gated onboarding tutorial step (1..7) or 'done' once completed (old saves without it are treated as 'done'). */
+  tutorialStep?: number | 'done'
 }
 
 export type SaveErrorCode = 'corrupt' | 'newer-version' | 'storage-unavailable' | 'invalid-code'

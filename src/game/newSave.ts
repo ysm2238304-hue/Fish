@@ -25,8 +25,9 @@ export function createNewSave(now: number, playerName = '我的水族館'): Save
     market: false,
     tunnel: null,
     furniture: [],
-    furnitureStock: {},
+    furnitureStock: { prop_tank_mini_desk: 1, boutique_planter: 2, deepsea_jelly_lamp: 1 },
     ground: {},
+    tutorialStep: 1,
     fish: STARTER_SPECIES.map((speciesId, i) => ({ ...createFish(`f${i + 1}`, speciesId, 'adult'), shown: true })),
   }
 }

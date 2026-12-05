@@ -155,6 +155,19 @@ export const FURNITURE: readonly FurnitureDef[] = [
   f('kit_wall_low_corner', '矮牆轉角柱', '庭園', 'floor', 40, 1, [0.38, 0.38]),
   f('shop_lamp', '商店檯燈', '室內', 'floor', 60, 1, [0.32, 0.32]),
   f('prop_tank_wall_long', '長型牆缸', '展示缸', 'floor', 1200, 4, [3.2, 0.84], undefined, 4),
+  // new aquarium facility & scene modules (all support 360° drag-and-drop placement)
+  f('scene_wave_arch', '海洋波浪小拱門', '庭園', 'floor', 220, 3, [2.8, 0.8]),
+  f('scene_coral_bridge', '海洋星光小拱橋', '地面', 'rug', 240, 3),
+  f('scene_tidepool_pond', '迷你潮間帶水池', '庭園', 'floor', 260, 3, [2.2, 2.2]),
+  f('scene_jelly_arch', '深海發光水母拱門', '展示', 'floor', 320, 4, [2.6, 0.9]),
+  f('facility_dolphin_fountain', '雙海豚跳躍噴泉', '展示', 'floor', 480, 4, [2.4, 2.4]),
+  f('facility_coral_gazebo', '海洋貝殼觀景涼亭', '庭園', 'floor', 520, 4, [3.2, 3.2], 2),
+  f('facility_ticket_kiosk', '自動導覽售票機', '室內', 'floor', 180, 2, [0.9, 0.7]),
+  f('facility_feed_dispenser', '小魚飼料販賣機', '室內', 'floor', 160, 2, [0.85, 0.75]),
+  f('deepsea_jelly_lamp', '水母發光地燈', '展示', 'floor', 90, 2, [0.48, 0.48]),
+  f('deepsea_shell_bench', '巨型珍珠貝殼椅', '庭園', 'floor', 180, 3, [1.65, 1.05], 2),
+  f('boutique_planter', '海濱繡球棕櫚盆栽', '庭園', 'floor', 75, 1, [0.65, 0.65]),
+  f('boutique_giant_whale', '巨型皇冠鯨魚玩偶', '展示', 'floor', 220, 3, [1.1, 0.9]),
 ]
 
 const BY_ID = new Map(FURNITURE.map((d) => [d.id, d]))

@@ -31,6 +31,8 @@ import { SPECIES } from './data/species'
 import { PEARLS } from './data/items'
 import type { ToolState } from './scenes/tank2d/interact'
 import { downloadBlob } from './scenes/tank2d/photo'
+import TutorialOverlay from './ui/TutorialOverlay.vue'
+import { TUTORIAL_STEPS, activeTutorialStep, advanceTutorial } from './game/tutorial'
 
 const props = defineProps<{ game: Game; store: SaveStore; saveStatus: { failed: boolean } }>()
 
@@ -157,6 +159,52 @@ function refresh(): void {
     say(`${zh} 安詳離世，化成了一顆紀念珍珠（在紀念冊裡）`)
   }
   pearlCount = pearls.length
+  checkTutorialProgress()
+}
+
+const tutStep = ref(activeTutorialStep(props.game.save))
+const tutPhase = ref<'intro' | 'active' | 'complete'>(tutStep.value ? (tutStep.value.step === 1 ? 'active' : 'intro') : 'active')
+let initialFoodCount = props.game.save.inventory.food_basic ?? 0
+let initialCoins = props.game.save.player.coins
+
+function tutLocked(cap: 'character' | 'build' | 'tank2d' | 'shop' | 'other'): boolean {
+  const s = tutStep.value
+  if (!s) return false
+  if (cap === 'other') return true
+  return !s.allow.includes(cap)
+}
+
+function checkTutorialProgress(): void {
+  const s = activeTutorialStep(props.game.save)
+  tutStep.value = s
+  if (!s || tutPhase.value === 'complete') return
+  const save = props.game.save
+  let done = false
+  if (s.step === 1) done = save.player.avatar !== null
+  else if (s.step === 2) done = save.furniture.length >= 1
+  else if (s.step === 3) done = save.furniture.length >= 2
+  else if (s.step === 4) done = active.value === 'tank2d'
+  else if (s.step === 5) done = (save.inventory.food_basic ?? 0) < initialFoodCount
+  else if (s.step === 6) done = save.player.coins > initialCoins && active.value === 'tank2d'
+  else if (s.step === 7) done = showShop.value
+  if (done) tutPhase.value = 'complete'
+}
+
+function startTutorialStep(): void {
+  tutPhase.value = 'active'
+  initialFoodCount = props.game.save.inventory.food_basic ?? 0
+  initialCoins = props.game.save.player.coins
+}
+
+function claimTutorialStep(): void {
+  props.game.apply((s) => advanceTutorial(s))
+  const next = activeTutorialStep(props.game.save)
+  tutStep.value = next
+  tutPhase.value = next ? 'intro' : 'active'
+  initialFoodCount = props.game.save.inventory.food_basic ?? 0
+  initialCoins = props.game.save.player.coins
+  if (!next) say('🎉 恭喜完成全部新手任務，正式開館！所有功能已全面解鎖')
+  refresh()
 }
 
 function claim(id: string): void {
@@ -292,20 +340,20 @@ onBeforeUnmount(() => {
         </span>
         <span v-if="care > 0" class="care" role="status">{{ care }} 條魚需要照顧</span>
         <nav class="tabs">
-          <button type="button" title="快捷鍵 1" :class="{ on: active === 'tank2d' }" :aria-pressed="active === 'tank2d'" @click="show('tank2d')">2D 魚缸</button>
-          <button type="button" title="快捷鍵 2" :class="{ on: active === 'aquarium3d' }" :aria-pressed="active === 'aquarium3d'" @click="show('aquarium3d')">3D 水族館</button>
-          <button type="button" class="shop-btn" @click="showShop = true">🛍 商店</button>
-          <button v-if="active === 'aquarium3d' && !build" type="button" title="快捷鍵 B" @click="startBuild(null)">佈置</button>
-          <button type="button" title="快捷鍵 O" @click="showOrders = true">委託<span v-if="orderReady > 0" class="dot">{{ orderReady }}</span></button>
-          <button type="button" title="快捷鍵 M" @click="showMemorial = true">紀念冊</button>
-          <button type="button" title="快捷鍵 K" @click="openBackup">存檔</button>
+          <button type="button" title="快捷鍵 1" :disabled="tutLocked('tank2d')" :class="{ on: active === 'tank2d' }" :aria-pressed="active === 'tank2d'" @click="show('tank2d'); checkTutorialProgress()">2D 魚缸</button>
+          <button type="button" title="快捷鍵 2" :disabled="tutLocked('other')" :class="{ on: active === 'aquarium3d' }" :aria-pressed="active === 'aquarium3d'" @click="show('aquarium3d')">3D 水族館</button>
+          <button type="button" class="shop-btn" :disabled="tutLocked('shop')" @click="showShop = true; checkTutorialProgress()">🛍 商店</button>
+          <button v-if="active === 'aquarium3d' && !build" type="button" title="快捷鍵 B" :disabled="tutLocked('build')" @click="startBuild(null)">佈置</button>
+          <button type="button" title="快捷鍵 O" :disabled="tutLocked('other')" @click="showOrders = true">委託<span v-if="orderReady > 0" class="dot">{{ orderReady }}</span></button>
+          <button type="button" title="快捷鍵 M" :disabled="tutLocked('other')" @click="showMemorial = true">紀念冊</button>
+          <button type="button" title="快捷鍵 K" :disabled="tutLocked('other')" @click="openBackup">存檔</button>
           <button type="button" title="快捷鍵 ?" aria-label="快捷鍵說明" @click="showHelp = true">⌨</button>
         </nav>
       </header>
       <div v-if="saveStatus.failed" class="warn" role="alert">
         ⚠ 目前無法儲存進度（瀏覽器的儲存空間被封鎖或已滿）。關閉頁面後進度可能會消失，請到「存檔」複製備份代碼。
       </div>
-      <GoalBar v-if="goal" :goal="goal.goal" :progress="goal.progress" @claim="claim(goal.goal.id)" />
+      <GoalBar v-if="goal && !tutStep" :goal="goal.goal" :progress="goal.progress" @claim="claim(goal.goal.id)" />
       <nav v-if="active === 'tank2d'" class="zones" aria-label="魚缸">
         <button v-for="z in ZONES" :key="z" type="button" :class="{ on: zone === z }" :aria-pressed="zone === z" @click="pickZone(z)">
           {{ ZONE_LABELS[z] }}
@@ -319,6 +367,7 @@ onBeforeUnmount(() => {
         <button type="button" @click="manager?.scene()?.goTo?.(0, 10.5)">大廣場</button>
       </nav>
     </div>
+    <TutorialOverlay v-if="tutStep && !showCharacter" :step="tutStep" :phase="tutPhase" :total="TUTORIAL_STEPS.length" @start="startTutorialStep" @claim="claimTutorialStep" />
     <ToolBar v-if="active === 'tank2d'" :tool="tool" :inventory="inventory" :zone="zone" @pick="pickTool" @photo="takePhoto" @shop="showShop = true" />
     <p v-if="toast" class="toast" role="status">{{ toast }}</p>
     <p v-if="nearLabel && active === 'aquarium3d' && !build" class="near" aria-live="polite"><kbd>E</kbd> 互動：{{ nearLabel }}</p>
