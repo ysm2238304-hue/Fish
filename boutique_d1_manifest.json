@@ -1,0 +1,79 @@
+{
+  "batch": "D1",
+  "assets": [
+    {
+      "file": "public/assets/models/deepsea_jelly_lamp.glb",
+      "vertices": 3950,
+      "triangles": 2980,
+      "min": [
+        -0.266,
+        0.0,
+        -0.266
+      ],
+      "max": [
+        0.266,
+        1.151,
+        0.266
+      ],
+      "size": [
+        0.532,
+        1.151,
+        0.532
+      ],
+      "bytes": 138980,
+      "materials": [
+        "btq_navy",
+        "ds_aqua",
+        "btq_cream",
+        "btq_screen",
+        "ds_lavender",
+        "btq_glass"
+      ],
+      "nodes": [
+        "deepsea_jelly_lamp",
+        "lamp_base",
+        "lamp_post",
+        "jelly_glow_core",
+        "jelly_tentacles",
+        "jelly_lampshade",
+        "jelly_rim_scallops"
+      ],
+      "id": "deepsea_jelly_lamp"
+    },
+    {
+      "file": "public/assets/models/deepsea_shell_bench.glb",
+      "vertices": 3734,
+      "triangles": 3524,
+      "min": [
+        -0.84,
+        0.0,
+        -0.509
+      ],
+      "max": [
+        0.84,
+        1.38,
+        0.464
+      ],
+      "size": [
+        1.68,
+        1.38,
+        0.973
+      ],
+      "bytes": 138612,
+      "materials": [
+        "btq_navy",
+        "btq_cream",
+        "ds_aqua",
+        "ds_shell_pink"
+      ],
+      "nodes": [
+        "deepsea_shell_bench",
+        "bench_base",
+        "mint_cushion",
+        "giant_seashell_back",
+        "side_pearls"
+      ],
+      "id": "deepsea_shell_bench"
+    }
+  ]
+}
