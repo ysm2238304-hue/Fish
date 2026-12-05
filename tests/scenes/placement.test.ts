@@ -65,27 +65,27 @@ describe('canPlace on the floor', () => {
     expect(issue(at('prop_bench', -1.5, 17.5), [first])).toBe('ok')
   })
   it('refuses within 0.8 m of a visit spot', () => {
-    expect(issue(at('prop_bench', 13.2, 9.6))).toBe('too-close') // the spot at (13.4, 8.6) is 0.76 m away
-    expect(issue(at('prop_bench', 13.2, 9.9))).toBe('ok')
+    expect(issue(at('prop_bench', 8.0, 9.2))).toBe('too-close') // the spot at (9.0, 9.2) is 0.3 m away
+    expect(issue(at('prop_bench', 7.0, 9.2))).toBe('ok')
   })
   it('refuses a piece that would wall off a place visitors go to', () => {
-    // three fences around the café spot (11, 10), a gap too narrow to walk through at each corner; the fourth closes it
-    const ring = [at('prop_fence_2m', 11, 8.8), at('prop_fence_2m', 9.7, 10, 1), at('prop_fence_2m', 12.3, 10, 1)]
-    const last = at('prop_fence_2m', 11, 11.2)
+    // fences around the visit spot (9.0, 9.2) against the turtle pond on its east; the last fence closes it
+    const ring = [at('prop_fence_2m', 8.8, 8.0), at('prop_fence_2m', 7.7, 9.2, 1)]
+    const last = at('prop_fence_2m', 8.8, 10.4)
     expect(issue(last, ring)).toBe('no-route')
     expect(check(last, ring)).toBe('blocked')
-    expect(issue(last, ring.slice(0, 2))).toBe('ok') // with one side still open nobody is shut in
+    expect(issue(last, ring.slice(0, 1))).toBe('ok') // with one side still open nobody is shut in
   })
 })
 
 describe('canPlace for walkable and wall pieces', () => {
   it('never blocks with a rug, stones or a bridge, and they may lie near a visit spot', () => {
-    for (const id of ['prop_rug_round', 'prop_path_stones', 'prop_wood_bridge_small']) expect(check(at(id, 13.4, 8.6)), id).toBe('ok')
+    for (const id of ['prop_rug_round', 'prop_path_stones', 'prop_wood_bridge_small']) expect(check(at(id, 9.0, 9.2)), id).toBe('ok')
   })
   it('refuses a rug outside the build area, on a solid prop, or on another rug', () => {
     expect(check(at('prop_rug_round', 20, 10))).toBe('blocked')
     expect(check(at('prop_rug_round', 6, 7.6))).toBe('blocked')
-    expect(check(at('prop_rug_round', 13.4, 8.6), [at('prop_rug_round', 13.5, 8.6)])).toBe('blocked')
+    expect(check(at('prop_rug_round', 9.0, 9.2), [at('prop_rug_round', 9.1, 9.2)])).toBe('blocked')
   })
   it('accepts a wall piece only on a free, known mount', () => {
     const buoy = (mount: string | undefined, uid = 'b'): PlacedFurniture => ({ uid, itemId: 'deco_ring_buoy', x: 0, z: 0, rot: 0, ...(mount ? { mount } : {}) })

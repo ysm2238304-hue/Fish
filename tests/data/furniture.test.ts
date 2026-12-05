@@ -50,7 +50,7 @@ describe('tank modules in the catalogue', () => {
 })
 
 describe('the I–N furniture batch', () => {
-  const manifest = JSON.parse(readFileSync('in_all35_manifest.json', 'utf8')) as { assets: { file: string; size: number[]; min: number[]; max: number[] }[] }
+  const manifest = JSON.parse(readFileSync('docs/manifests/in_all35_manifest.json', 'utf8')) as { assets: { file: string; size: number[]; min: number[]; max: number[] }[] }
   const NEW = [
     'prop_arch_flower', 'prop_birdbath', 'prop_mailbox_fish', 'prop_hedge_2m', 'prop_tulip_pots', 'prop_pond_small', 'prop_hammock_stand',
     'prop_deck_chair', 'prop_tea_table_set', 'prop_picnic_set', 'prop_stool_round', 'prop_bench_curved',
