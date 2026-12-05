@@ -1,0 +1,308 @@
+{
+  "pack": "aquarium_new_modules_all8_master",
+  "total_models": 8,
+  "batches": [
+    "S1",
+    "S2"
+  ],
+  "assets": [
+    {
+      "file": "public/assets/models/scene_wave_arch.glb",
+      "vertices": 3397,
+      "triangles": 2934,
+      "min": [
+        -1.46,
+        0.0,
+        -0.34
+      ],
+      "max": [
+        1.46,
+        2.954,
+        0.34
+      ],
+      "size": [
+        2.92,
+        2.954,
+        0.68
+      ],
+      "bytes": 123904,
+      "materials": [
+        "btq_navy",
+        "btq_mint",
+        "btq_cream",
+        "ds_aqua",
+        "btq_coral",
+        "btq_peach",
+        "btq_yellow"
+      ],
+      "nodes": [
+        "scene_wave_arch",
+        "arch_columns",
+        "wave_crest",
+        "apex_starfish"
+      ],
+      "id": "scene_wave_arch"
+    },
+    {
+      "file": "public/assets/models/scene_coral_bridge.glb",
+      "vertices": 4098,
+      "triangles": 2472,
+      "min": [
+        -1.08,
+        -0.033,
+        -1.53
+      ],
+      "max": [
+        1.08,
+        1.047,
+        1.53
+      ],
+      "size": [
+        2.16,
+        1.08,
+        3.06
+      ],
+      "bytes": 133768,
+      "materials": [
+        "btq_honey",
+        "btq_honey_light",
+        "btq_navy",
+        "btq_cream",
+        "btq_mint",
+        "btq_screen"
+      ],
+      "nodes": [
+        "scene_coral_bridge",
+        "bridge_deck",
+        "bridge_railings"
+      ],
+      "id": "scene_coral_bridge"
+    },
+    {
+      "file": "public/assets/models/scene_tidepool_pond.glb",
+      "vertices": 3211,
+      "triangles": 3970,
+      "min": [
+        -1.185,
+        0.0,
+        -1.168
+      ],
+      "max": [
+        1.198,
+        0.389,
+        1.156
+      ],
+      "size": [
+        2.384,
+        0.389,
+        2.325
+      ],
+      "bytes": 133496,
+      "materials": [
+        "btq_sand",
+        "btq_cream",
+        "ds_stone_blu",
+        "btq_peach",
+        "btq_coral",
+        "btq_yellow",
+        "btq_leaf",
+        "btq_leaf_dark",
+        "btq_glass"
+      ],
+      "nodes": [
+        "scene_tidepool_pond",
+        "river_stone_ring",
+        "tidepool_contents",
+        "tidepool_water"
+      ],
+      "id": "scene_tidepool_pond"
+    },
+    {
+      "file": "public/assets/models/scene_jelly_arch.glb",
+      "vertices": 5262,
+      "triangles": 4056,
+      "min": [
+        -1.36,
+        0.0,
+        -0.295
+      ],
+      "max": [
+        1.36,
+        3.005,
+        0.295
+      ],
+      "size": [
+        2.72,
+        3.005,
+        0.591
+      ],
+      "bytes": 181412,
+      "materials": [
+        "btq_navy",
+        "btq_mint",
+        "btq_screen",
+        "ds_lavender",
+        "ds_aqua",
+        "btq_glass"
+      ],
+      "nodes": [
+        "scene_jelly_arch",
+        "jelly_arch_frame",
+        "lantern_cores_and_tents",
+        "lantern_glass_bells"
+      ],
+      "id": "scene_jelly_arch"
+    },
+    {
+      "file": "public/assets/models/facility_dolphin_fountain.glb",
+      "vertices": 3784,
+      "triangles": 3032,
+      "min": [
+        -1.2,
+        0.0,
+        -1.2
+      ],
+      "max": [
+        1.2,
+        2.196,
+        1.2
+      ],
+      "size": [
+        2.4,
+        2.196,
+        2.4
+      ],
+      "bytes": 133008,
+      "materials": [
+        "btq_navy",
+        "btq_cream",
+        "btq_mint",
+        "btq_sky",
+        "btq_navy_dark",
+        "btq_glass"
+      ],
+      "nodes": [
+        "facility_dolphin_fountain",
+        "fountain_basin",
+        "leaping_dolphins",
+        "fountain_water"
+      ],
+      "id": "facility_dolphin_fountain"
+    },
+    {
+      "file": "public/assets/models/facility_coral_gazebo.glb",
+      "vertices": 3990,
+      "triangles": 2668,
+      "min": [
+        -1.715,
+        0.0,
+        -1.715
+      ],
+      "max": [
+        1.715,
+        3.156,
+        1.715
+      ],
+      "size": [
+        3.43,
+        3.156,
+        3.43
+      ],
+      "bytes": 137196,
+      "materials": [
+        "btq_navy",
+        "btq_honey",
+        "btq_honey_light",
+        "btq_cream",
+        "btq_mint",
+        "btq_coral"
+      ],
+      "nodes": [
+        "facility_coral_gazebo",
+        "gazebo_deck",
+        "gazebo_columns",
+        "scalloped_dome_roof",
+        "gazebo_benches"
+      ],
+      "id": "facility_coral_gazebo"
+    },
+    {
+      "file": "public/assets/models/facility_ticket_kiosk.glb",
+      "vertices": 2018,
+      "triangles": 1280,
+      "min": [
+        -0.43,
+        0.0,
+        -0.31
+      ],
+      "max": [
+        0.465,
+        1.67,
+        0.439
+      ],
+      "size": [
+        0.895,
+        1.67,
+        0.749
+      ],
+      "bytes": 73536,
+      "materials": [
+        "btq_navy",
+        "btq_cream",
+        "btq_mint",
+        "btq_screen",
+        "btq_coral",
+        "btq_honey",
+        "btq_sky",
+        "btq_yellow"
+      ],
+      "nodes": [
+        "facility_ticket_kiosk",
+        "kiosk_body",
+        "kiosk_screen_and_controls",
+        "brochure_pocket"
+      ],
+      "id": "facility_ticket_kiosk"
+    },
+    {
+      "file": "public/assets/models/facility_feed_dispenser.glb",
+      "vertices": 3410,
+      "triangles": 3200,
+      "min": [
+        -0.4,
+        0.0,
+        -0.396
+      ],
+      "max": [
+        0.4,
+        1.561,
+        0.433
+      ],
+      "size": [
+        0.8,
+        1.561,
+        0.829
+      ],
+      "bytes": 131480,
+      "materials": [
+        "btq_navy",
+        "btq_cream",
+        "btq_mint",
+        "btq_coral",
+        "btq_peach",
+        "btq_yellow",
+        "btq_sky",
+        "btq_glass",
+        "btq_navy_dark"
+      ],
+      "nodes": [
+        "facility_feed_dispenser",
+        "dispenser_body",
+        "fish_food_capsules",
+        "dispenser_glass_dome",
+        "fish_topper"
+      ],
+      "id": "facility_feed_dispenser"
+    }
+  ]
+}
