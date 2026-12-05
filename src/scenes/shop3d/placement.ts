@@ -1,7 +1,7 @@
 import { furnitureById, type FurnitureDef, type PlacedFurniture } from '../../data/furniture'
 import { HALL_BOUNDS, HOTSPOTS, START, obstacleRects, type Placement } from './hall'
 import type { Point2, Rect } from './layout'
-import { BUILD_AREA, MOUNTS, NO_BUILD, type Mount } from './plaza'
+import { BUILD_AREA, FULL_BUILD_AREA, FULL_NO_BUILD, MOUNTS, NO_BUILD, type Mount } from './plaza'
 import { ENTRANCE, visitSpots } from './visitors'
 import { unreachable } from './walk'
 
@@ -75,22 +75,28 @@ export function placementIssue(
   const here: Point2 = { x: candidate.x, z: candidate.z }
   const fixed = obstacleRects(marketOpen, excludeEditable)
   const standing = furnitureObstacles(placed)
+  const area = excludeEditable
+    ? { ...FULL_BUILD_AREA, maxX: marketOpen ? 18.8 : FULL_BUILD_AREA.maxX }
+    : BUILD_AREA
+  const noBuild = excludeEditable ? FULL_NO_BUILD : NO_BUILD
   if (def.kind === 'rug') {
-    if (here.x < BUILD_AREA.minX || here.x > BUILD_AREA.maxX || here.z < BUILD_AREA.minZ || here.z > BUILD_AREA.maxZ) return 'outside'
+    if (here.x < area.minX || here.x > area.maxX || here.z < area.minZ || here.z > area.maxZ) return 'outside'
     if ([...fixed, ...standing].some((r) => contains(r, here))) return 'overlap'
     const twin = placed.some((p) => p.uid !== candidate.uid && furnitureById(p.itemId)?.kind === 'rug' && Math.hypot(p.x - here.x, p.z - here.z) < GRID)
     return twin ? 'overlap' : 'ok'
   }
   const rect = footprintRect(def, here, candidate.rot)
   if (!rect) return 'bad-mount'
-  if (!inside(rect, BUILD_AREA)) return 'outside'
-  if (NO_BUILD.some((r) => overlaps(rect, r))) return 'no-build'
+  if (!inside(rect, area)) return 'outside'
+  if (noBuild.some((r) => overlaps(rect, r))) return 'no-build'
   if ([...fixed, ...standing].some((r) => overlaps(rect, r))) return 'overlap'
-  const stops = [...waypoints(marketOpen), START]
-  if (stops.some((s) => distanceTo(rect, s) < CLEARANCE)) return 'too-close'
+  if (!excludeEditable) {
+    const stops = [...waypoints(marketOpen), START]
+    if (stops.some((s) => distanceTo(rect, s) < CLEARANCE)) return 'too-close'
+  }
   // it must not cut anyone off: everywhere people stop is still reachable from where the keeper starts
   const obstacles = [...fixed, ...standing, rect]
-  return unreachable(START, waypoints(marketOpen), obstacles, HALL_BOUNDS).length > 0 ? 'no-route' : 'ok'
+  return unreachable(START, excludeEditable ? [ENTRANCE] : waypoints(marketOpen), obstacles, HALL_BOUNDS).length > 0 ? 'no-route' : 'ok'
 }
 
 /** Can this piece go here? 'bad-mount' for a wall piece without a free hanging spot, 'blocked' for any other refusal. */

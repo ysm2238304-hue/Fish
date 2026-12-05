@@ -117,6 +117,37 @@ export class BuildMode implements Builder {
       if (uid) this.pickUp(uid)
       return
     }
+    // One-click swap/replace: holding a new item from inventory and clicking an existing placed piece
+    if (this.itemId !== null && this.holding === null) {
+      const targetUid = this.ctx.pieceAt(ev)
+      const target = targetUid ? this.ctx.game.save.furniture.find((p) => p.uid === targetUid) : undefined
+      const newDef = furnitureById(this.itemId)
+      if (target && newDef && newDef.kind !== 'wall') {
+        const swapSpot: FurnitureSpot = {
+          x: target.x,
+          z: target.z,
+          rot: target.rot,
+          ...(newDef.tank ? { zone: this.zone } : {}),
+        }
+        const swapCheck = (save: Parameters<Parameters<Game['apply']>[0]>[0], c: PlacedFurniture) =>
+          canPlace(newDef, c, save.furniture, this.ctx.marketOpen(), !!save.worldMigrated)
+        try {
+          const itemId = this.itemId
+          const oldName = furnitureById(target.itemId)?.name ?? '原物件'
+          this.ctx.game.apply((save) => {
+            const stowed = stowFurniture(save, target.uid)
+            return placeFurniture(stowed, itemId, swapSpot, newFishId(Date.now()), swapCheck)
+          })
+          this.ctx.say(`已將「${oldName}」收回背包，並原位替換為「${newDef.name}」`)
+          this.shown = ''
+          this.ctx.changed()
+          if ((this.ctx.game.save.furnitureStock[itemId] ?? 0) < 1) this.ctx.ended()
+          return
+        } catch {
+          // fall through to normal placement if swap doesn't fit
+        }
+      }
+    }
     const def = this.positioning() ? furnitureById(this.positioning() as string) : undefined
     if (!def) return
     if (!this.spot) return this.ctx.say(def.kind === 'wall' ? '靠近西邊牆上的掛點再點一下' : '這裡不能擺')
@@ -143,6 +174,47 @@ export class BuildMode implements Builder {
     }
     this.shown = ''
     this.ctx.changed()
+  }
+
+  /** Dynamic cursor & hover tooltip for build mode (grab / grabbing / place / swap / blocked). */
+  inspect(ev: { clientX: number; clientY: number }): { cursor: string; tooltip: { name: string; sub: string } | null } {
+    if (this.holding) {
+      const p = this.ctx.game.save.furniture.find((x) => x.uid === this.holding)
+      const def = p ? furnitureById(p.itemId) : undefined
+      const ok = this.verdict === 'ok'
+      return {
+        cursor: ok ? 'grabbing' : 'not-allowed',
+        tooltip: def
+          ? { name: def.name, sub: ok ? '放開左鍵放置・滾輪／Q／E／R 360° 轉向' : '此處無法放置' }
+          : null,
+      }
+    }
+    const hoveredUid = this.ctx.pieceAt(ev)
+    const hoveredPiece = hoveredUid ? this.ctx.game.save.furniture.find((p) => p.uid === hoveredUid) : undefined
+    const hoveredDef = hoveredPiece ? furnitureById(hoveredPiece.itemId) : undefined
+    if (this.itemId) {
+      const def = furnitureById(this.itemId)
+      if (hoveredDef && def && def.kind !== 'wall') {
+        return {
+          cursor: 'alias',
+          tooltip: { name: hoveredDef.name, sub: `左鍵原位替換為「${def.name}」・右鍵取消` },
+        }
+      }
+      const ok = this.verdict === 'ok'
+      return {
+        cursor: ok ? 'copy' : 'not-allowed',
+        tooltip: def
+          ? { name: def.name, sub: ok ? '左鍵放置・滾輪／Q／E／R 360° 轉向' : '此處無法放置' }
+          : null,
+      }
+    }
+    if (hoveredDef) {
+      return {
+        cursor: 'grab',
+        tooltip: { name: hoveredDef.name, sub: '按住左鍵拖拉移動・滾輪／R 360° 轉向・右鍵收回背包' },
+      }
+    }
+    return { cursor: 'default', tooltip: null }
   }
 
   /** Left pointer down: grab a placed piece immediately for direct dragging. */

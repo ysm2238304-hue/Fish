@@ -47,6 +47,7 @@ const name = ref(props.game.save.player.name)
 const coins = ref(props.game.save.player.coins)
 const showBackup = ref(false)
 const showInventory = ref(false)
+const hoverInfo = ref<{ name: string; sub: string; x: number; y: number } | null>(null)
 const exportCode = ref('')
 const importText = ref('')
 const message = ref('')
@@ -330,7 +331,19 @@ onMounted(() => {
       tank.setTool(tool.value)
       return tank
     },
-    aquarium3d: () => new Shop3DScene(props.game, { act: onShopAction, say, unavailable: () => show('tank2d'), built: refresh, buildEnded: () => (build.value = null), near: (label) => (nearLabel.value = label) }),
+    aquarium3d: () =>
+      new Shop3DScene(props.game, {
+        act: onShopAction,
+        say,
+        unavailable: () => show('tank2d'),
+        built: refresh,
+        buildEnded: () => {
+          build.value = null
+          hoverInfo.value = null
+        },
+        near: (label) => (nearLabel.value = label),
+        onHoverInfo: (info) => (hoverInfo.value = info),
+      }),
   })
   show('aquarium3d')
   timer = window.setInterval(() => {
@@ -396,6 +409,14 @@ onBeforeUnmount(() => {
     <ToolBar v-if="active === 'tank2d'" :tool="tool" :inventory="inventory" :zone="zone" @pick="pickTool" @photo="takePhoto" @shop="showShop = true" />
     <p v-if="toast" class="toast" role="status">{{ toast }}</p>
     <p v-if="nearLabel && active === 'aquarium3d' && !build" class="near" aria-live="polite"><kbd>E</kbd> 互動：{{ nearLabel }}</p>
+    <div
+      v-if="hoverInfo && active === 'aquarium3d'"
+      class="hover-tip"
+      :style="{ left: `${hoverInfo.x + 16}px`, top: `${hoverInfo.y + 16}px` }"
+    >
+      <strong>{{ hoverInfo.name }}</strong>
+      <span>{{ hoverInfo.sub }}</span>
+    </div>
     <CharacterSheet v-if="showCharacter" :game="game" :required="props.game.save.player.avatar === null" @done="showCharacter = false; refresh()" @close="showCharacter = false" />
     <OrdersSheet v-if="showOrders" :game="game" @close="showOrders = false" @changed="refresh" />
     <ShortcutsSheet v-if="showHelp" @close="showHelp = false" />
@@ -723,5 +744,29 @@ textarea {
   margin: 0;
   min-height: 1.2em;
   font-size: 0.9rem;
+}
+.hover-tip {
+  position: fixed;
+  z-index: 60;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  max-width: 18rem;
+  padding: 0.42rem 0.72rem;
+  border-radius: 12px;
+  background: rgba(10, 34, 56, 0.88);
+  border: 1px solid rgba(112, 214, 255, 0.45);
+  box-shadow: 0 8px 24px rgba(0, 14, 28, 0.42);
+  backdrop-filter: blur(8px);
+  color: #eef9ff;
+}
+.hover-tip strong {
+  font-size: 0.88rem;
+  color: #ffffff;
+}
+.hover-tip span {
+  font-size: 0.74rem;
+  color: #9ed8f2;
 }
 </style>

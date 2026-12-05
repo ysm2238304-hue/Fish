@@ -91,6 +91,12 @@ export const NO_BUILD: readonly Rect[] = [
   { minX: -2.6, maxX: 2.6, minZ: 9.4, maxZ: 14.6 },
 ]
 
+/** Full-hall editable build area used once default world props are migrated (covers lobby, west wall, plaza, and east promenade). */
+export const FULL_BUILD_AREA: Rect = { minX: -8.6, maxX: 14.6, minZ: -8.5, maxZ: 20.2 }
+
+/** Minimal no-build zone in full-hall mode: only keep the main gate doorway itself clear so visitors can pass. */
+export const FULL_NO_BUILD: readonly Rect[] = [{ minX: -1.4, maxX: 1.4, minZ: 2.6, maxZ: 3.6 }]
+
 /** Where the camera looks to see the plaza as a whole. */
 export const PLAZA_TARGET: Point2 = { x: 3, z: 12 }
 

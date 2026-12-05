@@ -62,6 +62,8 @@ import { facingAfter, findPath, isFree, settle, slideMove, walkPose } from './wa
 type THREE = typeof THREE_NS
 
 /** What the 3D hall needs from the page around it. */
+import { createSpeechTexture, pickVisitorLine } from './visitorSpeech'
+
 export interface Shop3DHooks {
   /** The keeper reached a hotspot and its action should happen (open the shop, open a tank...). */
   act(action: HotspotAction): void
@@ -73,6 +75,8 @@ export interface Shop3DHooks {
   built(): void
   /** Build mode ended on its own (the stock ran out, or Esc). */
   buildEnded(): void
+  /** Hover tooltip for furniture/buildings in 3D view. */
+  onHoverInfo?(info: { name: string; sub: string; x: number; y: number } | null): void
   /** The thing E would use from where the keeper stands (its name), or null when nothing is within reach. */
   near?(label: string | null): void
 }
@@ -110,7 +114,7 @@ interface Runtime {
   swarms: { zone: Zone; swarm: FishSwarm }[]
   bubbles: Bubbles[]
   labels: Map<string, { set(text: string): void; text: string }>
-  visitors: { amp: number; state: Visitor; bb: Billboard; sprite: CharacterSprite; emote: THREE_NS.Sprite; emoteUntil: number; extra: boolean; charmRank: number; active: boolean; leaving: boolean }[]
+  visitors: { amp: number; state: Visitor; bb: Billboard; sprite: CharacterSprite; emote: THREE_NS.Sprite; emoteUntil: number; speech: THREE_NS.Sprite; speechUntil: number; nextSpeechAt: number; extra: boolean; charmRank: number; active: boolean; leaving: boolean }[]
   visitorControl: VisitorControl
   textures: Map<string, THREE_NS.Texture>
   texturesInFlight: Map<string, Array<{ ok: (t: THREE_NS.Texture) => void; err?: () => void }>>
@@ -715,8 +719,26 @@ export class Shop3DScene implements Scene {
       emote.scale.set(0.34, 0.34, 1)
       emote.renderOrder = 11
       scene.add(emote)
+      const speech = new T.Sprite(new T.SpriteMaterial({ transparent: true, depthTest: false }))
+      speech.visible = false
+      speech.renderOrder = 12
+      scene.add(speech)
       bb.root.visible = !wait
-      rt.visitors.push({ amp: 0, state: createVisitor(`v${i}`, file, start, wait ? 0 : Math.random() * 3000), bb, sprite, emote, emoteUntil: 0, extra, charmRank, active: !wait, leaving: false })
+      rt.visitors.push({
+        amp: 0,
+        state: createVisitor(`v${i}`, file, start, wait ? 0 : Math.random() * 3000),
+        bb,
+        sprite,
+        emote,
+        emoteUntil: 0,
+        speech,
+        speechUntil: 0,
+        nextSpeechAt: 2 + Math.random() * 14,
+        extra,
+        charmRank,
+        active: !wait,
+        leaving: false,
+      })
     })
     rt.penguinSprite.setKey('helper_penguin')
 
@@ -1251,17 +1273,34 @@ export class Shop3DScene implements Scene {
     this.rt.renderer.domElement.style.cursor = c
   }
 
-  /** A mouse: a hand over things that can be used, a closed hand while dragging the map. (Not while building: it has its own.) */
+  /** A mouse: dynamic build cursors (grab/grabbing/place/swap/blocked) + hover tooltips for furniture & buildings. */
   private updateCursor(ev: PointerEvent): void {
-    if (this.build || ev.pointerType === 'touch') return
+    if (ev.pointerType === 'touch') return
+    if (this.build) {
+      const inspectable = this.build as { inspect?: (e: PointerEvent) => { cursor: string; tooltip: { name: string; sub: string } | null } }
+      if (inspectable.inspect) {
+        const res = inspectable.inspect(ev)
+        this.setCursor(res.cursor)
+        if (res.tooltip) {
+          this.hooks.onHoverInfo?.({ ...res.tooltip, x: ev.clientX, y: ev.clientY })
+        } else {
+          const spot = this.hotspotAt(ev)
+          this.hooks.onHoverInfo?.(spot ? { name: spot.label, sub: '館內固定建築／展區' , x: ev.clientX, y: ev.clientY } : null)
+        }
+      }
+      return
+    }
     if (this.pointers.size > 0) {
       this.setCursor(this.dragged ? CURSOR_GRABBING : '')
+      this.hooks.onHoverInfo?.(null)
       return
     }
     const now = performance.now()
     if (now - this.hoverAt < 40) return
     this.hoverAt = now
-    this.setCursor(this.hotspotAt(ev) ? CURSOR_HAND : '')
+    const spot = this.hotspotAt(ev)
+    this.setCursor(spot ? CURSOR_HAND : '')
+    this.hooks.onHoverInfo?.(spot ? { name: spot.label, sub: '點擊前往互動', x: ev.clientX, y: ev.clientY } : null)
   }
 
   /** Walk around the furniture to a spot; a new target replaces the old one together with its pending action. */
@@ -1392,6 +1431,10 @@ export class Shop3DScene implements Scene {
 
     this.syncRush(rt)
     this.syncCharm(rt)
+    let activeBubbles = 0
+    for (const v of rt.visitors) {
+      if (v.active && this.clock < v.speechUntil && v.speech.material.map !== null) activeBubbles++
+    }
     for (const v of rt.visitors) {
       if (!v.active) continue
       const wasMoving = v.state.moving
@@ -1402,12 +1445,34 @@ export class Shop3DScene implements Scene {
         v.leaving = false
         v.bb.root.visible = false
         v.emote.visible = false
+        v.speech.visible = false
         continue
       }
       if (wasMoving && !v.state.moving && v.state.route.length === 0 && !v.leaving) this.visitorArrived(rt, v)
       const showing = this.clock < v.emoteUntil
       v.emote.visible = showing && v.emote.material.map !== null
       if (showing) v.emote.position.set(v.state.pos.x, 1.7 + (1 - (v.emoteUntil - this.clock) / 2.5) * 0.25, v.state.pos.z)
+      // Random sightseeing / daily-life speech bubbles above visitors' heads (max 3 at once)
+      if (!v.leaving && this.clock >= v.nextSpeechAt && this.clock >= v.speechUntil && activeBubbles < 3) {
+        const atShop = Math.hypot(v.state.pos.x - SHOP.x, v.state.pos.z - SHOP.z) < 2.4
+        const line = pickVisitorLine(v.state.pos, atShop)
+        const { texture, aspect } = createSpeechTexture(rt.T, line)
+        const oldMap = v.speech.material.map
+        v.speech.material.map = texture
+        v.speech.material.needsUpdate = true
+        oldMap?.dispose()
+        const h = 0.56
+        v.speech.scale.set(h * aspect, h, 1)
+        v.speechUntil = this.clock + 4.2
+        v.nextSpeechAt = this.clock + 12 + Math.random() * 14
+        activeBubbles++
+      }
+      const speaking = this.clock < v.speechUntil && v.speech.material.map !== null
+      v.speech.visible = speaking
+      if (speaking) {
+        const yBase = groundHeight(v.state.pos.x, v.state.pos.z)
+        v.speech.position.set(v.state.pos.x, yBase + 2.05, v.state.pos.z)
+      }
       v.amp = settle(v.amp, v.state.moving, dt)
       v.bb.root.position.set(v.state.pos.x, groundHeight(v.state.pos.x, v.state.pos.z), v.state.pos.z)
       v.bb.setPose({ ...walkPose(v.state.walked, v.amp, v.sprite.hasWalkFrames(), v.state.facing), facing: v.state.facing })
