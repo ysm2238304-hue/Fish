@@ -19,4 +19,6 @@ export interface Scene {
   setBuildZone?(zone: Zone): void
   /** Walk the keeper to a world coordinate and follow them with the camera. */
   goTo?(x: number, z: number): void
+  /** Rebuild the 3D keeper model after customizing appearance in CharacterCreator3D. */
+  reloadKeeper3D?(): void
 }

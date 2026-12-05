@@ -229,6 +229,20 @@ export class Shop3DScene implements Scene {
     this.camDist = clampDist(dist)
   }
 
+  /** Rebuild the 3D keeper model in-place after customizing appearance in CharacterCreator3D. */
+  reloadKeeper3D(): void {
+    const rt = this.rt
+    if (!rt) return
+    rt.scene.remove(rt.keeper3d.root)
+    rt.keeper3d.dispose()
+    const cfg = (this.game.save.player as { qChar?: Record<string, unknown> }).qChar ?? QCharEngine.PRESETS[0]
+    const next = QCharEngine.build(rt.T, cfg, 'game')
+    next.root.position.set(this.pos.x, groundHeight(this.pos.x, this.pos.z), this.pos.z)
+    next.root.rotation.y = this.keeperYaw
+    rt.scene.add(next.root)
+    rt.keeper3d = next
+  }
+
   /** Where a floor point shows on the page (client pixels), for tests and screenshots; null before the hall is ready. */
   project(x: number, z: number, y: number = 0): Point2 | null {
     const rt = this.rt

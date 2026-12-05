@@ -13,7 +13,7 @@ import type { SceneId } from './scenes/types'
 import { ZONES, type Zone } from './data/types'
 import { careCount } from './sim/fish'
 import ShopSheet from './ui/ShopSheet.vue'
-import CharacterSheet from './ui/CharacterSheet.vue'
+import CharacterCreator3D from './ui/CharacterCreator3D.vue'
 import { assetUrl } from './data/assets'
 import ToolBar from './ui/ToolBar.vue'
 import ShortcutsSheet from './ui/ShortcutsSheet.vue'
@@ -49,6 +49,7 @@ const showBackup = ref(false)
 const showInventory = ref(false)
 const showStats = ref(false)
 const fishCount = ref(props.game.save.fish.length)
+const qPortrait = ref<string | null>((props.game.save.player as { qPortrait?: string }).qPortrait ?? null)
 const hoverInfo = ref<{ name: string; sub: string; x: number; y: number } | null>(null)
 const exportCode = ref('')
 const importText = ref('')
@@ -167,6 +168,7 @@ function refresh(): void {
   stock.value = { ...props.game.save.furnitureStock }
   placedCount.value = props.game.save.furniture.length
   fishCount.value = props.game.save.fish.length
+  qPortrait.value = (props.game.save.player as { qPortrait?: string }).qPortrait ?? null
   charm.value = charmOf(props.game.save)
   care.value = careCount(props.game.save.fish)
   goal.value = currentGoal(props.game.save)
@@ -369,8 +371,9 @@ onBeforeUnmount(() => {
     <div class="hud-top">
       <header class="hud-corners">
         <div class="hud-char">
-          <button type="button" class="avatar-frame" title="修改館長與換裝" aria-label="修改館長" @click="showCharacter = true">
-            <img v-if="avatar" :src="assetUrl(`${avatar}.webp`)" alt="" />
+          <button type="button" class="avatar-frame" title="3D 館長創角與換裝" aria-label="修改館長" @click="showCharacter = true">
+            <img v-if="qPortrait" :src="qPortrait" alt="" />
+            <img v-else-if="avatar" :src="assetUrl(`${avatar}.webp`)" alt="" />
             <span v-else class="avatar-fallback">🧑‍✈️</span>
             <span class="lv-badge" :aria-label="`口碑 ${stars} 星`">★{{ stars }}</span>
           </button>
@@ -441,7 +444,7 @@ onBeforeUnmount(() => {
       <strong>{{ hoverInfo.name }}</strong>
       <span>{{ hoverInfo.sub }}</span>
     </div>
-    <CharacterSheet v-if="showCharacter" :game="game" :required="props.game.save.player.avatar === null" @done="showCharacter = false; refresh()" @close="showCharacter = false" />
+    <CharacterCreator3D v-if="showCharacter" :game="game" @done="showCharacter = false; refresh(); manager?.scene()?.reloadKeeper3D?.()" @close="showCharacter = false" />
     <OrdersSheet v-if="showOrders" :game="game" @close="showOrders = false" @changed="refresh" />
     <ShortcutsSheet v-if="showHelp" @close="showHelp = false" />
     <MemorialSheet v-if="showMemorial" :game="game" @close="showMemorial = false" />
