@@ -526,6 +526,58 @@ export class Shop3DScene implements Scene {
     ripple.raycast = () => {}
     scene.add(ripple)
 
+    // Dynamic Aquarium Name Signboard mounted on the main plaza archway (gate_main at x: 0, z: 3)
+    const signCanvas = document.createElement('canvas')
+    signCanvas.width = 768
+    signCanvas.height = 192
+    const signCtx = signCanvas.getContext('2d')
+    const signTex = new T.CanvasTexture(signCanvas)
+    signTex.colorSpace = T.SRGBColorSpace
+    const drawGateSign = (owner: string) => {
+      if (!signCtx) return
+      const label = `${owner || '療癒'}的水族館`
+      signCtx.clearRect(0, 0, 768, 192)
+      // Ocean navy rounded frame + cream inner plate
+      signCtx.fillStyle = '#2e5484'
+      signCtx.beginPath()
+      signCtx.roundRect(8, 8, 752, 176, 36)
+      signCtx.fill()
+      signCtx.fillStyle = '#faf6ec'
+      signCtx.beginPath()
+      signCtx.roundRect(22, 22, 724, 148, 26)
+      signCtx.fill()
+      // Mint wave underline
+      signCtx.strokeStyle = '#56b8b8'
+      signCtx.lineWidth = 6
+      signCtx.beginPath()
+      signCtx.moveTo(96, 142)
+      signCtx.quadraticCurveTo(240, 128, 384, 142)
+      signCtx.quadraticCurveTo(528, 156, 672, 142)
+      signCtx.stroke()
+      // Aquarium title text
+      signCtx.fillStyle = '#20384c'
+      signCtx.font = 'bold 62px system-ui, -apple-system, "Noto Sans TC", sans-serif'
+      signCtx.textAlign = 'center'
+      signCtx.textBaseline = 'middle'
+      signCtx.fillText(`🐟 ${label} 🐟`, 384, 88)
+      signTex.needsUpdate = true
+    }
+    drawGateSign(this.game.save.player.name)
+    const gateSign = new T.Mesh(
+      new T.BoxGeometry(3.2, 0.8, 0.12),
+      [
+        new T.MeshStandardMaterial({ color: 0x2e5484, roughness: 0.6 }),
+        new T.MeshStandardMaterial({ color: 0x2e5484, roughness: 0.6 }),
+        new T.MeshStandardMaterial({ color: 0x2e5484, roughness: 0.6 }),
+        new T.MeshStandardMaterial({ color: 0x2e5484, roughness: 0.6 }),
+        new T.MeshBasicMaterial({ map: signTex }),
+        new T.MeshStandardMaterial({ color: 0x2e5484, roughness: 0.6 }),
+      ],
+    )
+    gateSign.position.set(0, 3.85, 3.22)
+    gateSign.raycast = () => {}
+    scene.add(gateSign)
+
     const textures = new Map<string, THREE_NS.Texture>()
     const keeper = createBillboard(T, { tint: WARM, shadow: 0.28 })
     const penguin = createBillboard(T, { tint: WARM, shadow: 0.25 })
