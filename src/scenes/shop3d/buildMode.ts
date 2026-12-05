@@ -17,6 +17,12 @@ export interface Builder {
   stop(): void
   hover(ev: { clientX: number; clientY: number }): void
   click(ev: { clientX: number; clientY: number; button: number }): void
+  /** Left pointer down: immediately grab a placed piece for direct dragging. */
+  down?(ev: { clientX: number; clientY: number; button: number }): boolean
+  /** Left pointer up after dragging: drop the dragged piece in place. */
+  up?(ev: { clientX: number; clientY: number; button: number }): void
+  /** Mouse wheel while holding/placing: rotate 360° smoothly. Returns true if consumed. */
+  wheel?(deltaY: number): boolean
   /** Returns true when the key was used. */
   key(ev: { key: string }): boolean
   /** For display tanks: which fish room the next tank belongs to. */
@@ -138,14 +144,46 @@ export class BuildMode implements Builder {
     this.ctx.changed()
   }
 
-  /** R turns the piece, Esc leaves (letting go of a held piece first), Delete puts the held piece away. Returns true when handled. */
+  /** Left pointer down: grab a placed piece immediately for direct dragging. */
+  down(ev: { clientX: number; clientY: number; button: number }): boolean {
+    if (ev.button !== 0 || this.itemId !== null || this.holding !== null) return false
+    const uid = this.ctx.pieceAt(ev)
+    if (!uid) return false
+    this.pickUp(uid)
+    this.hover(ev)
+    return true
+  }
+
+  /** Left pointer up after dragging: drop the dragged piece where it landed. */
+  up(ev: { clientX: number; clientY: number; button: number }): void {
+    if (ev.button !== 0 || !this.holding) return
+    this.click(ev)
+  }
+
+  /** Mouse wheel while holding/placing: rotate 360° in smooth 15° steps. */
+  wheel(deltaY: number): boolean {
+    if (!this.positioning()) return false
+    const step = 1 / 6 // 15 degrees (1/6 of a 90° quarter turn)
+    this.rotateBy(deltaY > 0 ? step : -step)
+    return true
+  }
+
+  private rotateBy(delta: number): void {
+    this.rot = (((this.rot + delta) % 4) + 4) % 4
+    this.shown = ''
+    if (this.spot) this.spot = { ...this.spot, rot: this.rot }
+    this.refreshGhost()
+  }
+
+  /** R / E turns clockwise 15°, Q turns counter-clockwise 15° (full 360°), Esc leaves, Delete stows. */
   key(ev: { key: string }): boolean {
     const k = ev.key.toLowerCase()
-    if (k === 'r') {
-      this.rot = ((this.rot + 1) % 4) as Rot
-      this.shown = ''
-      if (this.spot) this.spot = { ...this.spot, rot: this.rot }
-      this.refreshGhost()
+    if (k === 'r' || k === 'e') {
+      this.rotateBy(1 / 6)
+      return true
+    }
+    if (k === 'q') {
+      this.rotateBy(-1 / 6)
       return true
     }
     if (k === 'z' && this.positioning() && furnitureById(this.positioning() as string)?.tank) {

@@ -11,7 +11,7 @@ const GRID = 0.5
 /** How far a piece must stay from a place people stand or arrive at. */
 export const CLEARANCE = 0.8
 
-export type Rot = 0 | 1 | 2 | 3
+export type Rot = number
 
 /** The nearest point of the 0.5 m grid. */
 export function snap(p: Point2): Point2 {
@@ -22,9 +22,17 @@ export function snap(p: Point2): Point2 {
 /** The floor a piece covers once turned and set down at `at`; null for pieces people can walk over or that hang on a wall. */
 export function footprintRect(def: FurnitureDef, at: Point2, rot: Rot): Rect | null {
   if (def.kind !== 'floor' || !def.footprint) return null
-  const turned = rot % 2 === 1
-  const hw = (turned ? def.footprint.d : def.footprint.w) / 2
-  const hd = (turned ? def.footprint.w : def.footprint.d) / 2
+  if (Number.isInteger(rot)) {
+    const turned = ((rot % 2) + 2) % 2 === 1
+    const hw = (turned ? def.footprint.d : def.footprint.w) / 2
+    const hd = (turned ? def.footprint.w : def.footprint.d) / 2
+    return { minX: at.x - hw, maxX: at.x + hw, minZ: at.z - hd, maxZ: at.z + hd }
+  }
+  const rad = (rot * Math.PI) / 2
+  const c = Math.abs(Math.cos(rad))
+  const s = Math.abs(Math.sin(rad))
+  const hw = (def.footprint.w * c + def.footprint.d * s) / 2
+  const hd = (def.footprint.w * s + def.footprint.d * c) / 2
   return { minX: at.x - hw, maxX: at.x + hw, minZ: at.z - hd, maxZ: at.z + hd }
 }
 

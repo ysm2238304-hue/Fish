@@ -31,8 +31,8 @@ export interface PlacedFurniture {
   itemId: string
   x: number
   z: number
-  /** Quarter turns around the vertical axis. */
-  rot: 0 | 1 | 2 | 3
+  /** Rotation around the vertical axis in quarter-turn units [0, 4) (0..360°). */
+  rot: number
   /** The hanging spot it is on (wall items). */
   mount?: string
   /** The fish room a display tank belongs to. */

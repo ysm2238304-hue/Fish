@@ -10,7 +10,7 @@ import { displayCap } from './tanks'
 export interface FurnitureSpot {
   x: number
   z: number
-  rot: 0 | 1 | 2 | 3
+  rot: number
   mount?: string
   zone?: Zone
 }

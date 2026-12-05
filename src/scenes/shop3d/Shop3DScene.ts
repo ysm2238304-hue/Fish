@@ -1142,6 +1142,7 @@ export class Shop3DScene implements Scene {
     if (this.pointers.size === 1) {
       this.downAt = { x: ev.clientX, z: ev.clientY }
       this.dragged = false
+      if (this.build && ev.pointerType !== 'touch') this.build.down?.(ev)
     } else {
       this.dragged = true // a second finger: this is a pinch, not a tap
       this.pinchSpan = this.span()
@@ -1182,9 +1183,13 @@ export class Shop3DScene implements Scene {
     const had = this.pointers.delete(ev.pointerId)
     if (this.pointers.size === 0 && !this.build) this.setCursor('')
     if (this.pointers.size < 2) this.pinchSpan = 0
-    if (had && this.pointers.size === 0 && !this.dragged) {
-      if (this.build) this.build.click(ev)
-      else this.pick(ev)
+    if (had && this.pointers.size === 0) {
+      if (this.dragged) {
+        if (this.build && ev.pointerType !== 'touch') this.build.up?.(ev)
+      } else {
+        if (this.build) this.build.click(ev)
+        else this.pick(ev)
+      }
     }
     if (this.pointers.size === 0) this.dragged = false
   }
@@ -1197,6 +1202,7 @@ export class Shop3DScene implements Scene {
 
   private onWheel = (ev: WheelEvent): void => {
     ev.preventDefault()
+    if (this.build?.wheel?.(ev.deltaY)) return
     this.camDist = clampDist(this.camDist * Math.exp(ev.deltaY * 0.0012))
   }
 
