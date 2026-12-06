@@ -381,6 +381,112 @@ export function buildCoinPressCabinet3D(T: THREE): CoinPressCabinetHandles {
   return { root, rollerA, rollerB, dial, wheel }
 }
 
+export interface PhotoBoothCabinetHandles {
+  root: THREE_NS.Group
+  curtain: THREE_NS.Object3D
+  ringLight: THREE_NS.Mesh
+  flashLight: THREE_NS.PointLight
+}
+
+/**
+ * Shared deluxe rounded-bevel anime Photo Booth (used by BOTH 3D hall and first-person stage).
+ * Includes floor plinth, brass curtain rod + pleated curtain, non-clipping ring light, stool, and framed photo-exit slot.
+ */
+export function buildPhotoBoothCabinet3D(T: THREE, opts?: { includeHallBackdrop?: boolean }): PhotoBoothCabinetHandles {
+  const root = new T.Group()
+  root.name = 'interactive_photo_booth'
+
+  const navyMat = mat(T, 0x2665a6, 'navy_wall')
+  const bodyMat = mat(T, 0x52c2ff, 'body_wall')
+  const frontMat = mat(T, 0x63d2ff, 'body_wall')
+  const creamMat = mat(T, 0xfff5e0, 'cream')
+  const coralMat = mat(T, 0xff8fab, 'marquee_glow', { emissive: 0xff6b9d })
+  const brassMat = mat(T, 0xffd166, 'brass')
+  const darkMat = mat(T, 0x102740, 'dark_slot')
+
+  // Grounded floor plinth (y = 0..0.06)
+  const plinth = new T.Mesh(createRoundedBoxGeometry(T, 1.24, 0.06, 1.12, 0.04, 0.01), navyMat)
+  plinth.position.set(-0.04, 0.03, 0)
+  root.add(plinth)
+
+  // Rounded-bevel walls (y = 0.06..1.92)
+  const backWall = new T.Mesh(createRoundedBoxGeometry(T, 1.2, 1.86, 0.1, 0.03, 0.008), navyMat)
+  backWall.position.set(-0.04, 0.99, -0.5)
+  const leftWall = new T.Mesh(createRoundedBoxGeometry(T, 0.1, 1.86, 1.06, 0.03, 0.008), bodyMat)
+  leftWall.position.set(-0.6, 0.99, 0)
+  const frontLeftWall = new T.Mesh(createRoundedBoxGeometry(T, 0.56, 1.86, 0.09, 0.03, 0.008), frontMat)
+  frontLeftWall.position.set(-0.34, 0.99, 0.48)
+  root.add(backWall, leftWall, frontLeftWall)
+
+  // Rounded pastel-coral marquee canopy + cream trim band + brass camera crest
+  const roofBand = new T.Mesh(createRoundedBoxGeometry(T, 1.26, 0.05, 1.14, 0.03, 0.008), creamMat)
+  roofBand.position.set(-0.04, 1.93, 0)
+  const roof = new T.Mesh(createRoundedBoxGeometry(T, 1.24, 0.2, 1.12, 0.05, 0.014), coralMat)
+  roof.position.set(-0.04, 2.04, 0)
+  const crest = new T.Mesh(createRoundedBoxGeometry(T, 0.36, 0.12, 0.05, 0.03, 0.006), brassMat)
+  crest.position.set(-0.04, 2.04, 0.56)
+  root.add(roofBand, roof, crest)
+
+  // Brass entrance curtain rod + pleated cream curtain (never floating!)
+  const curtainRod = new T.Mesh(new T.CylinderGeometry(0.014, 0.014, 0.96, 10), brassMat)
+  curtainRod.rotation.x = Math.PI / 2
+  curtainRod.position.set(0.54, 1.86, 0.02)
+  const curtain = new T.Group()
+  curtain.position.set(0.54, 1.85, 0.18)
+  for (let i = 0; i < 4; i++) {
+    const pleat = new T.Mesh(new T.CylinderGeometry(0.035, 0.04, 1.56, 10), creamMat)
+    pleat.position.set(0, -0.78, -0.24 + i * 0.16)
+    curtain.add(pleat)
+  }
+  root.add(curtainRod, curtain)
+
+  // Non-clipping interior ring light + camera lens mounted on front-left inner face (angled toward center)
+  const camMount = new T.Group()
+  camMount.position.set(-0.36, 1.38, 0.36)
+  camMount.rotation.y = 0.45
+  const ringLight = new T.Mesh(
+    new T.TorusGeometry(0.14, 0.02, 12, 24),
+    mat(T, 0xffffff, 'ring_glow', { emissive: 0xfff3c4 }),
+  )
+  const lens = new T.Mesh(new T.CylinderGeometry(0.04, 0.048, 0.05, 14), darkMat)
+  lens.rotation.x = Math.PI / 2
+  camMount.add(ringLight, lens)
+  const flashLight = new T.PointLight(0xfff8e6, 0, 5)
+  flashLight.position.set(-0.24, 1.32, 0.18)
+  root.add(camMount, flashLight)
+
+  // Cute pastel-yellow swivel stool inside booth resting on plinth (y = 0.06)
+  const stoolBase = new T.Mesh(new T.CylinderGeometry(0.14, 0.18, 0.04, 14), brassMat)
+  stoolBase.position.set(0.16, 0.08, -0.02)
+  const stoolPost = new T.Mesh(new T.CylinderGeometry(0.028, 0.028, 0.36, 10), mat(T, 0xdcebf7, 'chrome'))
+  stoolPost.position.set(0.16, 0.28, -0.02)
+  const stoolSeat = new T.Mesh(new T.CylinderGeometry(0.17, 0.16, 0.07, 16), brassMat)
+  stoolSeat.position.set(0.16, 0.48, -0.02)
+  root.add(stoolBase, stoolPost, stoolSeat)
+
+  // Framed recessed outer photo-exit slot + golden catcher ledge on front-left wall
+  const slotFrame = createTrimFrame(T, 0.24, 0.08, 0.026, 0.038, creamMat)
+  slotFrame.position.set(-0.3, 0.78, 0.53)
+  const slotDark = new T.Mesh(new T.BoxGeometry(0.24, 0.08, 0.045), darkMat)
+  slotDark.position.set(-0.3, 0.78, 0.52)
+  const slotLedge = new T.Mesh(createRoundedBoxGeometry(T, 0.28, 0.028, 0.1, 0.012, 0.004), brassMat)
+  slotLedge.position.set(-0.3, 0.71, 0.565)
+  root.add(slotFrame, slotDark, slotLedge)
+
+  if (opts?.includeHallBackdrop) {
+    const backdropPanel = new T.Mesh(
+      new T.PlaneGeometry(0.86, 1.38),
+      mat(T, 0x2d74b8, 'backdrop', { emissive: 0x3ba7ff }),
+    )
+    backdropPanel.position.set(-0.02, 1.04, -0.43)
+    root.add(backdropPanel)
+  }
+
+  applyAnimeToonStyle(T, root, { outline: true })
+  root.add(createContactShadow(T, 0.74, 0.66, 0.26))
+  return { root, curtain, ringLight, flashLight }
+}
+
 /**
  * Build full cel-shaded anime 3D cabinet models for the interactive facilities in the 3D hall & thumbnails.
  * Origin is centered horizontally at (0, 0, 0) with the bottom resting on Y = 0.
@@ -392,42 +498,5 @@ export function buildInteractiveMachine3D(T: THREE, itemId: string): THREE_NS.Gr
   if (itemId === 'interactive_coin_press') {
     return buildCoinPressCabinet3D(T).root
   }
-
-  const root = new T.Group()
-  root.name = itemId
-
-  {
-    // interactive_photo_booth
-    const back = new T.Mesh(new T.BoxGeometry(1.16, 1.92, 0.12), mat(T, 0x2665a6, 'navy_wall'))
-    back.position.set(0, 0.96, -0.46)
-    const left = new T.Mesh(new T.BoxGeometry(0.12, 1.92, 1.02), mat(T, 0x52c2ff, 'body_wall'))
-    left.position.set(-0.52, 0.96, 0)
-    const frontLeft = new T.Mesh(new T.BoxGeometry(0.54, 1.92, 0.1), mat(T, 0x63d2ff, 'body_wall'))
-    frontLeft.position.set(-0.27, 0.96, 0.46)
-    const roof = new T.Mesh(new T.BoxGeometry(1.22, 0.2, 1.08), mat(T, 0xff8fab, 'marquee_glow', { emissive: 0xff6b9d }))
-    roof.position.set(0, 2.0, 0)
-    // Cream curtain on entrance side
-    const curtain = new T.Mesh(new T.BoxGeometry(0.06, 1.56, 0.66), mat(T, 0xfff4d9, 'curtain'))
-    curtain.position.set(0.54, 1.04, 0.12)
-    // Interior glowing ocean backdrop panel + ring light
-    const backdropPanel = new T.Mesh(new T.PlaneGeometry(0.86, 1.38), mat(T, 0x2d74b8, 'backdrop', { emissive: 0x3ba7ff }))
-    backdropPanel.position.set(0.02, 1.04, -0.39)
-    const ring = new T.Mesh(new T.TorusGeometry(0.14, 0.022, 10, 20), mat(T, 0xffffff, 'ring_glow', { emissive: 0xfff3c4 }))
-    ring.rotation.y = Math.PI / 2
-    ring.position.set(-0.44, 1.26, -0.02)
-    // Recessed photo dispenser slot bezel + dark opening + golden ledge on outer front-left
-    const slotBezel = new T.Mesh(new T.BoxGeometry(0.28, 0.14, 0.05), mat(T, 0xfff4d9, 'slot_bezel'))
-    slotBezel.position.set(-0.28, 0.82, 0.51)
-    const slot = new T.Mesh(new T.BoxGeometry(0.22, 0.05, 0.06), mat(T, 0x0f253d, 'dark_slot'))
-    slot.position.set(-0.28, 0.82, 0.518)
-    const slotLedge = new T.Mesh(new T.BoxGeometry(0.26, 0.025, 0.09), mat(T, 0xffd95a, 'slot_ledge'))
-    slotLedge.position.set(-0.28, 0.75, 0.55)
-    // Stool inside booth
-    const stool = new T.Mesh(new T.CylinderGeometry(0.16, 0.14, 0.44, 14), mat(T, 0xffd95a, 'stool'))
-    stool.position.set(0.16, 0.22, -0.02)
-    root.add(back, left, frontLeft, roof, curtain, backdropPanel, ring, slotBezel, slot, slotLedge, stool)
-  }
-
-  applyAnimeToonStyle(T, root, { outline: true })
-  return root
+  return buildPhotoBoothCabinet3D(T, { includeHallBackdrop: true }).root
 }

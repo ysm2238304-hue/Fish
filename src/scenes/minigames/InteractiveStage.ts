@@ -1,9 +1,16 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { applyAnimeToonStyle } from '../shop3d/toonStyle'
-import { createAquariumStudioBackdrop, createContactShadow, createRoundedBoxGeometry, createTrimFrame, createWoodDisplayTable } from '../shop3d/machineGeometry'
-import { buildClawCabinet3D, buildCoinPressCabinet3D } from '../shop3d/interactiveMachines'
-import { getNamedAnchorLocal, getNamedAnchorWorld, groundObjectToY, measureBounds } from './anchorUtils'
+import {
+  createAquariumStudioBackdrop,
+  createContactShadow,
+  createCorkboardFloorStand,
+  createRoundedBoxGeometry,
+  createTrimFrame,
+  createWoodDisplayTable,
+} from '../shop3d/machineGeometry'
+import { buildClawCabinet3D, buildCoinPressCabinet3D, buildPhotoBoothCabinet3D } from '../shop3d/interactiveMachines'
+import { findMeshByName, getNamedAnchorLocal, getNamedAnchorWorld, groundObjectToY, measureBounds } from './anchorUtils'
 import { CameraDirector, type CameraShot } from './CameraDirector'
 import { MachineFSM, type MachineState } from './MachineFSM'
 import type { InteractiveResultsSave, MedallionKind } from '../../storage/types'
@@ -601,70 +608,54 @@ export class InteractiveStage {
 
   // ==================== MACHINE 4: PHOTO BOOTH ====================
   private async buildPhotoBooth(): Promise<void> {
-    const booth = new THREE.Group()
-    const body = new THREE.Mesh(new THREE.BoxGeometry(1.18, 1.95, 1.06), toonMat(0x47b5ff))
-    body.position.set(-0.08, 0.975, -0.02)
-    // Open interior cutout look: side/back walls
-    booth.clear()
-    const backWall = new THREE.Mesh(new THREE.BoxGeometry(1.18, 1.95, 0.1), toonMat(0x2867a8))
-    backWall.position.set(-0.05, 0.975, -0.52)
-    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.95, 1.06), toonMat(0x52c2ff))
-    leftWall.position.set(-0.62, 0.975, 0)
-    // Outer front-left wall + recessed dark photo-exit slot + tray ledge (zero clipping!)
-    const frontLeftWall = new THREE.Mesh(new THREE.BoxGeometry(0.56, 1.95, 0.08), toonMat(0x63d2ff))
-    frontLeftWall.position.set(-0.34, 0.975, 0.49)
-    const slotBezel = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.14, 0.05), toonMat(0xfff4d9))
-    slotBezel.position.set(-0.3, 0.78, 0.53)
-    const slotDark = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.05, 0.06), toonMat(0x0f253d))
-    slotDark.position.set(-0.3, 0.78, 0.535)
-    const slotLedge = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.025, 0.09), toonMat(0xffd95a))
-    slotLedge.position.set(-0.3, 0.71, 0.565)
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.14, 1.12), toonMat(0xff8fab))
-    roof.position.set(-0.05, 1.96, 0)
-    const curtain = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.55, 0.62), toonMat(0xfff4d9))
-    curtain.position.set(0.52, 1.08, 0.2)
-    this.boothCurtain = curtain
-    // Ring light inside booth
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.022, 10, 24), toonMat(0xffffff, { emissive: 0xfff3c4 }))
-    ring.rotation.y = Math.PI / 2
-    ring.position.set(-0.54, 1.24, -0.02)
-    this.boothRingLight = ring
-    const flash = new THREE.PointLight(0xfff8e6, 0, 5)
-    flash.position.set(-0.35, 1.24, -0.02)
-    this.boothFlashLight = flash
-    booth.add(backWall, leftWall, frontLeftWall, slotBezel, slotDark, slotLedge, roof, curtain, ring, flash)
-    applyAnimeToonStyle(THREE, booth, { outline: true })
-    this.scene.add(booth)
+    const cab = buildPhotoBoothCabinet3D(THREE)
+    this.boothCurtain = cab.curtain
+    this.boothRingLight = cab.ringLight
+    this.boothFlashLight = cab.flashLight
+    this.scene.add(cab.root)
 
-    // Load booth_interior_backdrop.glb inside booth
+    // Load booth_interior_backdrop.glb cleanly flush against the inner left wall (zero ring-light overlap!)
     const backdrop = await this.loadModel('booth_interior_backdrop.glb', true)
-    backdrop.position.set(-0.48, 0.48, -0.02)
+    backdrop.position.set(-0.47, 0.44, -0.02)
     backdrop.rotation.y = Math.PI / 2
     this.scene.add(backdrop)
     this.boothBackdrop = backdrop
 
-    // Load booth_photo_props.glb (crown + shell glasses)
+    // Load booth_photo_props.glb (crown + shell glasses) posed nicely above the booth stool for crisp portrait framing
     const propsObj = await this.loadModel('booth_photo_props.glb', true)
-    propsObj.position.set(-0.22, 1.18, -0.02)
+    propsObj.position.set(-0.18, 1.16, -0.02)
     propsObj.rotation.y = Math.PI / 2
     this.scene.add(propsObj)
     this.boothProps = propsObj
 
-    // Load prop_polaroid_3d.glb
+    // Load prop_polaroid_3d.glb and bind directly to its native `photo_canvas` mesh (zero Z-fighting!)
     const polaroid = await this.loadModel('prop_polaroid_3d.glb', true)
     polaroid.visible = false
-    const photoPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.14), new THREE.MeshBasicMaterial({ color: 0x333a45 }))
-    photoPlane.position.set(0, 0.12, 0.012)
-    polaroid.add(photoPlane)
-    this.polaroidPhotoMat = photoPlane.material as THREE.MeshBasicMaterial
+    const canvasMesh = findMeshByName(polaroid, 'photo_canvas')
+    const photoMat = new THREE.MeshBasicMaterial({ color: 0x333a45 })
+    if (canvasMesh) {
+      canvasMesh.material = photoMat
+    } else {
+      const fallbackPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.14), photoMat)
+      fallbackPlane.position.set(0, 0.12, 0.011)
+      polaroid.add(fallbackPlane)
+    }
+    this.polaroidPhotoMat = photoMat
     this.scene.add(polaroid)
     this.polaroidObj = polaroid
 
-    // Load prop_photo_corkboard.glb beside booth + restore saved polaroids with 3D push-pins
+    // Grounded wooden floor stand supporting prop_photo_corkboard.glb cleanly from y = 0 (zero floating!)
+    const boardBaseY = 0.72
     const cork = await this.loadModel('prop_photo_corkboard.glb', true)
+    const corkBounds = measureBounds(cork)
+    const stand = createCorkboardFloorStand(THREE, Math.max(1.18, corkBounds.size.x), boardBaseY)
+
     const corkGrp = new THREE.Group()
-    corkGrp.position.set(-1.35, 0.88, 0.12)
+    corkGrp.position.set(-1.42, 0, 0.12)
     corkGrp.rotation.y = 0.25
+    corkGrp.add(stand)
+    cork.position.set(0, boardBaseY, 0)
+    groundObjectToY(cork, boardBaseY)
     corkGrp.add(cork)
     this.scene.add(corkGrp)
     this.corkboardGroup = corkGrp
@@ -673,31 +664,40 @@ export class InteractiveStage {
     for (let i = 0; i < saved.length; i++) {
       const p = await this.loadModel('prop_polaroid_3d.glb', true)
       p.position.copy(this.corkSlotLocal(i))
-      p.rotation.set(0, 0, ((i % 3) - 1) * 0.06)
+      p.rotation.set(0, 0, ((i % 3) - 1) * 0.05)
       this.attachPushPin(p, i)
       corkGrp.add(p)
     }
   }
 
+  private corkSlotName(idx: number): string {
+    return `pin_slot_${(idx % 8) + 1}`
+  }
+
   private corkSlotLocal(idx: number): THREE.Vector3 {
     const slot = idx % 8
-    return new THREE.Vector3(-0.36 + (slot % 4) * 0.24, 0.22 - Math.floor(slot / 4) * 0.28, 0.08)
+    const fallback = new THREE.Vector3(-0.375 + (slot % 4) * 0.25, 0.72 + (slot < 4 ? 0.64 : 0.3), 0.058)
+    if (!this.corkboardGroup) return fallback
+    const anchor = getNamedAnchorLocal(this.corkboardGroup, this.corkSlotName(slot), fallback)
+    // Shift slightly forward (+0.008) so polaroid frame sits flush on cork surface with zero Z-fighting
+    anchor.z += 0.008
+    // Center polaroid vertically on the pin_slot anchor (prop_polaroid_3d.glb has minY=0, maxY=0.22)
+    anchor.y -= 0.11
+    return anchor
   }
 
   private attachPushPin(polaroid: THREE.Object3D, colorIdx: number): void {
     const pinColors = [0xff5c7a, 0xffd166, 0x52c4ff, 0x72e09b]
-    const pinHead = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 10), toonMat(pinColors[colorIdx % pinColors.length]))
-    pinHead.position.set(0, 0.21, 0.022)
+    const pinHead = new THREE.Mesh(new THREE.SphereGeometry(0.017, 10, 10), toonMat(pinColors[colorIdx % pinColors.length]))
+    pinHead.position.set(0, 0.205, 0.022)
     const pinShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.022, 8), toonMat(0xdcebf7))
     pinShaft.rotation.x = Math.PI / 2
-    pinShaft.position.set(0, 0.21, 0.008)
+    pinShaft.position.set(0, 0.205, 0.008)
     polaroid.add(pinHead, pinShaft)
   }
 
   setPhotoTheme(theme: PhotoTheme): void {
     this.photoTheme = theme
-    const tint: Record<PhotoTheme, number> = { jelly: 0x243b6b, coral: 0x2a6c7a, polar: 0x6ba7d6 }
-    this.scene.background = new THREE.Color(tint[theme])
     if (this.boothBackdrop) {
       this.boothBackdrop.traverse((c) => {
         if (c.name.includes('jelly')) c.visible = theme === 'jelly'
@@ -754,15 +754,17 @@ export class InteractiveStage {
       this.photoStoreTimer = 0
       this.photoTargetSlot = this.results.photoWall.length % 8
       this.photoFlyFrom.copy(this.polaroidObj.position)
-      const slotWorld = this.corkSlotLocal(this.photoTargetSlot)
-      this.corkboardGroup.updateMatrixWorld(true)
-      this.corkboardGroup.localToWorld(slotWorld)
-      this.photoFlyTo.copy(slotWorld)
-      // Frame the EXACT pin slot on the 3D corkboard!
+      const slotWorld = getNamedAnchorWorld(
+        this.corkboardGroup,
+        this.corkSlotName(this.photoTargetSlot),
+        this.corkSlotLocal(this.photoTargetSlot),
+      )
+      this.photoFlyTo.set(slotWorld.x, slotWorld.y - 0.11, slotWorld.z + 0.01)
+      // Frame the EXACT GLB pin_slot on the floor-standing 3D corkboard!
       this.director.goTo({
         id: 'photo_wall_exact',
-        pos: [slotWorld.x + 0.14, slotWorld.y + 0.06, slotWorld.z + 0.68],
-        lookAt: [slotWorld.x, slotWorld.y + 0.06, slotWorld.z],
+        pos: [slotWorld.x + 0.16, slotWorld.y + 0.02, slotWorld.z + 0.68],
+        lookAt: [slotWorld.x, slotWorld.y, slotWorld.z],
         fov: 28,
         durationMs: 680,
         easing: 'cubicInOut',
