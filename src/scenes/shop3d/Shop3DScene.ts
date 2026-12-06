@@ -1495,19 +1495,28 @@ export class Shop3DScene implements Scene {
     }
     this.sayAboveKeeper(res.message, 3.6)
     this.keeperAction =
-      interaction.kind === 'photo' ? 'photo'
-        : interaction.kind === 'plush' || interaction.kind === 'pond' || interaction.kind === 'plant' ? 'pet'
+      interaction.kind === 'photo' || interaction.kind === 'photobooth' || interaction.kind === 'corkboard' ? 'photo'
+        : interaction.kind === 'plush' || interaction.kind === 'plush_arcade' || interaction.kind === 'pond' || interaction.kind === 'plant' ? 'pet'
           : interaction.kind === 'service' && def.id.includes('snack') ? 'drink'
             : interaction.kind === 'telescope' || interaction.kind === 'knowledge' ? 'look_up'
               : 'wave'
     this.keeperActionUntil = this.clock + 2.8
     const now = Date.now()
     const readyAt = this.propCooldowns.get(uid) ?? 0
-    if (res.coins && now >= readyAt) {
+    if ((res.coins || res.grantItemId) && now >= readyAt) {
       this.propCooldowns.set(uid, now + 30_000)
-      this.game.apply((save) => ({ ...save, player: { ...save.player, coins: save.player.coins + res.coins! } }))
+      this.game.apply((save) => {
+        const nextStock = res.grantItemId
+          ? { ...save.furnitureStock, [res.grantItemId]: (save.furnitureStock[res.grantItemId] ?? 0) + 1 }
+          : save.furnitureStock
+        return {
+          ...save,
+          player: { ...save.player, coins: save.player.coins + (res.coins ?? 0) },
+          furnitureStock: nextStock,
+        }
+      })
       this.hooks.built()
-      this.hooks.say(`${res.message} (+${res.coins} 金幣)`)
+      this.hooks.say(res.coins ? `${res.message} (+${res.coins} 金幣)` : res.message)
     } else {
       this.hooks.say(res.message)
     }

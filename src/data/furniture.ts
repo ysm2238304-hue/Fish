@@ -187,6 +187,28 @@ export const FURNITURE: readonly FurnitureDef[] = [
   f('boutique_plush_basket', '玩偶花車', '室內', 'floor', 110, 2, [0.7, 0.7]),
   f('boutique_merch_shelf', '精品紀念貨架', '室內', 'floor', 210, 2, [2.4, 0.5]),
   f('boutique_aquascape_table', '造景展示桌', '室內', 'floor', 190, 2, [1.1, 0.65]),
+  // 4 new interactive facility modules & their 17 collectible 3D props (P1–P4)
+  f('prop_plush_trophy_shelf', '玩偶獎盃展示架', '室內', 'floor', 260, 3, [1.1, 0.37]),
+  f('prop_medallion_board', '紀念壓幣展示台', '展示', 'floor', 220, 3, [0.72, 0.35]),
+  f('booth_interior_backdrop', '海洋拍貼背景牆', '室內', 'floor', 320, 4, [0.88, 0.24]),
+  f('prop_photo_corkboard', '拍立得回憶軟木板', '室內', 'floor', 240, 3, [1.22, 0.2]),
+  f('plush_crown_whale', '皇冠鯨魚小玩偶', '展示', 'floor', 85, 2, [0.25, 0.25]),
+  f('plush_pink_jelly', '粉紅水母小玩偶', '展示', 'floor', 80, 2, [0.25, 0.25]),
+  f('plush_baby_seal', '小海豹玩偶', '展示', 'floor', 80, 2, [0.25, 0.25]),
+  f('plush_polar_penguin', '極地企鵝玩偶', '展示', 'floor', 80, 2, [0.25, 0.25]),
+  f('plush_round_puffer', '圓滾河豚玩偶', '展示', 'floor', 80, 2, [0.25, 0.25]),
+  f('plush_gold_starfish', '金色海星玩偶', '展示', 'floor', 85, 2, [0.25, 0.25]),
+  f('prop_arcade_coin', '遊樂場幸運代幣', '展示', 'floor', 45, 1, [0.2, 0.2]),
+  f('prop_gacha_capsule_top', '海洋扭蛋上殼', '展示', 'floor', 40, 1, [0.2, 0.2]),
+  f('prop_gacha_capsule_bot', '海洋扭蛋下殼', '展示', 'floor', 40, 1, [0.2, 0.2]),
+  f('prop_feed_pellets', '海洋飼料點心組', '室內', 'floor', 50, 1, [0.25, 0.2]),
+  f('prop_mini_fish_3d', '3D 迷你小丑魚模型', '展示', 'floor', 90, 2, [0.25, 0.25]),
+  f('coin_medallion_whale', '鯨魚壓紋紀念幣', '展示', 'floor', 75, 2, [0.2, 0.2]),
+  f('coin_medallion_jelly', '水母壓紋紀念幣', '展示', 'floor', 75, 2, [0.2, 0.2]),
+  f('coin_medallion_penguin', '企鵝壓紋紀念幣', '展示', 'floor', 75, 2, [0.2, 0.2]),
+  f('coin_medallion_turtle', '海龜壓紋紀念幣', '展示', 'floor', 75, 2, [0.2, 0.2]),
+  f('booth_photo_props', '拍貼皇冠墨鏡道具組', '室內', 'floor', 95, 2, [0.4, 0.25]),
+  f('prop_polaroid_3d', '3D 拍立得紀念照', '展示', 'floor', 65, 1, [0.25, 0.2]),
 ]
 
 const BY_ID = new Map(FURNITURE.map((d) => [d.id, d]))

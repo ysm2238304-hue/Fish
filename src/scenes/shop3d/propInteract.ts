@@ -14,6 +14,10 @@ export type PropInteractionKind =
   | 'treasure'
   | 'plush'
   | 'plant'
+  | 'plush_arcade'
+  | 'medallion'
+  | 'photobooth'
+  | 'corkboard'
 
 export interface PropInteraction {
   kind: PropInteractionKind
@@ -61,6 +65,22 @@ const WISH_LINES = [
   '✨ 投下一枚幸運許願幣，水波蕩漾好療癒！',
 ]
 
+const PLUSH_DROPS = [
+  { id: 'plush_crown_whale', name: '皇冠鯨魚小玩偶' },
+  { id: 'plush_pink_jelly', name: '粉紅水母小玩偶' },
+  { id: 'plush_baby_seal', name: '小海豹玩偶' },
+  { id: 'plush_polar_penguin', name: '極地企鵝玩偶' },
+  { id: 'plush_round_puffer', name: '圓滾河豚玩偶' },
+  { id: 'plush_gold_starfish', name: '金色海星玩偶' },
+] as const
+
+const MEDALLION_DROPS = [
+  { id: 'coin_medallion_whale', name: '鯨魚壓紋紀念幣' },
+  { id: 'coin_medallion_jelly', name: '水母壓紋紀念幣' },
+  { id: 'coin_medallion_penguin', name: '企鵝壓紋紀念幣' },
+  { id: 'coin_medallion_turtle', name: '海龜壓紋紀念幣' },
+] as const
+
 const pick = <T,>(arr: readonly T[]): T => arr[Math.floor(Math.random() * arr.length)]
 
 /** Classify any placed furniture piece into a logical, contextual interaction. */
@@ -68,6 +88,18 @@ export function describePropInteraction(def: FurnitureDef, piece: PlacedFurnitur
   const id = def.id
   if (def.tank || id === 'exhibit_seahorse_tank') {
     return { kind: 'tank', hint: '點擊進入 2D 互動魚缸照顧魚兒', zone: piece.zone ?? 'coral' }
+  }
+  if (id === 'prop_plush_trophy_shelf') {
+    return { kind: 'plush_arcade', hint: '點擊夾取／抽一隻可愛 3D 海洋玩偶！🧸' }
+  }
+  if (id === 'prop_medallion_board') {
+    return { kind: 'medallion', hint: '點擊壓製限量 3D 海洋紀念幣！🪙' }
+  }
+  if (id === 'booth_interior_backdrop' || id === 'booth_photo_props') {
+    return { kind: 'photobooth', hint: '點擊戴上皇冠墨鏡拍海洋拍貼！📸' }
+  }
+  if (id === 'prop_photo_corkboard' || id === 'prop_polaroid_3d') {
+    return { kind: 'corkboard', hint: '點擊釘上拍立得回憶照留念！📌' }
   }
   if (/lamp|lantern|crystal/.test(id)) {
     return { kind: 'lamp', hint: '點擊切換開燈／關燈' }
@@ -93,18 +125,52 @@ export function describePropInteraction(def: FurnitureDef, piece: PlacedFurnitur
   if (/telescope|lighthouse|ship_wheel|anchor/.test(id)) {
     return { kind: 'telescope', hint: '點擊眺望海景' }
   }
-  if (id === 'prop_treasure_chest') {
-    return { kind: 'treasure', hint: '點擊打開寶箱看看！' }
+  if (id === 'prop_treasure_chest' || id === 'prop_arcade_coin' || /coin_medallion_/.test(id)) {
+    return { kind: 'treasure', hint: '點擊欣賞閃亮紀念寶物！' }
   }
-  if (/plush|whale|penguin_statue|coral_sculpture|balloon/.test(id)) {
+  if (/plush|whale|penguin_statue|coral_sculpture|balloon|gacha_capsule|mini_fish/.test(id)) {
     return { kind: 'plush', hint: '點擊摸一摸可愛擺飾' }
   }
   return { kind: 'plant', hint: '點擊互動整理造景' }
 }
 
-/** Execute a non-tank prop interaction and return feedback message + optional coin reward. */
-export function runPropInteraction(def: FurnitureDef, interaction: PropInteraction, lampOn: boolean): { message: string; coins?: number; openShop?: boolean } {
+/** Execute a non-tank prop interaction and return feedback message + optional coin/item reward. */
+export function runPropInteraction(
+  def: FurnitureDef,
+  interaction: PropInteraction,
+  lampOn: boolean,
+): { message: string; coins?: number; openShop?: boolean; grantItemId?: string; grantLabel?: string } {
   switch (interaction.kind) {
+    case 'plush_arcade': {
+      const drop = pick(PLUSH_DROPS)
+      return {
+        message: `🧸 夾娃娃大成功！獲得 3D「${drop.name}」（已放入家具背包）`,
+        coins: 6,
+        grantItemId: drop.id,
+        grantLabel: drop.name,
+      }
+    }
+    case 'medallion': {
+      const drop = pick(MEDALLION_DROPS)
+      return {
+        message: `🪙 咔鏘！壓製出一枚金閃閃的「${drop.name}」（已放入家具背包）`,
+        coins: 8,
+        grantItemId: drop.id,
+        grantLabel: drop.name,
+      }
+    }
+    case 'photobooth':
+      return {
+        message: '📸 閃光咔嚓！戴上皇冠墨鏡拍下超可愛海洋拍貼！（獲得 3D 拍立得紀念照）',
+        coins: 5,
+        grantItemId: 'prop_polaroid_3d',
+        grantLabel: '3D 拍立得紀念照',
+      }
+    case 'corkboard':
+      return {
+        message: '📌 把最新的海洋拍立得釘上回憶牆，遊客紛紛按讚打卡！',
+        coins: 4,
+      }
     case 'lamp':
       return { message: lampOn ? `💡 已開啟「${def.name}」的柔和燈光！` : `🌙 已關閉「${def.name}」。` }
     case 'seat':
@@ -127,7 +193,7 @@ export function runPropInteraction(def: FurnitureDef, interaction: PropInteracti
     case 'telescope':
       return { message: pick(LOOKOUT_LINES) }
     case 'treasure':
-      return { message: '🪙 打開寶箱發現閃亮亮的幸運金幣！', coins: 5 }
+      return { message: '🪙 閃亮亮的海洋幸運金幣，好運滿滿！', coins: 5 }
     case 'plush':
       return { message: `💙 輕輕摸了摸「${def.name}」，軟萌超療癒～` }
     case 'plant':

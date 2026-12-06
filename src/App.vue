@@ -53,6 +53,28 @@ if (!props.game.save.worldMigrated) {
   props.game.apply(migrateWorldFurniture)
 }
 
+const INTERACTIVE_PACK_IDS = [
+  'prop_plush_trophy_shelf',
+  'prop_medallion_board',
+  'booth_interior_backdrop',
+  'prop_photo_corkboard',
+] as const
+try {
+  if (!localStorage.getItem('fish_interactive_pack_v1')) {
+    props.game.apply((save) => {
+      const nextStock = { ...save.furnitureStock }
+      for (const id of INTERACTIVE_PACK_IDS) {
+        const hasPlaced = save.furniture.some((f) => f.itemId === id)
+        if (!hasPlaced && (nextStock[id] ?? 0) < 1) nextStock[id] = 1
+      }
+      return { ...save, furnitureStock: nextStock }
+    })
+    localStorage.setItem('fish_interactive_pack_v1', '1')
+  }
+} catch {
+  // ignore storage errors
+}
+
 const container = ref<HTMLElement | null>(null)
 const active = ref<SceneId>('aquarium3d')
 const name = ref(props.game.save.player.name)
