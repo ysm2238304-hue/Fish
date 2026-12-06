@@ -464,19 +464,19 @@ export function buildPhotoBoothCabinet3D(T: THREE, opts?: { includeHallBackdrop?
   }
   root.add(curtainRod, curtain)
 
-  // Non-clipping interior ring light + camera lens mounted on front-left inner face (angled toward center)
+  // Non-clipping interior ring light + camera lens mounted on front-left inner wall (clear of backdrop)
   const camMount = new T.Group()
-  camMount.position.set(-0.36, 1.38, 0.36)
-  camMount.rotation.y = 0.45
+  camMount.position.set(-0.14, 1.48, 0.42)
+  camMount.rotation.y = 0.25
   const ringLight = new T.Mesh(
-    new T.TorusGeometry(0.14, 0.02, 12, 24),
+    new T.TorusGeometry(0.13, 0.018, 12, 24),
     mat(T, 0xffffff, 'ring_glow', { emissive: 0xfff3c4 }),
   )
-  const lens = new T.Mesh(new T.CylinderGeometry(0.04, 0.048, 0.05, 14), darkMat)
+  const lens = new T.Mesh(new T.CylinderGeometry(0.038, 0.045, 0.048, 14), darkMat)
   lens.rotation.x = Math.PI / 2
   camMount.add(ringLight, lens)
   const flashLight = new T.PointLight(0xfff8e6, 0, 5)
-  flashLight.position.set(-0.24, 1.32, 0.18)
+  flashLight.position.set(0.05, 1.32, 0.14)
   root.add(camMount, flashLight)
 
   // Cute pastel-yellow swivel stool inside booth resting on plinth (y = 0.06)

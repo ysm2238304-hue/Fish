@@ -36,6 +36,7 @@ const glassesOn = ref(true)
 const lastPhotoUrl = ref('')
 const roundDone = ref(false)
 const stageReady = ref(false)
+const developPct = ref(0)
 
 let stage: InteractiveStage | null = null
 
@@ -49,11 +50,15 @@ function mountStage(): void {
   state.value = 'IDLE'
   roundDone.value = false
   stageReady.value = false
+  developPct.value = 0
   lastPhotoUrl.value = ''
   const results = getInteractiveResults(props.game.save)
   stage = new InteractiveStage(stageHost.value, kind.value, results, {
     onReady: () => {
       stageReady.value = true
+    },
+    onDevelopProgress: (pct) => {
+      developPct.value = pct
     },
     onState: (s) => {
       state.value = s
@@ -266,7 +271,9 @@ onBeforeUnmount(() => {
           <!-- STORE_RESULT: Feed scatter / Polaroid shake / Play again -->
           <template v-else-if="state === 'STORE_RESULT'">
             <button v-if="kind === 'feed' && !roundDone" type="button" class="primary" @click="stage?.scatterFeedToPool()">🍤 灑入 3D 魚池餵小魚！</button>
-            <button v-if="kind === 'photo_booth' && !roundDone" type="button" class="primary" @click="stage?.shakeDevelop()">👋 甩乾顯影並釘上照片牆</button>
+            <button v-if="kind === 'photo_booth' && !roundDone" type="button" class="primary" :disabled="developPct >= 100" @click="stage?.shakeDevelop()">
+              {{ developPct >= 100 ? '📌 正在釘上軟木牆...' : `👋 甩乾顯影（${developPct}%）` }}
+            </button>
             <button v-if="lastPhotoUrl" type="button" @click="downloadPhoto">⬇️ 下載拍立得 PNG</button>
             <button v-if="roundDone" type="button" class="primary" @click="roundDone = false; stage?.playAgain()">🔁 再玩一次</button>
           </template>
