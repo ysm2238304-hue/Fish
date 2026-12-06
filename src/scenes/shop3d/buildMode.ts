@@ -204,7 +204,7 @@ export class BuildMode implements Builder {
       return {
         cursor: ok ? 'copy' : 'not-allowed',
         tooltip: def
-          ? { name: def.name, sub: ok ? '左鍵放置・滾輪／Q／E／R 360° 轉向' : '此處無法放置' }
+          ? { name: def.name, sub: ok ? '左鍵放置・右鍵取消・滾輪／Q／E／R 360° 轉向' : '此處無法放置（右鍵取消）' }
           : null,
       }
     }
@@ -329,6 +329,12 @@ export class BuildMode implements Builder {
   }
 
   private rightClick(ev: { clientX: number; clientY: number }): void {
+    if (this.itemId !== null) {
+      this.dropGhost()
+      this.ctx.say('已取消擺放')
+      this.ctx.ended()
+      return
+    }
     const uid = this.ctx.pieceAt(ev)
     if (uid) return this.stow(uid)
     if (this.holding) {

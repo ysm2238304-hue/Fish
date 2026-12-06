@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { CHARM_CAP, FURNITURE_CATEGORIES, MAX_FURNITURE, furnitureById, type FurnitureCategory } from '../data/furniture'
+import ModelThumb from './ModelThumb.vue'
 
 const props = defineProps<{
   stock: Record<string, number>
@@ -56,7 +57,7 @@ const totalCount = computed(() => entries.value.reduce((s, e) => s + e.count, 0)
       <div v-else class="inv-grid">
         <article v-for="item in filtered" :key="item.id" class="inv-card">
           <div class="inv-badge">×{{ item.count }}</div>
-          <span class="inv-icon" aria-hidden="true">{{ ICONS[item.def.category] }}</span>
+          <ModelThumb :item-id="item.id" :fallback="ICONS[item.def.category]" :size="84" />
           <strong class="inv-name">{{ item.def.name }}</strong>
           <small class="inv-meta">{{ item.def.charm > 0 ? '✨'.repeat(item.def.charm) : '裝飾' }}</small>
           <div class="inv-actions">

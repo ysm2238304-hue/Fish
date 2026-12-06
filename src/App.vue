@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { Game } from './game/game'
 import { exportSaveCode, importSaveCode } from './game/saveTransfer'
 import { describeImportError } from './game/startup'
@@ -36,6 +36,15 @@ import type { ToolState } from './scenes/tank2d/interact'
 import { downloadBlob } from './scenes/tank2d/photo'
 import TutorialOverlay from './ui/TutorialOverlay.vue'
 import InventorySheet from './ui/InventorySheet.vue'
+import CuteIcon from './ui/CuteIcon.vue'
+import {
+  HUD_WIDGET_META,
+  defaultHudLayout,
+  loadHudLayout,
+  saveHudLayout,
+  widgetTransformStyle,
+  type HudWidgetId,
+} from './ui/hudLayout'
 import { TUTORIAL_STEPS, activeTutorialStep, advanceTutorial } from './game/tutorial'
 
 const props = defineProps<{ game: Game; store: SaveStore; saveStatus: { failed: boolean } }>()
@@ -383,8 +392,63 @@ onMounted(() => {
   }, 1000)
 })
 
+const hudLayout = ref(loadHudLayout())
+const editHud = ref(false)
+let dragInfo: { id: HudWidgetId; startX: number; startY: number; origDx: number; origDy: number } | null = null
+
+const hiddenWidgets = computed(() => HUD_WIDGET_META.filter((m) => !hudLayout.value[m.id].visible))
+
+function persistHud(): void {
+  saveHudLayout(hudLayout.value)
+}
+
+function startWidgetDrag(id: HudWidgetId, ev: PointerEvent): void {
+  if (!editHud.value) return
+  if ((ev.target as HTMLElement | null)?.closest('.hud-ctrl-btn')) return
+  ev.preventDefault()
+  ev.stopPropagation()
+  const cfg = hudLayout.value[id]
+  dragInfo = { id, startX: ev.clientX, startY: ev.clientY, origDx: cfg.dx, origDy: cfg.dy }
+  window.addEventListener('pointermove', onWidgetDragMove)
+  window.addEventListener('pointerup', onWidgetDragEnd)
+}
+
+function onWidgetDragMove(ev: PointerEvent): void {
+  if (!dragInfo) return
+  const cfg = hudLayout.value[dragInfo.id]
+  cfg.dx = Math.max(-window.innerWidth * 0.85, Math.min(window.innerWidth * 0.85, dragInfo.origDx + (ev.clientX - dragInfo.startX)))
+  cfg.dy = Math.max(-window.innerHeight * 0.25, Math.min(window.innerHeight * 0.82, dragInfo.origDy + (ev.clientY - dragInfo.startY)))
+}
+
+function onWidgetDragEnd(): void {
+  if (!dragInfo) return
+  dragInfo = null
+  window.removeEventListener('pointermove', onWidgetDragMove)
+  window.removeEventListener('pointerup', onWidgetDragEnd)
+  persistHud()
+}
+
+function scaleWidget(id: HudWidgetId, delta: number): void {
+  const cfg = hudLayout.value[id]
+  cfg.scale = Math.round(Math.min(1.5, Math.max(0.7, cfg.scale + delta)) * 100) / 100
+  persistHud()
+}
+
+function setWidgetVisible(id: HudWidgetId, visible: boolean): void {
+  hudLayout.value[id].visible = visible
+  persistHud()
+}
+
+function resetHudLayout(): void {
+  hudLayout.value = defaultHudLayout()
+  persistHud()
+  say('已還原預設介面排版')
+}
+
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onShortcut)
+  window.removeEventListener('pointermove', onWidgetDragMove)
+  window.removeEventListener('pointerup', onWidgetDragEnd)
   window.clearInterval(timer)
   window.clearTimeout(toastTimer)
   manager?.dispose()
@@ -392,12 +456,37 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="shell">
+  <div class="shell" :class="{ 'hud-editing': editHud }">
     <main ref="container" class="stage"></main>
+    <div v-if="editHud" class="hud-edit-bar" role="region" aria-label="介面排版編輯列">
+      <strong>🎨 介面編輯模式</strong>
+      <span class="edit-tip">拖曳元件改位置・＋／－縮放・✕ 移除</span>
+      <div v-if="hiddenWidgets.length > 0" class="edit-add-list">
+        <button v-for="w in hiddenWidgets" :key="w.id" type="button" class="edit-add-btn" @click="setWidgetVisible(w.id, true)">
+          ➕ {{ w.label }}
+        </button>
+      </div>
+      <div class="edit-actions">
+        <button type="button" @click="resetHudLayout">↺ 還原預設</button>
+        <button type="button" class="edit-done" @click="editHud = false">✓ 完成</button>
+      </div>
+    </div>
+
     <div v-show="!photoMode" class="hud-top">
       <header class="hud-corners">
-        <div class="hud-char">
-          <button type="button" class="avatar-frame" title="3D 館長創角與換裝" aria-label="修改館長" @click="showCharacter = true">
+        <div
+          v-show="hudLayout.profile.visible"
+          class="hud-char hud-widget"
+          :class="{ editing: editHud }"
+          :style="widgetTransformStyle(hudLayout.profile)"
+          @pointerdown="startWidgetDrag('profile', $event)"
+        >
+          <div v-if="editHud" class="widget-ctrls">
+            <button type="button" class="hud-ctrl-btn" title="縮小" @click.stop="scaleWidget('profile', -0.1)">−</button>
+            <button type="button" class="hud-ctrl-btn" title="放大" @click.stop="scaleWidget('profile', 0.1)">＋</button>
+            <button type="button" class="hud-ctrl-btn del" title="移除此元件" @click.stop="setWidgetVisible('profile', false)">✕</button>
+          </div>
+          <button type="button" class="avatar-frame" title="3D 館長創角與換裝" aria-label="修改館長" @click="!editHud && (showCharacter = true)">
             <img v-if="qPortrait" :src="qPortrait" alt="" />
             <img v-else-if="avatar" :src="assetUrl(`${avatar}.webp`)" alt="" />
             <span v-else class="avatar-fallback">🧑‍✈️</span>
@@ -406,17 +495,17 @@ onBeforeUnmount(() => {
           <div class="char-meta">
             <div class="char-top">
               <strong class="char-name">{{ name }}</strong>
-              <button type="button" class="info-btn" title="館長與水族館資訊" :aria-pressed="showStats" @click="showStats = !showStats">ℹ</button>
+              <button type="button" class="info-btn" title="館長與水族館資訊" :aria-pressed="showStats" @click="!editHud && (showStats = !showStats)">ℹ</button>
             </div>
             <div class="char-res">
               <span class="res-pill coin" aria-label="金幣">🪙 {{ coins }}</span>
               <span v-for="p in PEARLS" v-show="(inventory[p.id] ?? 0) > 0" :key="p.id" class="res-pill pearl-pill" :aria-label="p.zh">
                 <img :src="assetUrl(p.icon)" alt="" />{{ inventory[p.id] ?? 0 }}
               </span>
-              <button v-if="care > 0" type="button" class="res-pill care-pill" title="前往照顧需要關心的魚" @click="show('tank2d')">❤️ {{ care }}</button>
+              <button v-if="care > 0" type="button" class="res-pill care-pill" title="前往照顧需要關心的魚" @click="!editHud && show('tank2d')">❤️ {{ care }}</button>
             </div>
           </div>
-          <div v-if="showStats" class="char-popover" role="region" aria-label="館長資訊">
+          <div v-if="showStats && !editHud" class="char-popover" role="region" aria-label="館長資訊">
             <div>✨ 魅力值：<strong>{{ charm }}</strong></div>
             <div>🐠 魚隻數：<strong>{{ fishCount }}</strong> 條</div>
             <div>🏛 場上模組：<strong>{{ placedCount }}</strong> 件</div>
@@ -425,21 +514,74 @@ onBeforeUnmount(() => {
         </div>
 
         <nav class="hud-actions" aria-label="主功能列">
-          <div class="pill-group">
-            <button type="button" title="2D 魚缸 (快捷鍵 1)" :disabled="tutLocked('tank2d')" :class="{ on: active === 'tank2d' }" :aria-pressed="active === 'tank2d'" @click="show('tank2d'); checkTutorialProgress()"><span class="h-ico">🐠</span><span class="h-txt">魚缸</span></button>
-            <button type="button" title="3D 水族館 (快捷鍵 2)" :disabled="tutLocked('other')" :class="{ on: active === 'aquarium3d' }" :aria-pressed="active === 'aquarium3d'" @click="show('aquarium3d')"><span class="h-ico">🏛</span><span class="h-txt">展館</span></button>
+          <div
+            v-show="hudLayout.nav.visible"
+            class="pill-group hud-widget"
+            :class="{ editing: editHud }"
+            :style="widgetTransformStyle(hudLayout.nav)"
+            @pointerdown="startWidgetDrag('nav', $event)"
+          >
+            <div v-if="editHud" class="widget-ctrls">
+              <button type="button" class="hud-ctrl-btn" title="縮小" @click.stop="scaleWidget('nav', -0.1)">−</button>
+              <button type="button" class="hud-ctrl-btn" title="放大" @click.stop="scaleWidget('nav', 0.1)">＋</button>
+              <button type="button" class="hud-ctrl-btn del" title="移除此元件" @click.stop="setWidgetVisible('nav', false)">✕</button>
+            </div>
+            <button type="button" title="2D 魚缸 (快捷鍵 1)" :disabled="tutLocked('tank2d')" :class="{ on: active === 'tank2d' }" :aria-pressed="active === 'tank2d'" @click="!editHud && (show('tank2d'), checkTutorialProgress())">
+              <CuteIcon name="tank" :size="30" /><span class="h-txt">魚缸</span>
+            </button>
+            <button type="button" title="3D 水族館 (快捷鍵 2)" :disabled="tutLocked('other')" :class="{ on: active === 'aquarium3d' }" :aria-pressed="active === 'aquarium3d'" @click="!editHud && show('aquarium3d')">
+              <CuteIcon name="hall" :size="30" /><span class="h-txt">展館</span>
+            </button>
           </div>
-          <div class="pill-group">
-            <button type="button" class="shop-btn" title="商店" :disabled="tutLocked('shop')" @click="showShop = true; checkTutorialProgress()"><span class="h-ico">🛍</span><span class="h-txt">商店</span></button>
-            <button type="button" title="家具背包" :disabled="tutLocked('build')" @click="showInventory = true"><span class="h-ico">🎒</span><span class="h-txt">背包</span><span v-if="Object.values(stock).reduce((a, b) => a + b, 0) > 0" class="h-dot">{{ Object.values(stock).reduce((a, b) => a + b, 0) }}</span></button>
-            <button v-if="active === 'aquarium3d' && !build" type="button" title="佈置模式 (快捷鍵 B)" :disabled="tutLocked('build')" @click="startBuild(null)"><span class="h-ico">🛠</span><span class="h-txt">佈置</span></button>
-            <button type="button" title="委託任務 (快捷鍵 O)" :disabled="tutLocked('other')" @click="showOrders = true"><span class="h-ico">📋</span><span class="h-txt">委託</span><span v-if="orderReady > 0" class="h-dot">{{ orderReady }}</span></button>
-            <button type="button" title="魚種紀念冊 (快捷鍵 M)" :disabled="tutLocked('other')" @click="showMemorial = true"><span class="h-ico">📖</span><span class="h-txt">圖鑑</span></button>
-            <button type="button" title="館務中心（簽到／3D館員／成就／好評）" :disabled="tutLocked('other')" @click="showHub = true"><span class="h-ico">🌟</span><span class="h-txt">館務</span><span v-if="dailyReady" class="h-dot">!</span></button>
-            <button v-if="active === 'aquarium3d'" type="button" title="隱藏介面拍照模式" @click="photoMode = true"><span class="h-ico">📸</span><span class="h-txt">拍照</span></button>
-            <button type="button" title="存檔備份 (快捷鍵 K)" :disabled="tutLocked('other')" @click="openBackup"><span class="h-ico">💾</span><span class="h-txt">存檔</span></button>
-            <button type="button" :title="muted ? '開啟音效' : '靜音'" :aria-label="muted ? '開啟音效' : '靜音'" @click="onToggleMute"><span class="h-ico">{{ muted ? '🔇' : '🔊' }}</span><span class="h-txt">音效</span></button>
-            <button type="button" title="快捷鍵說明 (快捷鍵 ?)" aria-label="快捷鍵說明" @click="showHelp = true"><span class="h-ico">⌨</span><span class="h-txt">說明</span></button>
+
+          <div
+            v-show="hudLayout.actions.visible"
+            class="pill-group hud-widget"
+            :class="{ editing: editHud }"
+            :style="widgetTransformStyle(hudLayout.actions)"
+            @pointerdown="startWidgetDrag('actions', $event)"
+          >
+            <div v-if="editHud" class="widget-ctrls">
+              <button type="button" class="hud-ctrl-btn" title="縮小" @click.stop="scaleWidget('actions', -0.1)">−</button>
+              <button type="button" class="hud-ctrl-btn" title="放大" @click.stop="scaleWidget('actions', 0.1)">＋</button>
+              <button type="button" class="hud-ctrl-btn del" title="移除此元件" @click.stop="setWidgetVisible('actions', false)">✕</button>
+            </div>
+            <button type="button" class="shop-btn" title="商店" :disabled="tutLocked('shop')" @click="!editHud && ((showShop = true), checkTutorialProgress())">
+              <CuteIcon name="shop" :size="30" /><span class="h-txt">商店</span>
+            </button>
+            <button type="button" title="家具背包" :disabled="tutLocked('build')" @click="!editHud && (showInventory = true)">
+              <CuteIcon name="bag" :size="30" /><span class="h-txt">背包</span>
+              <span v-if="Object.values(stock).reduce((a, b) => a + b, 0) > 0" class="h-dot">{{ Object.values(stock).reduce((a, b) => a + b, 0) }}</span>
+            </button>
+            <button v-if="active === 'aquarium3d' && !build" type="button" title="佈置模式 (快捷鍵 B)" :disabled="tutLocked('build')" @click="!editHud && startBuild(null)">
+              <span class="h-ico">🛠</span><span class="h-txt">佈置</span>
+            </button>
+            <button type="button" title="委託任務 (快捷鍵 O)" :disabled="tutLocked('other')" @click="!editHud && (showOrders = true)">
+              <CuteIcon name="orders" :size="30" /><span class="h-txt">委託</span>
+              <span v-if="orderReady > 0" class="h-dot">{{ orderReady }}</span>
+            </button>
+            <button type="button" title="魚種紀念冊 (快捷鍵 M)" :disabled="tutLocked('other')" @click="!editHud && (showMemorial = true)">
+              <CuteIcon name="book" :size="30" /><span class="h-txt">圖鑑</span>
+            </button>
+            <button type="button" title="館務中心（簽到／3D館員／成就／好評）" :disabled="tutLocked('other')" @click="!editHud && (showHub = true)">
+              <CuteIcon name="hub" :size="30" /><span class="h-txt">館務</span>
+              <span v-if="dailyReady" class="h-dot">!</span>
+            </button>
+            <button v-if="active === 'aquarium3d'" type="button" title="隱藏介面拍照模式" @click="!editHud && (photoMode = true)">
+              <CuteIcon name="photo" :size="30" /><span class="h-txt">拍照</span>
+            </button>
+            <button type="button" title="存檔備份 (快捷鍵 K)" :disabled="tutLocked('other')" @click="!editHud && openBackup()">
+              <CuteIcon name="save" :size="30" /><span class="h-txt">存檔</span>
+            </button>
+            <button type="button" :title="muted ? '開啟音效' : '靜音'" :aria-label="muted ? '開啟音效' : '靜音'" @click="!editHud && onToggleMute()">
+              <CuteIcon :name="muted ? 'soundOff' : 'soundOn'" :size="30" /><span class="h-txt">音效</span>
+            </button>
+            <button type="button" title="快捷鍵說明 (快捷鍵 ?)" aria-label="快捷鍵說明" @click="!editHud && (showHelp = true)">
+              <CuteIcon name="help" :size="30" /><span class="h-txt">說明</span>
+            </button>
+            <button type="button" :class="{ on: editHud }" title="自訂介面位置／大小／顯示" @click="editHud = !editHud">
+              <CuteIcon name="layout" :size="30" /><span class="h-txt">介面</span>
+            </button>
           </div>
         </nav>
       </header>
@@ -447,18 +589,42 @@ onBeforeUnmount(() => {
         ⚠ 目前無法儲存進度（瀏覽器的儲存空間被封鎖或已滿）。關閉頁面後進度可能會消失，請到「存檔」複製備份代碼。
       </div>
       <GoalBar v-if="goal && !tutStep" :goal="goal.goal" :progress="goal.progress" @claim="claim(goal.goal.id)" />
-      <nav v-if="active === 'tank2d'" class="zones" aria-label="魚缸">
-        <button v-for="z in ZONES" :key="z" type="button" :class="{ on: zone === z }" :aria-pressed="zone === z" @click="pickZone(z)">
+      <nav
+        v-if="active === 'tank2d' && hudLayout.status.visible"
+        class="zones hud-widget"
+        :class="{ editing: editHud }"
+        :style="widgetTransformStyle(hudLayout.status)"
+        aria-label="魚缸"
+        @pointerdown="startWidgetDrag('status', $event)"
+      >
+        <div v-if="editHud" class="widget-ctrls">
+          <button type="button" class="hud-ctrl-btn" title="縮小" @click.stop="scaleWidget('status', -0.1)">−</button>
+          <button type="button" class="hud-ctrl-btn" title="放大" @click.stop="scaleWidget('status', 0.1)">＋</button>
+          <button type="button" class="hud-ctrl-btn del" title="移除此元件" @click.stop="setWidgetVisible('status', false)">✕</button>
+        </div>
+        <button v-for="z in ZONES" :key="z" type="button" :class="{ on: zone === z }" :aria-pressed="zone === z" @click="!editHud && pickZone(z)">
           {{ ZONE_LABELS[z] }}
         </button>
       </nav>
-      <nav v-if="active === 'aquarium3d' && !build" class="zones quicknav" aria-label="快速前往">
-        <button type="button" @click="manager?.scene()?.goTo?.(6.0, -3.5)">前往商店</button>
-        <button type="button" @click="manager?.scene()?.goTo?.(-6, -2.5)">珊瑚館</button>
-        <button type="button" @click="manager?.scene()?.goTo?.(0, -2.5)">森林館</button>
-        <button type="button" @click="manager?.scene()?.goTo?.(11.6, -1.5)">水母館</button>
-        <button type="button" @click="manager?.scene()?.goTo?.(0, 10.5)">大廣場</button>
-        <button type="button" @click="manager?.scene()?.startShow?.()">🎪 舉辦表演秀</button>
+      <nav
+        v-if="active === 'aquarium3d' && !build && hudLayout.status.visible"
+        class="zones quicknav hud-widget"
+        :class="{ editing: editHud }"
+        :style="widgetTransformStyle(hudLayout.status)"
+        aria-label="快速前往"
+        @pointerdown="startWidgetDrag('status', $event)"
+      >
+        <div v-if="editHud" class="widget-ctrls">
+          <button type="button" class="hud-ctrl-btn" title="縮小" @click.stop="scaleWidget('status', -0.1)">−</button>
+          <button type="button" class="hud-ctrl-btn" title="放大" @click.stop="scaleWidget('status', 0.1)">＋</button>
+          <button type="button" class="hud-ctrl-btn del" title="移除此元件" @click.stop="setWidgetVisible('status', false)">✕</button>
+        </div>
+        <button type="button" @click="!editHud && manager?.scene()?.goTo?.(6.0, -3.5)">前往商店</button>
+        <button type="button" @click="!editHud && manager?.scene()?.goTo?.(-6, -2.5)">珊瑚館</button>
+        <button type="button" @click="!editHud && manager?.scene()?.goTo?.(0, -2.5)">森林館</button>
+        <button type="button" @click="!editHud && manager?.scene()?.goTo?.(11.6, -1.5)">水母館</button>
+        <button type="button" @click="!editHud && manager?.scene()?.goTo?.(0, 10.5)">大廣場</button>
+        <button type="button" @click="!editHud && manager?.scene()?.startShow?.()">🎪 舉辦表演秀</button>
       </nav>
     </div>
     <TutorialOverlay v-if="tutStep && !showCharacter" :step="tutStep" :phase="tutPhase" :total="TUTORIAL_STEPS.length" @start="startTutorialStep" @claim="claimTutorialStep" />
@@ -977,14 +1143,15 @@ textarea {
   gap: 0.4rem;
 }
 .pill-group {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 0.26rem;
-  padding: 0.28rem 0.36rem;
-  border-radius: 999px;
-  background: linear-gradient(145deg, rgba(10, 38, 64, 0.86), rgba(7, 25, 44, 0.9));
-  border: 1px solid rgba(118, 214, 255, 0.38);
-  box-shadow: 0 8px 24px rgba(0, 14, 30, 0.38);
+  gap: 0.34rem;
+  padding: 0.34rem 0.44rem;
+  border-radius: 22px;
+  background: linear-gradient(145deg, rgba(10, 38, 64, 0.88), rgba(7, 25, 44, 0.92));
+  border: 1px solid rgba(118, 214, 255, 0.42);
+  box-shadow: 0 8px 24px rgba(0, 14, 30, 0.42);
   backdrop-filter: blur(10px);
 }
 .pill-group button {
@@ -993,45 +1160,130 @@ textarea {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.08rem;
-  min-width: 2.65rem;
+  gap: 0.16rem;
+  min-width: 3.55rem;
+  min-height: 3.5rem;
   border: 1px solid transparent;
   background: rgba(255, 255, 255, 0.08);
   color: #eaf8ff;
-  border-radius: 14px;
-  padding: 0.28rem 0.42rem;
-  font-weight: 600;
+  border-radius: 16px;
+  padding: 0.34rem 0.46rem;
+  font-weight: 700;
   cursor: pointer;
   transition: background 0.15s, transform 0.12s;
 }
 .h-ico {
-  font-size: 1.08rem;
-  line-height: 1.15rem;
+  font-size: 1.45rem;
+  line-height: 1.85rem;
 }
 .h-txt {
-  font-size: 0.66rem;
+  font-size: 0.74rem;
   line-height: 1;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.03em;
 }
 .h-dot {
   position: absolute;
-  top: -0.2rem;
-  right: -0.2rem;
-  min-width: 1.05rem;
-  height: 1.05rem;
-  padding: 0 0.22rem;
+  top: -0.22rem;
+  right: -0.22rem;
+  min-width: 1.18rem;
+  height: 1.18rem;
+  padding: 0 0.24rem;
   border-radius: 999px;
   background: #ff4d6d;
   color: #fff;
-  font-size: 0.62rem;
+  font-size: 0.68rem;
   font-weight: 800;
   display: grid;
   place-items: center;
   border: 1.5px solid #092036;
 }
 .pill-group button:hover:not(:disabled) {
-  background: rgba(96, 200, 255, 0.26);
-  transform: translateY(-1px);
+  background: rgba(96, 200, 255, 0.28);
+  transform: translateY(-2px);
+}
+.hud-edit-bar {
+  position: fixed;
+  top: 0.6rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(12, 44, 74, 0.96), rgba(8, 28, 50, 0.96));
+  border: 1.5px solid #ffd573;
+  box-shadow: 0 10px 30px rgba(0, 12, 26, 0.6);
+  color: #fff;
+  font-size: 0.82rem;
+}
+.edit-tip {
+  color: #a9ddf5;
+  font-size: 0.76rem;
+}
+.edit-add-list,
+.edit-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.hud-edit-bar button {
+  border: 1px solid rgba(130, 214, 255, 0.45);
+  background: rgba(255, 255, 255, 0.12);
+  color: #eaf8ff;
+  border-radius: 999px;
+  padding: 0.24rem 0.65rem;
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+.hud-edit-bar .edit-add-btn {
+  background: rgba(47, 184, 255, 0.28);
+  border-color: #7cd8ff;
+}
+.hud-edit-bar .edit-done {
+  background: linear-gradient(135deg, #f6b93b, #e58e26);
+  border-color: #ffd573;
+  color: #241300;
+  font-weight: 700;
+}
+.hud-widget {
+  position: relative;
+}
+.hud-widget.editing {
+  outline: 2px dashed #ffd573;
+  outline-offset: 4px;
+  cursor: grab;
+  user-select: none;
+}
+.hud-widget.editing:active {
+  cursor: grabbing;
+}
+.widget-ctrls {
+  position: absolute;
+  top: -1.65rem;
+  right: 0;
+  z-index: 30;
+  display: flex;
+  gap: 0.22rem;
+}
+.widget-ctrls .hud-ctrl-btn {
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 213, 115, 0.8);
+  background: rgba(9, 32, 54, 0.95);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.widget-ctrls .hud-ctrl-btn.del {
+  background: #e84c68;
+  border-color: #ff9eb0;
 }
 .pill-group button.on {
   background: linear-gradient(135deg, #27a8f0, #1675c4);

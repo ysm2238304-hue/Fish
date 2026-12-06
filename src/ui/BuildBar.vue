@@ -5,6 +5,7 @@ import { CHARM_CAP, MAX_FURNITURE, furnitureById, type FurnitureCategory } from 
 import { RETILE_GROUNDS, type Ground } from '../scenes/shop3d/plaza'
 import { ZONES, type Zone } from '../data/types'
 import { ZONE_LABELS } from '../scenes/tank2d/layout'
+import ModelThumb from './ModelThumb.vue'
 
 const props = defineProps<{ itemId: string | null; tile: Ground | null; zone: Zone; stock: Record<string, number>; charm: number; placed: number }>()
 const emit = defineEmits<{ pick: [id: string]; organize: []; rotate: []; tile: [ground: Ground]; zone: [zone: Zone]; done: [] }>()
@@ -39,17 +40,17 @@ function dragOutSlot(id: string): void {
 <template>
   <aside class="hotbar" aria-label="佈置快捷列">
     <div v-if="activeDef && !tile" class="info-strip">
-      <strong>{{ CAT_ICONS[activeDef.category] }} {{ activeDef.name }}</strong>
+      <strong>{{ activeDef.name }}</strong>
       <span class="tag">{{ activeDef.category }}</span>
       <span v-if="activeDef.charm > 0" class="charm">{{ '✨'.repeat(activeDef.charm) }}</span>
       <span v-if="activeDef.footprint" class="dim">{{ activeDef.footprint.w }}×{{ activeDef.footprint.d }}m</span>
       <span v-if="activeDef.tank" class="dim">展出 +{{ activeDef.tank.capacity }} 條</span>
       <span v-else-if="activeDef.seats" class="dim">可坐下休息</span>
-      <span class="hint">按住拖曳擺放・滾輪／R 360° 轉向・右鍵收回背包</span>
+      <span class="hint">左鍵擺放・右鍵取消擺放・滾輪／R 360° 轉向</span>
     </div>
     <div v-else class="info-strip">
       <strong>{{ tile ? `🧱 鋪地磚：${TILE_NAMES[tile]}` : '🛠 整理模式' }}</strong>
-      <span class="hint">{{ tile ? `點廣場地格替換（每格 ${GROUND_PRICE} 幣）` : '點選下方縮圖或直接拖拉場上物件・右鍵收回背包' }}</span>
+      <span class="hint">{{ tile ? `點廣場地格替換（每格 ${GROUND_PRICE} 幣）` : '點選下方 3D 縮圖或直接拖拉場上物件・右鍵收回背包' }}</span>
     </div>
 
     <div v-if="isTank" class="zones" role="group" aria-label="這個缸放哪一區的魚">
@@ -83,7 +84,7 @@ function dragOutSlot(id: string): void {
         @pointerdown="dragOutSlot(s.id)"
       >
         <span class="badge">×{{ s.n }}</span>
-        <span class="ico">{{ CAT_ICONS[s.def.category] }}</span>
+        <ModelThumb :item-id="s.id" :fallback="CAT_ICONS[s.def.category]" :size="74" />
         <span class="nm">{{ s.def.name }}</span>
       </button>
     </div>
@@ -93,7 +94,7 @@ function dragOutSlot(id: string): void {
         v-for="g in RETILE_GROUNDS"
         :key="g"
         type="button"
-        class="slot"
+        class="slot slot-tile"
         :class="{ on: g === tile }"
         :title="`每格 ${GROUND_PRICE} 幣`"
         @click="emit('tile', g)"
@@ -205,19 +206,23 @@ button.on {
 }
 .slot {
   position: relative;
-  flex: 0 0 4.6rem;
-  height: 4.5rem;
+  flex: 0 0 6.2rem;
+  height: 6.6rem;
   border-radius: 14px;
-  padding: 0.35rem 0.25rem;
+  padding: 0.32rem 0.25rem;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.18rem;
+  gap: 0.16rem;
   background: rgba(255, 255, 255, 0.09);
   border: 1.5px solid rgba(130, 214, 255, 0.3);
   cursor: grab;
   transition: transform 0.12s, border-color 0.12s;
+}
+.slot-tile {
+  flex: 0 0 5rem;
+  height: 5rem;
 }
 .slot:hover {
   transform: translateY(-2px);
