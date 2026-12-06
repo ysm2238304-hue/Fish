@@ -117,6 +117,12 @@ export class InteractiveStage {
   private pressRollerA: THREE.Object3D | null = null
   private pressRollerB: THREE.Object3D | null = null
   private pressProgress = 0
+  private pressMorphSpawned = false
+  private pressEjectStep: 'drop' | 'pickup' | 'fly_board' | 'done' = 'drop'
+  private pressEjectTimer = 0
+  private pressDropVy = 0
+  private pressFlyFrom = new THREE.Vector3()
+  private pressFlyTo = new THREE.Vector3()
   private pressedMedallion: THREE.Object3D | null = null
   private medallionBoard: THREE.Group | null = null
   private sparkParticles: Array<{ mesh: THREE.Mesh; vx: number; vy: number; vz: number; life: number }> = []
@@ -256,7 +262,16 @@ export class InteractiveStage {
       this.cb.onTip('🪙 代幣落入飼料機投幣槽...')
     } else if (this.kind === 'coin_press') {
       this.pressProgress = 0
-      this.director.goTo({ id: 'coin', pos: [-0.05, 1.24, 0.92], lookAt: [-0.05, 1.2, 0.06], fov: 30, durationMs: 520, easing: 'cubicOut' })
+      this.pressMorphSpawned = false
+      this.pressEjectStep = 'drop'
+      this.pressEjectTimer = 0
+      this.pressDropVy = 0
+      this.pressedMedallion = null
+      if (this.coinObj) {
+        this.coinObj.scale.set(1, 1, 1)
+        this.coinObj.rotation.set(0, 0, 0)
+      }
+      this.director.goTo({ id: 'coin', pos: [-0.05, 1.24, 0.92], lookAt: [-0.05, 1.18, 0.12], fov: 30, durationMs: 520, easing: 'cubicOut' })
       this.cb.onTip('🪙 金幣落入雙滾軸夾縫，準備開始手搖壓幣！')
     } else {
       this.developProgress = 0
@@ -574,6 +589,21 @@ export class InteractiveStage {
     press.add(rA, rB)
     this.pressRollerA = rA
     this.pressRollerB = rB
+    // Top coin intake funnel above dual rollers
+    const intake = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, 0.1), toonMat(0xffd95a))
+    intake.position.set(-0.05, 1.4, 0.12)
+    press.add(intake)
+    // Recessed dark exit chute + angled internal slide ramp + sculpted metallic catcher tray
+    const chuteRecess = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 0.08), toonMat(0x0f253d))
+    chuteRecess.position.set(-0.05, 0.44, 0.25)
+    const chuteRamp = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.025, 0.22), toonMat(0x9fb8cc))
+    chuteRamp.position.set(-0.05, 0.4, 0.26)
+    chuteRamp.rotation.x = 0.42
+    const trayFloor = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.03, 0.16), toonMat(0x1b3c5e))
+    trayFloor.position.set(-0.05, 0.34, 0.34)
+    const trayLip = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.06, 0.025), toonMat(0xffd95a))
+    trayLip.position.set(-0.05, 0.365, 0.415)
+    press.add(chuteRecess, chuteRamp, trayFloor, trayLip)
     // Pattern selector dial
     const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.04, 16), toonMat(0xfff4d9))
     dial.rotation.x = Math.PI / 2
@@ -605,13 +635,17 @@ export class InteractiveStage {
     this.medallionBoard = boardGrp
 
     const order: MedallionKind[] = ['whale', 'jelly', 'penguin', 'turtle']
-    for (let i = 0; i < order.length; i++) {
-      const k = order[i]
+    for (const k of order) {
       if (!this.results.medallions[k]) continue
       const med = await this.loadModel(`coin_medallion_${k}.glb`, true)
-      med.position.set(-0.22 + i * 0.145, 0.2, 0.06)
+      med.position.copy(this.medallionSlotLocal(k))
       boardGrp.add(med)
     }
+  }
+
+  private medallionSlotLocal(kind: MedallionKind): THREE.Vector3 {
+    const idx = ['whale', 'jelly', 'penguin', 'turtle'].indexOf(kind)
+    return new THREE.Vector3(-0.22 + Math.max(0, idx) * 0.145, 0.2, 0.06)
   }
 
   selectMedallionPattern(kind: MedallionKind): void {
@@ -781,14 +815,24 @@ export class InteractiveStage {
         const p = Math.min(1, t / 0.75)
         if (this.kind === 'claw') this.coinObj.position.set(0.35, 0.94 - p * 0.18, 0.66 - p * 0.14)
         else if (this.kind === 'feed') this.coinObj.position.set(0.1, 0.76 - p * 0.16, 0.45 - p * 0.1)
-        else if (this.kind === 'coin_press') this.coinObj.position.set(-0.05, 1.38 - p * 0.2, 0.06)
+        else if (this.kind === 'coin_press') this.coinObj.position.set(-0.05, 1.44 - p * 0.22, 0.14)
         else this.coinObj.visible = false
       }
       if (this.kind === 'photo_booth' && this.boothCurtain) {
         this.boothCurtain.rotation.z = Math.sin(t * 6) * 0.28 * Math.max(0, 1 - t)
       }
       if (t >= 0.85) {
-        if (this.coinObj) this.coinObj.visible = false
+        if (this.coinObj) {
+          if (this.kind === 'coin_press') {
+            // Keep coin visible inside the dual brass rollers for real-time flattening!
+            this.coinObj.visible = true
+            this.coinObj.position.set(-0.05, 1.22, 0.14)
+            this.coinObj.rotation.set(0, 0, 0)
+            this.coinObj.scale.set(1, 1, 1)
+          } else {
+            this.coinObj.visible = false
+          }
+        }
         this.enterOperate()
       }
       return
@@ -1093,7 +1137,7 @@ export class InteractiveStage {
     }
   }
 
-  private updateCoinPress(dt: number, st: MachineState, t: number): void {
+  private updateCoinPress(dt: number, st: MachineState, _t: number): void {
     // Update golden spark particles
     for (let i = this.sparkParticles.length - 1; i >= 0; i--) {
       const sp = this.sparkParticles[i]
@@ -1116,11 +1160,30 @@ export class InteractiveStage {
       if (this.pressWheel) this.pressWheel.rotation.x += spin
       if (this.pressRollerA) this.pressRollerA.rotation.x += spin * 1.4
       if (this.pressRollerB) this.pressRollerB.rotation.x -= spin * 1.4
-      if (this.pressProgress >= 0.35 && this.pressProgress <= 0.7) {
+
+      // Real-time coin flattening between the dual brass rollers!
+      if (this.pressProgress < 0.72 && this.coinObj) {
+        const fp = this.pressProgress / 0.72
+        this.coinObj.visible = true
+        this.coinObj.position.set(-0.05 + (this.pressProgress > 0.35 ? (Math.random() - 0.5) * 0.008 : 0), 1.22 - fp * 0.12, 0.14)
+        this.coinObj.scale.set(1 + fp * 0.12, 1 + fp * 0.48, Math.max(0.42, 1 - fp * 0.58))
+      } else if (!this.pressMorphSpawned) {
+        this.pressMorphSpawned = true
+        if (this.coinObj) {
+          this.coinObj.visible = false
+          this.coinObj.scale.set(1, 1, 1)
+        }
+        void this.spawnPressedMedallion()
+      } else if (this.pressedMedallion) {
+        const ep = (this.pressProgress - 0.72) / 0.28
+        this.pressedMedallion.position.set(-0.05, 1.06 - ep * 0.2, 0.16 + ep * 0.08)
+      }
+
+      if (this.pressProgress >= 0.35 && this.pressProgress <= 0.72) {
         this.director.shake(0.015, 0.1)
-        if (Math.random() < 0.45) {
+        if (Math.random() < 0.48) {
           const spark = new THREE.Mesh(new THREE.OctahedronGeometry(0.012), toonMat(0xffe066, { emissive: 0xffc300 }))
-          spark.position.set(-0.05 + (Math.random() - 0.5) * 0.08, 1.16, 0.14)
+          spark.position.set(-0.05 + (Math.random() - 0.5) * 0.08, 1.16, 0.16)
           this.scene.add(spark)
           this.sparkParticles.push({
             mesh: spark,
@@ -1134,30 +1197,93 @@ export class InteractiveStage {
       if (this.pressProgress >= 1) {
         this.crankHeld = false
         this.fsm.transition('EJECT')
-        void this.spawnPressedMedallion()
-        this.director.goTo({ id: 'press_eject', pos: [-0.05, 0.56, 0.88], lookAt: [-0.05, 0.38, 0.34], fov: 32, durationMs: 450, easing: 'cubicOut' })
-        this.cb.onTip('✨ 壓製完成！立體浮雕紀念幣掉入托盤了！')
+        this.pressEjectStep = 'drop'
+        this.pressEjectTimer = 0
+        this.pressDropVy = -0.3
+        if (!this.pressMorphSpawned) {
+          this.pressMorphSpawned = true
+          void this.spawnPressedMedallion()
+        }
+        this.director.goTo({ id: 'press_eject', pos: [-0.05, 0.56, 0.94], lookAt: [-0.05, 0.38, 0.34], fov: 32, durationMs: 440, easing: 'cubicOut' })
+        this.cb.onTip('✨ 壓製完成！立體浮雕紀念幣沿滑道掉進金屬托盤！')
       }
     } else if (st === 'EJECT' && this.pressedMedallion) {
-      this.pressedMedallion.rotation.y += dt * 3.2
-      if (t >= 1.1) {
-        this.fsm.transition('STORE_RESULT')
-        if (this.medallionBoard) {
-          const idx = ['whale', 'jelly', 'penguin', 'turtle'].indexOf(this.pressPattern)
-          this.pressedMedallion.position.set(-0.22 + idx * 0.145, 0.2, 0.06)
-          this.pressedMedallion.rotation.set(0, 0, 0)
-          this.medallionBoard.add(this.pressedMedallion)
+      this.pressEjectTimer += dt
+      const med = this.pressedMedallion
+      if (this.pressEjectStep === 'drop') {
+        this.pressDropVy -= 6.5 * dt
+        med.position.y += this.pressDropVy * dt
+        med.position.z = Math.min(0.36, med.position.z + dt * 0.55)
+        med.rotation.x += dt * 5
+        if (med.position.y <= 0.38) {
+          med.position.y = 0.38
+          if (Math.abs(this.pressDropVy) > 0.7) {
+            this.pressDropVy = Math.abs(this.pressDropVy) * 0.32
+            this.director.shake(0.009, 0.12)
+          } else {
+            this.pressDropVy = 0
+          }
         }
-        this.director.goTo({ id: 'press_board', pos: [-0.9, 0.72, 1.1], lookAt: [-0.98, 0.55, 0.08], fov: 32, durationMs: 650, easing: 'cubicInOut' })
-        this.cb.onMedallionResult(this.pressPattern, MEDALLION_NAMES[this.pressPattern])
-        this.cb.onTip(`🏅 「${MEDALLION_NAMES[this.pressPattern]}」已咔一聲嵌進 3D 紀念幣展示板！`)
+        if (this.pressEjectTimer >= 0.85) {
+          this.pressEjectStep = 'pickup'
+          this.pressEjectTimer = 0
+          this.pressFlyFrom.copy(med.position)
+          this.pressFlyTo.set(-0.05, 0.76, 0.74)
+          this.director.goTo({ id: 'press_pickup', pos: [-0.05, 0.78, 1.14], lookAt: [-0.05, 0.76, 0.74], fov: 30, durationMs: 460, easing: 'cubicOut' })
+          this.cb.onTip(`🪙 拿起「${MEDALLION_NAMES[this.pressPattern]}」欣賞立體浮雕光澤！`)
+        }
+      } else if (this.pressEjectStep === 'pickup') {
+        const p = Math.min(1, this.pressEjectTimer / 0.5)
+        const easeP = 1 - (1 - p) ** 3
+        med.position.lerpVectors(this.pressFlyFrom, this.pressFlyTo, easeP)
+        med.rotation.x *= 1 - Math.min(1, dt * 8)
+        med.rotation.y += dt * 3.8
+        if (this.pressEjectTimer >= 1.35) {
+          this.pressEjectStep = 'fly_board'
+          this.pressEjectTimer = 0
+          this.pressFlyFrom.copy(med.position)
+          const slotWorld = this.medallionSlotLocal(this.pressPattern)
+          if (this.medallionBoard) {
+            this.medallionBoard.updateMatrixWorld(true)
+            this.medallionBoard.localToWorld(slotWorld)
+          }
+          this.pressFlyTo.copy(slotWorld)
+          // Frame the EXACT medallion slot on the 3D collector board!
+          this.director.goTo({
+            id: 'press_board_exact',
+            pos: [slotWorld.x + 0.14, slotWorld.y + 0.1, slotWorld.z + 0.68],
+            lookAt: [slotWorld.x, slotWorld.y, slotWorld.z],
+            fov: 28,
+            durationMs: 680,
+            easing: 'cubicInOut',
+          })
+          this.cb.onTip('✨ 正在把紀念幣嵌進展示板專屬凹槽...')
+        }
+      } else if (this.pressEjectStep === 'fly_board') {
+        const p = Math.min(1, this.pressEjectTimer / 0.72)
+        const easeP = p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2
+        med.position.lerpVectors(this.pressFlyFrom, this.pressFlyTo, easeP)
+        med.position.y += Math.sin(p * Math.PI) * 0.16
+        med.rotation.y += dt * (1 - p) * 3.5
+        if (p >= 1) {
+          this.pressEjectStep = 'done'
+          this.fsm.transition('STORE_RESULT')
+          if (this.medallionBoard) {
+            med.position.copy(this.medallionSlotLocal(this.pressPattern))
+            med.rotation.set(0, 0, 0)
+            this.medallionBoard.add(med)
+          }
+          this.director.shake(0.007, 0.12)
+          this.cb.onMedallionResult(this.pressPattern, MEDALLION_NAMES[this.pressPattern])
+          this.cb.onTip(`🏅 「${MEDALLION_NAMES[this.pressPattern]}」已咔一聲嵌進專屬凹槽！`)
+        }
       }
     }
   }
 
   private async spawnPressedMedallion(): Promise<void> {
     const med = await this.loadModel(`coin_medallion_${this.pressPattern}.glb`, true)
-    med.position.set(-0.05, 0.4, 0.36)
+    med.position.set(-0.05, 1.04, 0.16)
     this.scene.add(med)
     this.pressedMedallion = med
   }
