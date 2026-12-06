@@ -67,6 +67,7 @@ import { createSpeechTexture, pickVisitorLine } from './visitorSpeech'
 import { describePropInteraction, runPropInteraction } from './propInteract'
 import { QCharEngine, type QCharAction, type QCharRig } from './qCharEngine'
 import { dayNightAt } from './dayNight'
+import { NightLightController } from './nightLighting'
 import { effectiveHour, type TimeOverride } from '../../game/clock'
 import { STAFF_CATALOG } from '../../game/extras'
 
@@ -206,7 +207,7 @@ export class Shop3DScene implements Scene {
   /** A build mode asked for while the models were still loading. */
   private pendingBuild: { itemId: string | null } | null = null
   private lampStates = new Map<string, boolean>()
-  private lampLights = new Map<string, THREE_NS.PointLight>()
+  private nightLights = new NightLightController()
   private timeOverride: TimeOverride = 'auto'
   private propCooldowns = new Map<string, number>()
   private propBounces = new Map<string, number>()
@@ -336,7 +337,7 @@ export class Shop3DScene implements Scene {
         if (Array.isArray(mat)) mat.forEach((x) => x.dispose())
         else mat?.dispose()
       })
-      this.lampLights.clear()
+      this.nightLights.dispose()
       disposeWorld(rt.world)
       rt.textures.forEach((t) => t.dispose())
       rt.renderer.forceContextLoss?.()
@@ -1497,16 +1498,7 @@ export class Shop3DScene implements Scene {
     if (interaction.kind === 'lamp') {
       lampOn = !(this.lampStates.get(uid) ?? true)
       this.lampStates.set(uid, lampOn)
-      const obj = rt.furniture.get(uid)?.obj
-      obj?.traverse((child: THREE_NS.Object3D) => {
-        const mesh = child as THREE_NS.Mesh
-        if (mesh.isMesh && mesh.material) {
-          const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
-          for (const m of mats) {
-            if ('emissiveIntensity' in m) (m as THREE_NS.MeshStandardMaterial).emissiveIntensity = lampOn ? 1.2 : 0.05
-          }
-        }
-      })
+      this.syncDayNight(rt)
     }
     const res = runPropInteraction(def, interaction, lampOn)
     if (interaction.kind === 'seat') {
@@ -1899,6 +1891,7 @@ export class Shop3DScene implements Scene {
       }
     }
     this.updateCamera()
+    this.nightLights.tick(dt / 1000)
     this.updateSun()
     rt.renderer.render(rt.scene, rt.camera)
     this.raf = requestAnimationFrame(this.frame)
@@ -1910,7 +1903,7 @@ export class Shop3DScene implements Scene {
     if (this.rt) this.syncDayNight(this.rt)
   }
 
-  /** Sync 3D sky, sun, hemisphere light, and auto-glowing lamps (real emissive + PointLights) with the local clock. */
+  /** Sync 3D sky, sun, hemisphere light, and 3-layer bulb-only night lighting with the local clock. */
   private syncDayNight(rt: Runtime): void {
     const hr = this.timeOverride === 'auto' ? undefined : effectiveHour(new Date(), this.timeOverride)
     const dn = dayNightAt(new Date(), hr)
@@ -1923,54 +1916,7 @@ export class Shop3DScene implements Scene {
     rt.hemi.groundColor.setHex(dn.hemiGroundHex)
     rt.hemi.intensity = dn.hemiIntensity * 1.45
 
-    // Auto-brighten all lamps, lanterns, jelly arches, lighthouses, seahorse tanks, and crystals at dusk/night
-    const isDark = dn.nightFactor > 0.22
-    const activeUids = new Set<string>()
-    for (const p of this.game.save.furniture) {
-      if (!/lamp|lantern|crystal|lighthouse|jelly_arch|seahorse_tank|booth_interior/.test(p.itemId)) continue
-      activeUids.add(p.uid)
-      const manualOff = this.lampStates.get(p.uid) === false
-      const lit = !manualOff && isDark
-      const glowColor = /jelly/.test(p.itemId)
-        ? 0xff7bd5
-        : /crystal|seahorse/.test(p.itemId)
-          ? 0x62e8ff
-          : 0xffd275
-
-      const obj = rt.furniture.get(p.uid)?.obj
-      if (obj) {
-        obj.traverse((child: THREE_NS.Object3D) => {
-          const mesh = child as THREE_NS.Mesh
-          if (mesh.isMesh && mesh.material && !mesh.userData.__toonOutline) {
-            const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
-            for (const m of mats) {
-              const em = m as THREE_NS.MeshToonMaterial
-              if (em.emissive) {
-                em.emissive.setHex(lit ? glowColor : 0x000000)
-                em.emissiveIntensity = lit ? 0.35 + dn.nightFactor * 0.95 : 0
-              }
-            }
-          }
-        })
-
-        // Attach or update a real PointLight so night lamps genuinely illuminate nearby floors, walls & visitors
-        let pt = this.lampLights.get(p.uid)
-        if (!pt) {
-          pt = new rt.T.PointLight(glowColor, 0, 7.0, 1.5)
-          pt.position.set(0, 1.15, 0)
-          obj.add(pt)
-          this.lampLights.set(p.uid, pt)
-        }
-        pt.color.setHex(glowColor)
-        pt.intensity = lit ? 0.9 + dn.nightFactor * 3.5 : 0
-      }
-    }
-    for (const [uid, pt] of this.lampLights) {
-      if (!activeUids.has(uid)) {
-        pt.removeFromParent()
-        this.lampLights.delete(uid)
-      }
-    }
+    this.nightLights.sync(rt.T, this.game.save.furniture, rt.furniture, this.lampStates, dn.nightFactor)
   }
 
   /** Spawn any coin-unlocked 3D staff assistants into the hall. */
