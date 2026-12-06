@@ -141,8 +141,25 @@ let tank: Tank2DScene | null = null
 let manager: SceneManager | null = null
 let timer = 0
 
+function closeAllModals(): void {
+  showShop.value = false
+  showInventory.value = false
+  showOrders.value = false
+  showMemorial.value = false
+  showHub.value = false
+  showCharacter.value = false
+  showBackup.value = false
+  showHelp.value = false
+  showStats.value = false
+  activeMachine.value = null
+  editHud.value = false
+  photoMode.value = false
+}
+
 function show(id: SceneId): void {
+  closeAllModals()
   build.value = null
+  hoverInfo.value = null
   try {
     manager?.switchTo(id)
     active.value = id
@@ -677,7 +694,7 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <div v-show="!photoMode" class="hud-bottom-dock">
+    <div v-show="!photoMode" class="hud-bottom-dock" :class="{ 'tank-mode': active === 'tank2d' }">
       <div
         v-if="goal && !tutStep && hudLayout.goal.visible"
         class="goal-wrap hud-widget"
@@ -1487,6 +1504,10 @@ textarea {
   align-items: center;
   gap: 0.45rem;
   max-width: 95vw;
+  transition: bottom 0.18s ease;
+}
+.hud-bottom-dock.tank-mode {
+  bottom: 6.6rem;
 }
 .hud-bottom-dock > * {
   pointer-events: auto;

@@ -336,8 +336,10 @@ export class Shop3DScene implements Scene {
         if (Array.isArray(mat)) mat.forEach((x) => x.dispose())
         else mat?.dispose()
       })
+      this.lampLights.clear()
       disposeWorld(rt.world)
       rt.textures.forEach((t) => t.dispose())
+      rt.renderer.forceContextLoss?.()
       rt.renderer.dispose()
       c.remove()
     }
