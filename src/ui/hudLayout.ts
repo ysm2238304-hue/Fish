@@ -1,4 +1,4 @@
-export type HudWidgetId = 'profile' | 'resources' | 'nav' | 'actions' | 'status'
+export type HudWidgetId = 'profile' | 'resources' | 'nav' | 'actions' | 'status' | 'goal' | 'clock'
 
 export interface HudWidgetConfig {
   id: HudWidgetId
@@ -16,10 +16,11 @@ const STORAGE_KEY = 'fish_hud_layout_v1'
 
 export const HUD_WIDGET_META: readonly { id: HudWidgetId; label: string }[] = [
   { id: 'profile', label: '館長資訊卡' },
-  { id: 'resources', label: '金幣與珍珠' },
+  { id: 'clock', label: '日期時間與營業狀態' },
   { id: 'nav', label: '魚缸／展館切換' },
   { id: 'actions', label: '功能按鈕列' },
-  { id: 'status', label: '時間與展演條' },
+  { id: 'goal', label: '任務目標條' },
+  { id: 'status', label: '快速前往列' },
 ]
 
 export function defaultHudLayout(): HudLayoutState {

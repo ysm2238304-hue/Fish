@@ -41,9 +41,12 @@ function lerpHex(a: number, b: number, t: number): number {
   return (r << 16) | (g << 8) | bl
 }
 
-/** Compute smooth real-world-clock day/night lighting parameters for the 3D aquarium. */
-export function dayNightAt(date: Date = new Date()): DayNightState {
-  const h = date.getHours() + date.getMinutes() / 60 + date.getSeconds() / 3600
+/** Compute smooth real-world-clock (or preview-override) day/night lighting parameters for the 3D aquarium. */
+export function dayNightAt(date: Date = new Date(), hourOverride?: number): DayNightState {
+  const h =
+    typeof hourOverride === 'number' && Number.isFinite(hourOverride)
+      ? ((hourOverride % 24) + 24) % 24
+      : date.getHours() + date.getMinutes() / 60 + date.getSeconds() / 3600
   let i = 0
   while (i < KEYFRAMES.length - 2 && h >= KEYFRAMES[i + 1].hour) i++
   const a = KEYFRAMES[i]

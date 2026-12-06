@@ -19,6 +19,7 @@ const CharacterCreator3D = defineAsyncComponent(() => import('./ui/CharacterCrea
 const HubSheet = defineAsyncComponent(() => import('./ui/HubSheet.vue'))
 const InteractiveMachineModal = defineAsyncComponent(() => import('./ui/InteractiveMachineModal.vue'))
 import type { MachineKind } from './scenes/minigames/interactiveResults'
+import { getAquariumClock, type TimeOverride } from './game/clock'
 import { assetUrl } from './data/assets'
 import ToolBar from './ui/ToolBar.vue'
 import ShortcutsSheet from './ui/ShortcutsSheet.vue'
@@ -418,12 +419,39 @@ onMounted(() => {
   })
   show('aquarium3d')
   timer = window.setInterval(() => {
-    props.game.tick(Date.now())
+    nowTick.value = Date.now()
+    props.game.tick(nowTick.value)
     refresh()
   }, 1000)
 })
 
 const activeMachine = ref<MachineKind | null>(null)
+const nowTick = ref(Date.now())
+const timeOverride = ref<TimeOverride>('auto')
+const nightEventOpen = ref(true)
+const clockInfo = computed(() => getAquariumClock(new Date(nowTick.value), timeOverride.value, nightEventOpen.value))
+
+const TIME_MODES: readonly TimeOverride[] = ['auto', 'dawn', 'day', 'sunset', 'night']
+const TIME_MODE_NAMES: Record<TimeOverride, string> = {
+  auto: '現實時間',
+  dawn: '清晨預覽',
+  day: '白天預覽',
+  sunset: '夕陽預覽',
+  night: '夜晚預覽',
+}
+
+function cycleTimeOverride(): void {
+  const next = TIME_MODES[(TIME_MODES.indexOf(timeOverride.value) + 1) % TIME_MODES.length]
+  timeOverride.value = next
+  manager?.scene()?.setTimeOverride?.(next)
+  say(`🕒 光影時段切換為：${TIME_MODE_NAMES[next]}`)
+}
+
+function toggleNightEvent(): void {
+  nightEventOpen.value = !nightEventOpen.value
+  say(nightEventOpen.value ? '✨ 已開啟夜間星光夜場營業！' : '🌙 已切換為夜間休館整理模式')
+}
+
 const hudLayout = ref(loadHudLayout())
 const editHud = ref(false)
 let dragInfo: { id: HudWidgetId; startX: number; startY: number; origDx: number; origDy: number } | null = null
@@ -448,8 +476,8 @@ function startWidgetDrag(id: HudWidgetId, ev: PointerEvent): void {
 function onWidgetDragMove(ev: PointerEvent): void {
   if (!dragInfo) return
   const cfg = hudLayout.value[dragInfo.id]
-  cfg.dx = Math.max(-window.innerWidth * 0.85, Math.min(window.innerWidth * 0.85, dragInfo.origDx + (ev.clientX - dragInfo.startX)))
-  cfg.dy = Math.max(-window.innerHeight * 0.25, Math.min(window.innerHeight * 0.82, dragInfo.origDy + (ev.clientY - dragInfo.startY)))
+  cfg.dx = Math.max(-window.innerWidth * 0.9, Math.min(window.innerWidth * 0.9, dragInfo.origDx + (ev.clientX - dragInfo.startX)))
+  cfg.dy = Math.max(-window.innerHeight * 0.85, Math.min(window.innerHeight * 0.85, dragInfo.origDy + (ev.clientY - dragInfo.startY)))
 }
 
 function onWidgetDragEnd(): void {
@@ -620,7 +648,51 @@ onBeforeUnmount(() => {
       <div v-if="saveStatus.failed" class="warn" role="alert">
         ⚠ 目前無法儲存進度（瀏覽器的儲存空間被封鎖或已滿）。關閉頁面後進度可能會消失，請到「存檔」複製備份代碼。
       </div>
-      <GoalBar v-if="goal && !tutStep" :goal="goal.goal" :progress="goal.progress" @claim="claim(goal.goal.id)" />
+      <div
+        v-show="hudLayout.clock.visible"
+        class="clock-pill hud-widget"
+        :class="{ editing: editHud }"
+        :style="widgetTransformStyle(hudLayout.clock)"
+        @pointerdown="startWidgetDrag('clock', $event)"
+      >
+        <div v-if="editHud" class="widget-ctrls">
+          <button type="button" class="hud-ctrl-btn" title="縮小" @click.stop="scaleWidget('clock', -0.1)">−</button>
+          <button type="button" class="hud-ctrl-btn" title="放大" @click.stop="scaleWidget('clock', 0.1)">＋</button>
+          <button type="button" class="hud-ctrl-btn del" title="移除此元件" @click.stop="setWidgetVisible('clock', false)">✕</button>
+        </div>
+        <span class="clk-date">{{ clockInfo.dateText }}</span>
+        <strong class="clk-time">{{ clockInfo.timeText }}</strong>
+        <button type="button" class="clk-btn" title="點擊切換時段預覽（自動／清晨／白天／夕陽／夜晚）" @click="!editHud && cycleTimeOverride()">
+          {{ clockInfo.periodIcon }} {{ TIME_MODE_NAMES[timeOverride] }}
+        </button>
+        <button
+          type="button"
+          class="clk-status"
+          :class="{ open: clockInfo.isOpen || nightEventOpen }"
+          title="點擊切換夜間星光夜場／休館整理模式"
+          @click="!editHud && toggleNightEvent()"
+        >
+          {{ clockInfo.statusLabel }}
+        </button>
+      </div>
+    </div>
+
+    <div v-show="!photoMode" class="hud-bottom-dock">
+      <div
+        v-if="goal && !tutStep && hudLayout.goal.visible"
+        class="goal-wrap hud-widget"
+        :class="{ editing: editHud }"
+        :style="widgetTransformStyle(hudLayout.goal)"
+        @pointerdown="startWidgetDrag('goal', $event)"
+      >
+        <div v-if="editHud" class="widget-ctrls">
+          <button type="button" class="hud-ctrl-btn" title="縮小" @click.stop="scaleWidget('goal', -0.1)">−</button>
+          <button type="button" class="hud-ctrl-btn" title="放大" @click.stop="scaleWidget('goal', 0.1)">＋</button>
+          <button type="button" class="hud-ctrl-btn del" title="移除此元件" @click.stop="setWidgetVisible('goal', false)">✕</button>
+        </div>
+        <GoalBar :goal="goal.goal" :progress="goal.progress" @claim="claim(goal.goal.id)" />
+      </div>
+
       <nav
         v-if="active === 'tank2d' && hudLayout.status.visible"
         class="zones hud-widget"
@@ -638,6 +710,7 @@ onBeforeUnmount(() => {
           {{ ZONE_LABELS[z] }}
         </button>
       </nav>
+
       <nav
         v-if="active === 'aquarium3d' && !build && hudLayout.status.visible"
         class="zones quicknav hud-widget"
@@ -1359,5 +1432,66 @@ textarea {
   color: #eaf7ff;
   font-weight: 600;
   cursor: pointer;
+}
+.clock-pill {
+  pointer-events: auto;
+  align-self: flex-start;
+  margin-left: 0.2rem;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.34rem 0.72rem;
+  border-radius: 999px;
+  background: linear-gradient(145deg, rgba(10, 38, 64, 0.86), rgba(7, 25, 44, 0.92));
+  border: 1px solid rgba(118, 214, 255, 0.4);
+  box-shadow: 0 8px 22px rgba(0, 14, 30, 0.36);
+  backdrop-filter: blur(10px);
+  color: #e8f7ff;
+  font-size: 0.78rem;
+}
+.clk-date {
+  color: #a6daf4;
+}
+.clk-time {
+  font-size: 0.88rem;
+  letter-spacing: 0.04em;
+  color: #fff;
+}
+.clk-btn,
+.clk-status {
+  border: 1px solid rgba(130, 214, 255, 0.35);
+  background: rgba(255, 255, 255, 0.1);
+  color: #eaf8ff;
+  border-radius: 999px;
+  padding: 0.14rem 0.55rem;
+  font: inherit;
+  font-size: 0.74rem;
+  cursor: pointer;
+}
+.clk-status.open {
+  background: rgba(52, 211, 153, 0.24);
+  border-color: rgba(110, 231, 183, 0.65);
+  color: #d1fae5;
+  font-weight: 700;
+}
+.hud-bottom-dock {
+  position: fixed;
+  left: 50%;
+  bottom: 0.85rem;
+  transform: translateX(-50%);
+  z-index: 12;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  max-width: 95vw;
+}
+.hud-bottom-dock > * {
+  pointer-events: auto;
+}
+.goal-wrap {
+  display: inline-flex;
 }
 </style>

@@ -23,4 +23,6 @@ export interface Scene {
   reloadKeeper3D?(): void
   /** Trigger a 20-second Aquarium Show (visitors cheer/photo + box-office coin bonus). */
   startShow?(): void
+  /** Override 3D day/night clock preview (auto, dawn, day, sunset, night). */
+  setTimeOverride?(mode: 'auto' | 'dawn' | 'day' | 'sunset' | 'night'): void
 }

@@ -67,6 +67,7 @@ import { createSpeechTexture, pickVisitorLine } from './visitorSpeech'
 import { describePropInteraction, runPropInteraction } from './propInteract'
 import { QCharEngine, type QCharAction, type QCharRig } from './qCharEngine'
 import { dayNightAt } from './dayNight'
+import { effectiveHour, type TimeOverride } from '../../game/clock'
 import { STAFF_CATALOG } from '../../game/extras'
 
 export interface Shop3DHooks {
@@ -205,6 +206,8 @@ export class Shop3DScene implements Scene {
   /** A build mode asked for while the models were still loading. */
   private pendingBuild: { itemId: string | null } | null = null
   private lampStates = new Map<string, boolean>()
+  private lampLights = new Map<string, THREE_NS.PointLight>()
+  private timeOverride: TimeOverride = 'auto'
   private propCooldowns = new Map<string, number>()
   private propBounces = new Map<string, number>()
   private sitting: { x: number; z: number; y: number } | null = null
@@ -1899,9 +1902,16 @@ export class Shop3DScene implements Scene {
     this.raf = requestAnimationFrame(this.frame)
   }
 
-  /** Sync 3D sky, sun, hemisphere light, and lamp glow with the real-world local clock. */
+  /** Allow the HUD clock widget to preview dawn/day/sunset/night or follow real-world time. */
+  setTimeOverride(mode: TimeOverride): void {
+    this.timeOverride = mode
+    if (this.rt) this.syncDayNight(this.rt)
+  }
+
+  /** Sync 3D sky, sun, hemisphere light, and auto-glowing lamps (real emissive + PointLights) with the local clock. */
   private syncDayNight(rt: Runtime): void {
-    const dn = dayNightAt(new Date())
+    const hr = this.timeOverride === 'auto' ? undefined : effectiveHour(new Date(), this.timeOverride)
+    const dn = dayNightAt(new Date(), hr)
     if (rt.scene.background instanceof rt.T.Color) rt.scene.background.setHex(dn.skyHex)
     else rt.scene.background = new rt.T.Color(dn.skyHex)
     if (rt.scene.fog && 'color' in rt.scene.fog) (rt.scene.fog as THREE_NS.Fog).color.setHex(dn.skyHex)
@@ -1910,21 +1920,54 @@ export class Shop3DScene implements Scene {
     rt.hemi.color.setHex(dn.hemiSkyHex)
     rt.hemi.groundColor.setHex(dn.hemiGroundHex)
     rt.hemi.intensity = dn.hemiIntensity * 1.45
-    // Auto-brighten lamps, jelly lamps, lanterns, and crystals at dusk/night unless manually turned off
-    const autoGlow = 0.25 + dn.nightFactor * 1.15
+
+    // Auto-brighten all lamps, lanterns, jelly arches, lighthouses, seahorse tanks, and crystals at dusk/night
+    const isDark = dn.nightFactor > 0.22
+    const activeUids = new Set<string>()
     for (const p of this.game.save.furniture) {
-      if (!/lamp|lantern|crystal/.test(p.itemId)) continue
-      if (this.lampStates.get(p.uid) === false) continue
+      if (!/lamp|lantern|crystal|lighthouse|jelly_arch|seahorse_tank|booth_interior/.test(p.itemId)) continue
+      activeUids.add(p.uid)
+      const manualOff = this.lampStates.get(p.uid) === false
+      const lit = !manualOff && isDark
+      const glowColor = /jelly/.test(p.itemId)
+        ? 0xff7bd5
+        : /crystal|seahorse/.test(p.itemId)
+          ? 0x62e8ff
+          : 0xffd275
+
       const obj = rt.furniture.get(p.uid)?.obj
-      obj?.traverse((child: THREE_NS.Object3D) => {
-        const mesh = child as THREE_NS.Mesh
-        if (mesh.isMesh && mesh.material) {
-          const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
-          for (const m of mats) {
-            if ('emissiveIntensity' in m) (m as THREE_NS.MeshStandardMaterial).emissiveIntensity = autoGlow
+      if (obj) {
+        obj.traverse((child: THREE_NS.Object3D) => {
+          const mesh = child as THREE_NS.Mesh
+          if (mesh.isMesh && mesh.material && !mesh.userData.__toonOutline) {
+            const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+            for (const m of mats) {
+              const em = m as THREE_NS.MeshToonMaterial
+              if (em.emissive) {
+                em.emissive.setHex(lit ? glowColor : 0x000000)
+                em.emissiveIntensity = lit ? 0.35 + dn.nightFactor * 0.95 : 0
+              }
+            }
           }
+        })
+
+        // Attach or update a real PointLight so night lamps genuinely illuminate nearby floors, walls & visitors
+        let pt = this.lampLights.get(p.uid)
+        if (!pt) {
+          pt = new rt.T.PointLight(glowColor, 0, 7.0, 1.5)
+          pt.position.set(0, 1.15, 0)
+          obj.add(pt)
+          this.lampLights.set(p.uid, pt)
         }
-      })
+        pt.color.setHex(glowColor)
+        pt.intensity = lit ? 0.9 + dn.nightFactor * 3.5 : 0
+      }
+    }
+    for (const [uid, pt] of this.lampLights) {
+      if (!activeUids.has(uid)) {
+        pt.removeFromParent()
+        this.lampLights.delete(uid)
+      }
     }
   }
 

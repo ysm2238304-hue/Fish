@@ -15,6 +15,7 @@ import { TEASE_RADIUS_PX, bobOffset, growthScale, initialSwimmer, swimStep, tail
 import { sliceOffsets, stepTurn, tailPhaseStep } from '../swim'
 import { composePolaroid } from './photo'
 import { drawPlaceholderFish } from './placeholderFish'
+import { TankActionAnimator } from './actionAnim'
 
 /** What the tank needs from the page around it. */
 export interface TankHooks {
@@ -56,6 +57,7 @@ export class Tank2DScene implements Scene {
   private fx: { kind: 'ring' | 'bubble' | 'spark'; x: number; y: number; vx: number; vy: number; color: string; age: number; life: number; r: number }[] = []
   private clockMs = 0
   private scrub: { x: number; y: number } | null = null
+  private actionAnim = new TankActionAnimator()
 
   constructor(
     private readonly game: Game,
@@ -69,11 +71,13 @@ export class Tank2DScene implements Scene {
   setTool(tool: ToolState): void {
     this.tool = tool
     this.scrub = null
+    this.actionAnim.setTool(tool.tool)
   }
 
   /** The tank as a polaroid picture. */
   takePhoto(): Promise<Blob | null> {
     if (!this.canvas) return Promise.resolve(null)
+    this.actionAnim.triggerPhotoFlash(this.canvas.clientWidth || this.canvas.width, this.canvas.clientHeight || this.canvas.height)
     const frame = this.images.get('polaroid_frame.webp')
     const mask = this.images.get('polaroid_hole.png')
     return composePolaroid(
@@ -154,6 +158,7 @@ export class Tank2DScene implements Scene {
     switch (this.tool.tool) {
       case 'pet': {
         const id = hitFish(this.drawn, p.x, p.y)
+        this.actionAnim.triggerPet(p.x, p.y)
         if (id) this.petFish(id, p)
         break
       }
@@ -171,6 +176,7 @@ export class Tank2DScene implements Scene {
           }
           id = best.id
         }
+        this.actionAnim.triggerFeed(p.x, p.y, this.tool.foodId)
         for (const [swId, sw] of this.swimmers) this.swimmers.set(swId, teaseAt(sw, p.x, p.y, TEASE_RADIUS_PX * 1.4))
         this.spawnRing(p.x, p.y, '#7ce8ff', 28)
         for (let i = 0; i < 5; i++) this.spawnParticle('bubble', p.x + (Math.random() - 0.5) * 18, p.y, (Math.random() - 0.5) * 20, 35 + Math.random() * 25, '#ffd580', 3, 750)
@@ -180,6 +186,7 @@ export class Tank2DScene implements Scene {
       }
       case 'heal': {
         const id = hitFish(this.drawn, p.x, p.y)
+        this.actionAnim.triggerHeal(p.x, p.y)
         if (id) {
           this.spawnRing(p.x, p.y, '#5ef2b6', 36)
           for (let i = 0; i < 8; i++) this.spawnParticle('spark', p.x + (Math.random() - 0.5) * 24, p.y, (Math.random() - 0.5) * 35, -35 - Math.random() * 30, '#6effc4', 3.5, 700)
@@ -189,6 +196,7 @@ export class Tank2DScene implements Scene {
       }
       case 'net': {
         const id = hitFish(this.drawn, p.x, p.y)
+        this.actionAnim.triggerNet(p.x, p.y)
         if (id) {
           this.spawnRing(p.x, p.y, '#52d6ff', 34)
           for (let i = 0; i < 6; i++) this.spawnParticle('bubble', p.x, p.y, (Math.random() - 0.5) * 55, -25 - Math.random() * 40, '#ccf5ff', 3.5, 550)
@@ -207,11 +215,13 @@ export class Tank2DScene implements Scene {
         this.effects.push({ ...p, age: 0, text: '✨', icon: 'emote_sparkle.webp' })
         break
       case 'decor':
+        this.actionAnim.triggerDecorSplash(p.x, p.y)
         this.decorAt(p, this.tool.itemId)
         break
       case 'scrape':
         this.canvas.setPointerCapture?.(e.pointerId)
         this.scrub = p
+        this.actionAnim.setPointer(p, true)
         this.spawnParticle('bubble', p.x, p.y, (Math.random() - 0.5) * 20, -30, '#ffffff', 5, 650)
         this.effects.push({ ...p, age: 0, text: '🫧' })
         break
@@ -220,6 +230,7 @@ export class Tank2DScene implements Scene {
 
   private onMove = (e: PointerEvent): void => {
     const p = this.point(e)
+    this.actionAnim.setPointer(p, !!this.scrub)
     if (this.tool.tool === 'tease') {
       if (this.fx.length < 60 && Math.random() < 0.45) {
         this.spawnParticle('spark', p.x, p.y, (Math.random() - 0.5) * 18, -12 - Math.random() * 14, '#ffe885', 2.4, 420)
@@ -240,6 +251,7 @@ export class Tank2DScene implements Scene {
 
   private onUp = (): void => {
     this.scrub = null
+    this.actionAnim.setPointer(null, false)
   }
 
   /** In decorating mode a tap picks up the decoration under it, or else puts down the chosen one. */
@@ -358,7 +370,7 @@ export class Tank2DScene implements Scene {
     this.drawWaterOverlay(ctx, w, h)
     this.drawDirt(ctx, w, h)
     this.drawEffects(ctx, dtMs)
-    if (this.scrub) this.drawIcon(ctx, 'icon_tool_scraper.webp', this.scrub.x, this.scrub.y, 48)
+    this.actionAnim.draw(ctx, dtMs, w, h)
   }
 
   /** Soft swaying caustic light rays from the water surface. */
