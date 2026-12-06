@@ -1,5 +1,6 @@
 // Auto-extracted pure Three.js 3D Q-Character Engine from 3d_q.html
 import * as THREE from 'three'
+import { applyAnimeStyle, createAnimeKit, mergeRigMeshes, normalizeConfig } from './qCharAnime.js'
 
     // 1. 角色預設陣容：林館長 + 15 位具不同身高體型的展館遊客
     // =========================================================================
@@ -422,15 +423,11 @@ import * as THREE from 'three'
       canvas.height = 128;
       const ctx = canvas.getContext('2d');
       const g = ctx.createLinearGradient(0, 0, 0, 128);
-      g.addColorStop(0, shadeHex(baseHex, 10));
+      g.addColorStop(0, baseHex);
       g.addColorStop(0.5, baseHex);
-      g.addColorStop(1, shadeHex(baseHex, -16));
+      g.addColorStop(1, baseHex);
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, 128, 128);
-      ctx.fillStyle = 'rgba(255,255,255,0.045)';
-      for (let y = 0; y < 128; y += 4) ctx.fillRect(0, y, 128, 1);
-      ctx.fillStyle = 'rgba(0,0,0,0.04)';
-      for (let x = 0; x < 128; x += 4) ctx.fillRect(x, 0, 1, 128);
       if (pattern === 'stripes') {
         ctx.fillStyle = accentHex;
         ctx.globalAlpha = 0.45;
@@ -475,6 +472,7 @@ import * as THREE from 'three'
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
+      if (pattern === 'none') tex.userData.flatColor = baseHex;
       textureCache.set(key, tex);
       return tex;
     }
@@ -486,19 +484,15 @@ import * as THREE from 'three'
       canvas.width = 256;
       canvas.height = 256;
       const ctx = canvas.getContext('2d');
-      const g = ctx.createLinearGradient(0, 0, 0, 256);
-      g.addColorStop(0, shadeHex(baseHex, 14));
-      g.addColorStop(0.26, shadeHex(baseHex, 24));
-      g.addColorStop(0.33, shadeHex(baseHex, 52)); // 動森／黏土人柔和天使光環高光
-      g.addColorStop(0.39, shadeHex(baseHex, 16));
-      g.addColorStop(0.52, baseHex);
-      g.addColorStop(1, shadeHex(baseHex, -22));
-      ctx.fillStyle = g;
+      // 動畫髮色：平塗＋一道天使光環
+      ctx.fillStyle = shadeHex(baseHex, 8);
       ctx.fillRect(0, 0, 256, 256);
-      for (let x = 0; x < 256; x += 3) {
-        ctx.fillStyle = x % 6 === 0 ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.06)';
-        ctx.fillRect(x, 0, 1.5, 256);
-      }
+      ctx.fillStyle = shadeHex(baseHex, 62);
+      ctx.beginPath();
+      ctx.moveTo(0, 70);
+      for (let x = 0; x <= 256; x += 16) ctx.lineTo(x, 70 + ((x / 16) % 2 ? 9 : -3));
+      for (let x = 256; x >= 0; x -= 16) ctx.lineTo(x, 84 + ((x / 16) % 2 ? 4 : -2));
+      ctx.fill();
       const tex = new THREE.CanvasTexture(canvas);
       tex.colorSpace = THREE.SRGBColorSpace;
       textureCache.set(key, tex);
@@ -532,272 +526,19 @@ import * as THREE from 'three'
       return tex;
     }
 
-    function createFaceTexture(cfg) {
-      const isGame = currentLod === 'game';
-      const w = isGame ? 256 : 1024;
-      const h = isGame ? 128 : 512;
-      const sc = w / 1024;
+    const anime = createAnimeKit({ seg, shadeHex });
 
-      const canvas = document.createElement('canvas');
-      canvas.width = w;
-      canvas.height = h;
-      const ctx = canvas.getContext('2d');
-      ctx.scale(sc, sc);
-
-      ctx.fillStyle = cfg.skinColor;
-      ctx.fillRect(0, 0, 1024, 512);
-
-      // 通透 PVC 次表面感柔光
-      const faceGlow = ctx.createRadialGradient(512, 265, 20, 512, 265, 240);
-      faceGlow.addColorStop(0, 'rgba(255, 248, 240, 0.18)');
-      faceGlow.addColorStop(0.65, 'rgba(255, 200, 180, 0.06)');
-      faceGlow.addColorStop(1, 'rgba(120, 60, 30, 0.05)');
-      ctx.fillStyle = faceGlow;
-      ctx.fillRect(0, 0, 1024, 512);
-
-      const cx = 512;
-      const cy = 272;
-
-      if (cfg.blush) {
-        [-106, 106].forEach((dx) => {
-          const rg = ctx.createRadialGradient(cx + dx, cy + 36, 4, cx + dx, cy + 36, 38);
-          rg.addColorStop(0, 'rgba(255, 112, 136, 0.54)');
-          rg.addColorStop(0.6, 'rgba(255, 130, 150, 0.22)');
-          rg.addColorStop(1, 'rgba(255, 130, 150, 0)');
-          ctx.fillStyle = rg;
-          ctx.beginPath();
-          ctx.ellipse(cx + dx, cy + 36, 42, 25, 0, 0, Math.PI * 2);
-          ctx.fill();
-        });
-      }
-
-      if (cfg.freckles) {
-        ctx.fillStyle = 'rgba(155, 92, 60, 0.55)';
-        [-114, -100, -90, 90, 100, 114].forEach((dx, i) => {
-          ctx.beginPath();
-          ctx.arc(cx + dx, cy + 32 + (i % 2) * 8, 2.8, 0, Math.PI * 2);
-          ctx.fill();
-        });
-      }
-
-      ctx.strokeStyle = cfg.hairColor;
-      ctx.lineWidth = 8.5;
-      ctx.lineCap = 'round';
-      [-72, 72].forEach((dx) => {
-        ctx.beginPath();
-        ctx.moveTo(cx + dx - 22, cy - 44);
-        ctx.quadraticCurveTo(cx + dx, cy - 54, cx + dx + 22, cy - 44);
-        ctx.stroke();
-      });
-
-      const drawSparkleEye = (ex, ey, side) => {
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.ellipse(ex, ey, 23, 27, 0, 0, Math.PI * 2);
-        ctx.fill();
-        const irisG = ctx.createLinearGradient(ex, ey - 22, ex, ey + 24);
-        irisG.addColorStop(0, '#18141c');
-        irisG.addColorStop(0.55, '#3b2824');
-        irisG.addColorStop(1, '#85583f');
-        ctx.fillStyle = irisG;
-        ctx.beginPath();
-        ctx.ellipse(ex, ey + 1, 19, 23, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#120e14';
-        ctx.beginPath();
-        ctx.ellipse(ex, ey, 11, 13, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = 'rgba(255, 224, 185, 0.58)';
-        ctx.beginPath();
-        ctx.ellipse(ex, ey + 14, 10, 4.5, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(ex - 7, ey - 9, 7.2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(ex + 7, ey + 8, 3.6, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#1c171a';
-        ctx.lineWidth = 6.5;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.arc(ex, ey + 2, 23, Math.PI * 1.12, Math.PI * 1.88);
-        ctx.stroke();
-        ctx.lineWidth = 4.5;
-        ctx.beginPath();
-        ctx.moveTo(ex + side * 20, ey - 10);
-        ctx.lineTo(ex + side * 28, ey - 16);
-        ctx.stroke();
-      };
-
-      const drawHappyEye = (ex, ey) => {
-        ctx.strokeStyle = '#1e1918';
-        ctx.lineWidth = 9.5;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.arc(ex, ey + 10, 23, Math.PI * 1.14, Math.PI * 1.86);
-        ctx.stroke();
-      };
-
-      if (cfg.eyeStyle === 'sparkle') {
-        drawSparkleEye(cx - 72, cy, -1);
-        drawSparkleEye(cx + 72, cy, 1);
-      } else if (cfg.eyeStyle === 'dot') {
-        [-72, 72].forEach((dx) => {
-          ctx.fillStyle = '#1c1817';
-          ctx.beginPath();
-          ctx.ellipse(cx + dx, cy + 2, 16, 20, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.arc(cx + dx - 5, cy - 6, 5.5, 0, Math.PI * 2);
-          ctx.fill();
-        });
-      } else if (cfg.eyeStyle === 'happy') {
-        drawHappyEye(cx - 72, cy);
-        drawHappyEye(cx + 72, cy);
-      } else if (cfg.eyeStyle === 'wink') {
-        drawSparkleEye(cx - 72, cy, -1);
-        drawHappyEye(cx + 72, cy);
-      } else if (cfg.eyeStyle === 'cool') {
-        [-72, 72].forEach((dx) => {
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.arc(cx + dx, cy + 4, 19, 0, Math.PI);
-          ctx.fill();
-          ctx.fillStyle = '#1e1b18';
-          ctx.beginPath();
-          ctx.arc(cx + dx, cy + 4, 15, 0, Math.PI);
-          ctx.fill();
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.arc(cx + dx - 5, cy + 9, 4.2, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = '#1e1b18';
-          ctx.lineWidth = 8.5;
-          ctx.lineCap = 'round';
-          ctx.beginPath();
-          ctx.moveTo(cx + dx - 24, cy + 3);
-          ctx.lineTo(cx + dx + 24, cy + 3);
-          ctx.stroke();
-        });
-      } else if (cfg.eyeStyle === 'star') {
-        // 閃耀星星眼 ★
-        [-72, 72].forEach((dx) => {
-          const ex = cx + dx, ey = cy;
-          ctx.fillStyle = '#1e1b2e';
-          ctx.beginPath();
-          ctx.ellipse(ex, ey, 21, 24, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#fde047';
-          ctx.beginPath();
-          for (let k = 0; k < 10; k++) {
-            const r = k % 2 === 0 ? 15 : 6.5;
-            const a = (k * Math.PI) / 5 - Math.PI / 2;
-            const sx = ex + Math.cos(a) * r, sy = ey + Math.sin(a) * r;
-            if (k === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
-          }
-          ctx.closePath();
-          ctx.fill();
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.arc(ex - 7, ey - 8, 5.5, 0, Math.PI * 2);
-          ctx.fill();
-        });
-      } else if (cfg.eyeStyle === 'sleepy') {
-        // 慵懶瞇瞇眼
-        [-72, 72].forEach((dx) => {
-          ctx.strokeStyle = '#231f20';
-          ctx.lineWidth = 8.5;
-          ctx.lineCap = 'round';
-          ctx.beginPath();
-          ctx.arc(cx + dx, cy - 4, 20, 0.15 * Math.PI, 0.85 * Math.PI);
-          ctx.stroke();
-        });
-      } else if (cfg.eyeStyle === 'surprised') {
-        // 驚喜圓大眼
-        [-72, 72].forEach((dx) => {
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.arc(cx + dx, cy, 24, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = '#1c171a';
-          ctx.lineWidth = 6;
-          ctx.stroke();
-          ctx.fillStyle = '#1c171a';
-          ctx.beginPath();
-          ctx.arc(cx + dx, cy, 11, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.arc(cx + dx - 4, cy - 4, 4.5, 0, Math.PI * 2);
-          ctx.fill();
-        });
-      }
-
-      ctx.strokeStyle = '#6b382c';
-      ctx.lineWidth = 7;
-      ctx.lineCap = 'round';
-      if (cfg.mouthStyle === 'smile') {
-        ctx.beginPath();
-        ctx.arc(cx, cy + 38, 22, 0.18 * Math.PI, 0.82 * Math.PI);
-        ctx.stroke();
-      } else if (cfg.mouthStyle === 'open') {
-        ctx.fillStyle = '#b93f4d';
-        ctx.beginPath();
-        ctx.arc(cx, cy + 40, 22, 0, Math.PI);
-        ctx.closePath();
-        ctx.fill();
-        ctx.fillStyle = '#ff8da1';
-        ctx.beginPath();
-        ctx.ellipse(cx, cy + 54, 13, 7, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      } else if (cfg.mouthStyle === 'cat') {
-        ctx.beginPath();
-        ctx.arc(cx - 12, cy + 44, 12, 0.1 * Math.PI, 0.9 * Math.PI);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(cx + 12, cy + 44, 12, 0.1 * Math.PI, 0.9 * Math.PI);
-        ctx.stroke();
-      } else if (cfg.mouthStyle === 'o_mouth') {
-        ctx.fillStyle = '#c84b59';
-        ctx.beginPath();
-        ctx.ellipse(cx, cy + 50, 11, 14, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      } else if (cfg.mouthStyle === 'smirk') {
-        ctx.beginPath();
-        ctx.moveTo(cx - 16, cy + 50);
-        ctx.quadraticCurveTo(cx + 4, cy + 54, cx + 22, cy + 38);
-        ctx.stroke();
-      } else {
-        ctx.beginPath();
-        ctx.moveTo(cx - 18, cy + 50);
-        ctx.quadraticCurveTo(cx, cy + 54, cx + 18, cy + 48);
-        ctx.stroke();
-      }
-
-      if (cfg.mustache) {
-        ctx.fillStyle = cfg.hairColor;
-        [-22, 22].forEach((dx, idx) => {
-          ctx.beginPath();
-          ctx.ellipse(cx + dx, cy + 36, 25, 10.5, idx === 0 ? -0.22 : 0.22, 0, Math.PI * 2);
-          ctx.fill();
-        });
-      }
-
-      const tex = new THREE.CanvasTexture(canvas);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.needsUpdate = true;
-      return tex;
+    function createChibiCharacter(config) {
+      const root = createChibiBase(normalizeConfig(config));
+      applyAnimeStyle(root);
+      mergeRigMeshes(root);
+      return root;
     }
 
     // =========================================================================
     // 4. 旗艦 10 關節 3D Q 版角色建構器（含體型、凹凸紋、眨眼眼皮、手肘膝蓋）
     // =========================================================================
-    function createChibiCharacter(cfg) {
+    function createChibiBase(cfg) {
       const root = new THREE.Group();
       root.name = cfg.id;
 
@@ -1360,7 +1101,7 @@ import * as THREE from 'three'
       headPivot.scale.setScalar(bSpec.headScale);
       bodyGroup.add(headPivot);
 
-      const faceTex = createFaceTexture(cfg);
+      const faceTex = anime.createFaceTexture(cfg);
       const headMesh = new THREE.Mesh(
         createChibiHeadGeometry(0.325),
         new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.70, metalness: 0.02 })
@@ -1373,17 +1114,15 @@ import * as THREE from 'three'
 
       // 自動眨眼眼皮（平滑貼合眼部弧面，平時縮放 Y=0.01，眨眼瞬間展開覆蓋眼睛）
       [-1, 1].forEach((side) => {
-        const lid = new THREE.Mesh(new THREE.SphereGeometry(0.056, 12, 8), skinMat);
+        const lid = anime.createEyelid(side, skinMat);
         lid.name = side === -1 ? 'leftEyelid' : 'rightEyelid';
-        lid.scale.set(1.15, 0.01, 0.35);
-        lid.position.set(side * 0.118, 0.295, 0.315);
-        lid.rotation.y = side * 0.32;
         headPivot.add(lid);
       });
 
       const nose = new THREE.Mesh(new THREE.SphereGeometry(0.030, 12, 12), noseMat);
-      nose.scale.set(1.12, 0.82, 0.85);
-      nose.position.set(0, 0.258, 0.338);
+      nose.scale.set(0.5, 0.38, 0.5);
+      nose.position.set(0, 0.214, 0.348);
+      nose.userData.noOutline = true;
       headPivot.add(nose);
 
       [-1, 1].forEach((side) => {
@@ -1398,105 +1137,11 @@ import * as THREE from 'three'
         headPivot.add(innerEar);
       });
 
-      // --- 雕塑多層髮束 ---
+      // --- 動畫風髮型 ---
       const hairGroup = new THREE.Group();
       hairGroup.name = 'hairGroup';
       headPivot.add(hairGroup);
-
-      const baseHair = new THREE.Mesh(
-        new THREE.SphereGeometry(0.35, seg(28, 16), seg(20, 12), 0, Math.PI * 2, 0, Math.PI * 0.53),
-        hairMat
-      );
-      baseHair.scale.set(1.06, 0.96, 1.04);
-      baseHair.position.set(0, 0.315, -0.02);
-      baseHair.rotation.x = -0.40;
-      baseHair.castShadow = true;
-      hairGroup.add(baseHair);
-
-      [-1, 1].forEach((side) => {
-        const sideburn = new THREE.Mesh(
-          createHairStrand([
-            [side * 0.28, 0.45, 0.10],
-            [side * 0.33, 0.34, 0.14],
-            [side * 0.30, 0.22, 0.15]
-          ], 0.048, 0.018),
-          hairMat
-        );
-        hairGroup.add(sideburn);
-      });
-
-      if (cfg.hairStyle === 'parted') {
-        const sweepMain = new THREE.Mesh(
-          createHairStrand([[0.14, 0.57, 0.14], [-0.02, 0.54, 0.27], [-0.22, 0.46, 0.25], [-0.31, 0.38, 0.14]], 0.075, 0.032),
-          hairMat
-        );
-        sweepMain.castShadow = true;
-        hairGroup.add(sweepMain);
-        const sweepRight = new THREE.Mesh(
-          createHairStrand([[0.14, 0.56, 0.15], [0.24, 0.50, 0.24], [0.31, 0.41, 0.16]], 0.062, 0.028),
-          hairMat
-        );
-        hairGroup.add(sweepRight);
-      } else if (cfg.hairStyle === 'short') {
-        [
-          [[-0.18, 0.56, 0.16], [-0.21, 0.48, 0.27], [-0.23, 0.40, 0.29]],
-          [[-0.06, 0.58, 0.18], [-0.07, 0.49, 0.31], [-0.09, 0.41, 0.32]],
-          [[0.06, 0.58, 0.18], [0.08, 0.50, 0.31], [0.10, 0.41, 0.31]],
-          [[0.18, 0.56, 0.16], [0.22, 0.47, 0.26], [0.24, 0.40, 0.27]]
-        ].forEach((pts) => {
-          const lock = new THREE.Mesh(createHairStrand(pts, 0.056, 0.016), hairMat);
-          lock.castShadow = true;
-          hairGroup.add(lock);
-        });
-        if (cfg.hatStyle === 'none') {
-          hairGroup.add(new THREE.Mesh(createHairStrand([[0, 0.61, 0.02], [0.04, 0.70, 0.04], [0.11, 0.68, 0.05]], 0.026, 0.008), hairMat));
-        }
-      } else if (cfg.hairStyle === 'bob') {
-        [-0.16, -0.055, 0.055, 0.16].forEach((bx) => {
-          hairGroup.add(new THREE.Mesh(createHairStrand([[bx * 0.8, 0.56, 0.18], [bx, 0.48, 0.31], [bx * 1.05, 0.41, 0.32]], 0.058, 0.028), hairMat));
-        });
-        const backBob = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.37, 0.35, seg(26, 14), 1, false, Math.PI * 0.38, Math.PI * 1.24), hairMat);
-        backBob.position.set(0, 0.22, -0.02);
-        backBob.castShadow = true;
-        hairGroup.add(backBob);
-      } else if (cfg.hairStyle === 'bun') {
-        [-0.14, 0, 0.14].forEach((bx) => {
-          hairGroup.add(new THREE.Mesh(createHairStrand([[bx * 0.85, 0.56, 0.18], [bx, 0.48, 0.31], [bx, 0.42, 0.32]], 0.062, 0.028), hairMat));
-        });
-        [-1, 1].forEach((side) => {
-          const bun = new THREE.Mesh(new THREE.SphereGeometry(0.135, seg(18, 12), seg(16, 10)), hairMat);
-          bun.position.set(side * 0.29, 0.58, -0.04);
-          bun.castShadow = true;
-          hairGroup.add(bun);
-          const tie = new THREE.Mesh(new THREE.TorusGeometry(0.092, 0.024, 8, 16), accentMat);
-          tie.position.set(side * 0.245, 0.535, -0.03);
-          tie.rotation.y = side * 0.6;
-          tie.rotation.x = 0.8;
-          hairGroup.add(tie);
-        });
-      } else if (cfg.hairStyle === 'ponytail') {
-        [-0.15, -0.03, 0.10, 0.20].forEach((bx) => {
-          hairGroup.add(new THREE.Mesh(createHairStrand([[bx * 0.8, 0.56, 0.17], [bx, 0.48, 0.30], [bx * 1.05, 0.41, 0.30]], 0.052, 0.018), hairMat));
-        });
-        const tie = new THREE.Mesh(new THREE.TorusGeometry(0.072, 0.026, 8, 16), accentMat);
-        tie.position.set(0, 0.45, -0.34);
-        hairGroup.add(tie);
-        const tailMain = new THREE.Mesh(createHairStrand([[0, 0.45, -0.35], [0, 0.39, -0.49], [0, 0.23, -0.52], [0, 0.10, -0.46]], 0.092, 0.028), hairMat);
-        tailMain.castShadow = true;
-        hairGroup.add(tailMain);
-      } else if (cfg.hairStyle === 'curly') {
-        [
-          [-0.22, 0.52, 0.18, 0.115], [0, 0.56, 0.22, 0.125], [0.22, 0.52, 0.18, 0.115],
-          [-0.31, 0.39, 0.05, 0.13], [0.31, 0.39, 0.05, 0.13],
-          [-0.26, 0.57, -0.10, 0.14], [0, 0.62, -0.05, 0.15], [0.26, 0.57, -0.10, 0.14],
-          [-0.22, 0.32, -0.25, 0.14], [0, 0.34, -0.30, 0.15], [0.22, 0.32, -0.25, 0.14]
-        ].forEach(([px, py, pz, pr]) => {
-          const puff = new THREE.Mesh(new THREE.SphereGeometry(pr, seg(16, 10), seg(14, 8)), hairMat);
-          puff.position.set(px, py, pz);
-          puff.castShadow = true;
-          hairGroup.add(puff);
-        });
-      }
+      anime.buildHair(cfg, hairGroup, hairMat, accentMat);
 
       // --- 精品 3D 帽子 ---
       const hatGroup = new THREE.Group();
@@ -1791,38 +1436,38 @@ import * as THREE from 'three'
       }
 
       // --- 3D 眼鏡（含鏡腳與反射鏡片） ---
-      if (cfg.glasses !== 'none') {
+      if (cfg.glasses && cfg.glasses !== 'none') {
         const gGroup = new THREE.Group();
-        gGroup.position.set(0, 0.295, 0.342);
+        gGroup.position.set(0, 0.248, 0);
         const frameMat = cfg.glasses === 'round' ? goldMat : mat('#1e293b', 0.24, 0.55);
         const lensMat = cfg.glasses === 'shades'
           ? new THREE.MeshStandardMaterial({ color: '#0b1120', roughness: 0.08, metalness: 0.82 })
-          : new THREE.MeshStandardMaterial({ color: '#e0f2fe', roughness: 0.06, metalness: 0.2, transparent: true, opacity: 0.28 });
+          : new THREE.MeshStandardMaterial({ color: '#e0f2fe', roughness: 0.06, metalness: 0.2, transparent: true, opacity: 0.08 });
 
-        [-0.115, 0.115].forEach((gx) => {
+        [-1, 1].forEach((side) => {
+          // 每個鏡片各自順著臉的弧度轉向外側
+          const eye = new THREE.Group();
+          eye.position.set(side * 0.152, 0, 0.34);
+          eye.rotation.y = side * 0.42;
+          gGroup.add(eye);
           if (cfg.glasses === 'round') {
-            const rim = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.011, 8, seg(24, 14)), frameMat);
-            rim.position.set(gx, 0, 0);
-            gGroup.add(rim);
-            const lens = new THREE.Mesh(new THREE.CircleGeometry(0.07, seg(20, 12)), lensMat);
-            lens.position.set(gx, 0, 0);
-            gGroup.add(lens);
+            eye.add(new THREE.Mesh(new THREE.TorusGeometry(0.098, 0.0048, 8, seg(32, 16)), frameMat));
+            eye.add(new THREE.Mesh(new THREE.CircleGeometry(0.094, seg(24, 14)), lensMat));
           } else {
-            const frame = new THREE.Mesh(new THREE.BoxGeometry(0.156, 0.112, 0.018), frameMat);
-            frame.position.set(gx, 0, 0);
-            gGroup.add(frame);
-            const lens = new THREE.Mesh(new THREE.BoxGeometry(0.132, 0.088, 0.022), lensMat);
-            lens.position.set(gx, 0, 0.002);
-            gGroup.add(lens);
+            [[0, 0.07, 0.19, 0.012], [0, -0.07, 0.19, 0.012], [-0.089, 0, 0.012, 0.15], [0.089, 0, 0.012, 0.15]].forEach(([ox, oy, bw, bh]) => {
+              const bar = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 0.012), frameMat);
+              bar.position.set(ox, oy, 0);
+              eye.add(bar);
+            });
+            eye.add(new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.13, 0.006), lensMat));
           }
-          const side = gx < 0 ? -1 : 1;
-          const temple = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.014, 0.34), frameMat);
-          temple.position.set(side * 0.255, 0.012, -0.175);
-          temple.rotation.y = -side * 0.36;
+          const temple = new THREE.Mesh(new THREE.BoxGeometry(0.009, 0.011, 0.3), frameMat);
+          temple.position.set(side * 0.298, 0.012, 0.155);
+          temple.rotation.y = -side * 0.34;
           gGroup.add(temple);
         });
-        const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.013, 0.013), frameMat);
-        bridge.position.set(0, 0.012, 0);
+        const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.125, 0.008, 0.008), frameMat);
+        bridge.position.set(0, 0.016, 0.38);
         gGroup.add(bridge);
         headPivot.add(gGroup);
       }
@@ -1834,8 +1479,7 @@ import * as THREE from 'three'
         armPivot.position.set(side * 0.285 * bSpec.torsoX, 0.275, 0);
 
         // 上臂
-        const upperArm = new THREE.Mesh(createCapsuleGeometry(0.070, 0.075, 6, 14), shirtMat);
-        upperArm.position.y = -0.06;
+        const upperArm = new THREE.Mesh(anime.createLimbGeometry(0.072, 0.059, 0.115), shirtMat);
         upperArm.castShadow = true;
         armPivot.add(upperArm);
 
@@ -1845,12 +1489,11 @@ import * as THREE from 'three'
         elbowPivot.position.set(0, -0.115, 0);
         armPivot.add(elbowPivot);
 
-        const forearm = new THREE.Mesh(createCapsuleGeometry(0.066, 0.075, 6, 14), shirtMat);
-        forearm.position.y = -0.045;
+        const forearm = new THREE.Mesh(anime.createLimbGeometry(0.059, 0.052, 0.088), shirtMat);
         forearm.castShadow = true;
         elbowPivot.add(forearm);
 
-        const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.066, 0.015, 8, 14), whiteMat);
+        const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.013, 8, 16), whiteMat);
         cuff.rotation.x = Math.PI / 2;
         cuff.position.y = -0.082;
         elbowPivot.add(cuff);
@@ -2007,6 +1650,7 @@ import * as THREE from 'three'
           elbowPivot.add(cupG);
         }
 
+        armPivot.rotation.z = side * 0.2;
         bodyGroup.add(armPivot);
       };
 
@@ -2021,8 +1665,7 @@ import * as THREE from 'three'
         const legMat = (cfg.outfitStyle === 'dress' || cfg.outfitStyle === 'beach_dress') ? skinMat : pantsMat;
 
         // 大腿
-        const thigh = new THREE.Mesh(createCapsuleGeometry(0.080, 0.095, 6, 14), legMat);
-        thigh.position.y = -0.075;
+        const thigh = new THREE.Mesh(anime.createLimbGeometry(0.086, 0.070, 0.165), legMat);
         thigh.castShadow = true;
         legPivot.add(thigh);
 
@@ -2032,8 +1675,7 @@ import * as THREE from 'three'
         kneePivot.position.set(0, -0.165, 0);
         legPivot.add(kneePivot);
 
-        const calf = new THREE.Mesh(createCapsuleGeometry(0.074, 0.095, 6, 14), legMat);
-        calf.position.y = -0.06;
+        const calf = new THREE.Mesh(anime.createLimbGeometry(0.070, 0.062, 0.13), legMat);
         calf.castShadow = true;
         kneePivot.add(calf);
 
@@ -2104,7 +1746,7 @@ import * as THREE from 'three'
     function blinkTracks(duration) {
       const b1 = Math.max(0.4, duration * 0.65);
       const t = [0, b1, b1 + 0.07, b1 + 0.15, duration];
-      const vals = [1.15, 0.01, 0.35,  1.15, 0.01, 0.35,  1.15, 0.95, 0.35,  1.15, 0.01, 0.35,  1.15, 0.01, 0.35];
+      const vals = [1, 0.01, 1,  1, 0.01, 1,  1, 1, 1,  1, 0.01, 1,  1, 0.01, 1];
       return [
         new THREE.VectorKeyframeTrack('leftEyelid.scale', t, vals),
         new THREE.VectorKeyframeTrack('rightEyelid.scale', t, vals)
@@ -2119,8 +1761,8 @@ import * as THREE from 'three'
           0, 0.56, 0,  0, 0.582, 0,  0, 0.56, 0,  0, 0.582, 0,  0, 0.56, 0
         ]),
         quatTrack('headPivot', idleT, [[0,0,0], [0.03,0.06,0.02], [0,0,0], [0.03,-0.06,-0.02], [0,0,0]]),
-        quatTrack('leftArmPivot', idleT, [[0,0,-0.08], [0,0,-0.13], [0,0,-0.08], [0,0,-0.13], [0,0,-0.08]]),
-        quatTrack('rightArmPivot', idleT, [[0,0,0.08], [0,0,0.13], [0,0,0.08], [0,0,0.13], [0,0,0.08]]),
+        quatTrack('leftArmPivot', idleT, [[0,0,-0.22], [0,0,-0.27], [0,0,-0.22], [0,0,-0.27], [0,0,-0.22]]),
+        quatTrack('rightArmPivot', idleT, [[0,0,0.22], [0,0,0.27], [0,0,0.22], [0,0,0.27], [0,0,0.22]]),
         quatTrack('leftElbowPivot', [0, 2.4], [[-0.18,0,0], [-0.18,0,0]]),
         quatTrack('rightElbowPivot', [0, 2.4], [[-0.18,0,0], [-0.18,0,0]]),
         quatTrack('leftLegPivot', [0, 2.4], [[0,0,0], [0,0,0]]),
@@ -2281,8 +1923,8 @@ import * as THREE from 'three'
         quatTrack('rightArmPivot', [0, 2.4], [[0.08,0,0.06], [0.08,0,0.06]]),
         quatTrack('leftElbowPivot', [0, 2.4], [[-0.25,0,0], [-0.25,0,0]]),
         quatTrack('rightElbowPivot', [0, 2.4], [[-0.25,0,0], [-0.25,0,0]]),
-        new THREE.VectorKeyframeTrack('leftEyelid.scale', [0, 2.4], [1.15, 0.95, 0.35,  1.15, 0.95, 0.35]),
-        new THREE.VectorKeyframeTrack('rightEyelid.scale', [0, 2.4], [1.15, 0.95, 0.35,  1.15, 0.95, 0.35])
+        new THREE.VectorKeyframeTrack('leftEyelid.scale', [0, 2.4], [1, 1, 1,  1, 1, 1]),
+        new THREE.VectorKeyframeTrack('rightEyelid.scale', [0, 2.4], [1, 1, 1,  1, 1, 1])
       ]);
 
       // 11. 撒飼料 Feed (1.4s，右手輕揮撒餌、左手微托飼料盒)
@@ -2460,7 +2102,10 @@ import * as THREE from 'three'
           dispose() {
             wrapper.traverse((c) => {
               if (c.geometry) c.geometry.dispose();
-              if (c.material) c.material.dispose();
+              if (c.material) {
+                if (c.material.map?.userData.rigOwned) c.material.map.dispose();
+                c.material.dispose();
+              }
             });
           }
         };
