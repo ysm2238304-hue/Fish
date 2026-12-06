@@ -10,7 +10,14 @@ import {
   createWoodDisplayTable,
 } from '../shop3d/machineGeometry'
 import { buildClawCabinet3D, buildCoinPressCabinet3D, buildPhotoBoothCabinet3D } from '../shop3d/interactiveMachines'
-import { findMeshByName, getNamedAnchorLocal, getNamedAnchorWorld, groundObjectToY, measureBounds } from './anchorUtils'
+import {
+  computePerpendicularFrontShot,
+  findMeshByName,
+  getNamedAnchorLocal,
+  getNamedAnchorWorld,
+  groundObjectToY,
+  measureBounds,
+} from './anchorUtils'
 import { CameraDirector, type CameraShot } from './CameraDirector'
 import { MachineFSM, type MachineState } from './MachineFSM'
 import type { InteractiveResultsSave, MedallionKind } from '../../storage/types'
@@ -446,9 +453,9 @@ export class InteractiveStage {
     this.grabbedPlush = null
     this.director.goTo({
       id: 'claw_drop',
-      pos: [0.0, 1.56, 1.32],
-      lookAt: [this.clawX, 1.02, this.clawZ],
-      fov: 32,
+      pos: [this.clawX * 0.4, 1.5, 1.66],
+      lookAt: [this.clawX * 0.85, 1.06, this.clawZ * 0.65],
+      fov: 38,
       durationMs: 420,
       easing: 'cubicOut',
     })
@@ -944,11 +951,10 @@ export class InteractiveStage {
     } else if (st === 'CLIMAX') {
       if (this.clawPhase === 'drop') {
         this.clawOpenAngle += (0.76 - this.clawOpenAngle) * Math.min(1, dt * 8) // 44 deg open
-        this.clawY = Math.max(1.02, this.clawY - dt * 0.72)
-        if (this.clawY <= 1.025) {
+        this.clawY = Math.max(1.08, this.clawY - dt * 0.72)
+        if (this.clawY <= 1.085) {
           this.clawPhase = 'grab'
           this.director.shake(0.01, 0.15)
-          // Find nearest plushie within grab radius
           let best: (typeof this.plushPile)[number] | null = null
           let bestD = Infinity
           for (const p of this.plushPile) {
@@ -959,8 +965,8 @@ export class InteractiveStage {
               best = p
             }
           }
-          if (best && bestD <= 0.115) {
-            const willSlip = bestD > 0.065 && Math.random() < 0.4
+          if (best && bestD <= 0.125) {
+            const willSlip = bestD > 0.075 && Math.random() < 0.35
             best.grabbed = true
             this.grabbedPlush = { obj: best.obj, id: best.id, slipAt: willSlip ? 1.38 : 99 }
             this.cb.onTip(willSlip ? '😱 抓到邊邊了！有點晃動...' : '✨ 穩穩抱緊玩偶！正在升起...')
@@ -969,23 +975,38 @@ export class InteractiveStage {
           }
         }
       } else if (this.clawPhase === 'grab') {
-        this.clawOpenAngle += (0.2 - this.clawOpenAngle) * Math.min(1, dt * 10) // 12 deg closed
+        this.clawOpenAngle += (0.2 - this.clawOpenAngle) * Math.min(1, dt * 10)
         if (this.clawOpenAngle <= 0.25) {
           this.clawPhase = 'lift'
-          this.director.goTo({ id: 'claw_lift', pos: [0, 1.44, 1.72], lookAt: [this.clawX, 1.26, this.clawZ], fov: 38, durationMs: 480, easing: 'cubicOut' })
+          this.director.goTo({
+            id: 'claw_lift',
+            pos: [this.clawX * 0.35, 1.48, 1.78],
+            lookAt: [this.clawX * 0.85, 1.24, this.clawZ * 0.6],
+            fov: 38,
+            durationMs: 480,
+            easing: 'cubicOut',
+          })
         }
       } else if (this.clawPhase === 'lift') {
         this.clawY = Math.min(1.62, this.clawY + dt * 0.55)
         if (this.grabbedPlush) {
-          this.grabbedPlush.obj.position.set(this.clawX, this.clawY - 0.16, this.clawZ)
+          this.grabbedPlush.obj.position.set(this.clawX, this.clawY - 0.14, this.clawZ)
           if (this.clawY >= this.grabbedPlush.slipAt) {
             this.director.shake(0.014, 0.18)
-            this.grabbedPlush.obj.position.y = 0.92
+            groundObjectToY(this.grabbedPlush.obj, 0.87)
             this.grabbedPlush = null
             this.cb.onTip('💦 哎呀！半空中滑落了！')
           }
         }
-        if (this.clawY >= 1.615) this.clawPhase = 'return'
+        if (this.clawY >= 1.615) {
+          if (!this.grabbedPlush) {
+            this.fsm.transition('STORE_RESULT')
+            this.cb.onTip('差一點就抓到了！再投一枚代幣試試看吧！')
+            this.cb.onClawResult(null, '')
+          } else {
+            this.clawPhase = 'return'
+          }
+        }
       } else if (this.clawPhase === 'return') {
         const dx = -0.26 - this.clawX
         const dz = 0.24 - this.clawZ
@@ -993,33 +1014,32 @@ export class InteractiveStage {
         if (dist > 0.02) {
           this.clawX += (dx / dist) * Math.min(dist, dt * 0.65)
           this.clawZ += (dz / dist) * Math.min(dist, dt * 0.65)
-          if (this.grabbedPlush) this.grabbedPlush.obj.position.set(this.clawX, this.clawY - 0.16, this.clawZ)
+          if (this.grabbedPlush) this.grabbedPlush.obj.position.set(this.clawX, this.clawY - 0.14, this.clawZ)
         } else {
           this.fsm.transition('EJECT')
           this.clawOpenAngle = 0.76
           this.clawEjectStep = 'fall'
           this.clawEjectTimer = 0
           this.clawDropVy = 0
-          this.director.goTo({ id: 'claw_eject', pos: [-0.52, 0.92, 1.34], lookAt: [-0.26, 0.45, 0.32], fov: 34, durationMs: 420, easing: 'cubicOut' })
+          // Shift camera slightly right so front-left corner pillar never blocks the pickup window
+          this.director.goTo({ id: 'claw_eject', pos: [-0.1, 0.74, 1.32], lookAt: [-0.26, 0.4, 0.38], fov: 36, durationMs: 420, easing: 'cubicOut' })
           if (this.grabbedPlush) this.cb.onTip('⬇️ 鬆爪！玩偶掉進出貨洞口了！')
         }
       }
     } else if (st === 'EJECT') {
       this.clawEjectTimer += dt
       if (!this.grabbedPlush) {
-        if (this.clawEjectTimer >= 0.75) {
-          this.fsm.transition('STORE_RESULT')
-          this.cb.onTip('再投一枚代幣試試看吧！')
-          this.cb.onClawResult(null, '')
-        }
+        this.fsm.transition('STORE_RESULT')
+        this.cb.onClawResult(null, '')
       } else if (this.clawEjectStep === 'fall') {
         const obj = this.grabbedPlush.obj
         this.clawDropVy -= 7.2 * dt
         obj.position.y += this.clawDropVy * dt
-        obj.rotation.x += dt * 4.5
-        // Bounce down the internal sloped ramp and push open the top-hinged pickup flap
-        if (obj.position.y <= 0.34) {
-          obj.position.y = 0.34
+        obj.rotation.x += dt * 4.2
+        // Follow internal sloped ramp height cleanly from z=0.16 down to tray lip z=0.58
+        const rampFloor = Math.max(0.24, 0.39 - Math.max(0, obj.position.z - 0.16) * 0.34)
+        if (obj.position.y <= rampFloor) {
+          obj.position.y = rampFloor
           if (Math.abs(this.clawDropVy) > 0.8) {
             this.clawDropVy = Math.abs(this.clawDropVy) * 0.28
             this.director.shake(0.01, 0.14)
@@ -1027,16 +1047,16 @@ export class InteractiveStage {
             this.clawDropVy = 0
           }
           obj.position.z = Math.min(0.58, obj.position.z + dt * 0.78)
-          if (this.clawChuteFlap && obj.position.z > 0.34) {
-            this.clawChuteFlap.rotation.x = -Math.min(1.05, (obj.position.z - 0.34) * 4.4)
+          if (this.clawChuteFlap && obj.position.z > 0.32) {
+            this.clawChuteFlap.rotation.x = -Math.min(1.08, (obj.position.z - 0.32) * 4.4)
           }
         }
         if (obj.position.z >= 0.56 && this.clawEjectTimer >= 0.95) {
           this.clawEjectStep = 'pickup'
           this.clawEjectTimer = 0
           this.clawFlyFrom.copy(obj.position)
-          this.clawFlyTo.set(-0.36, 0.92, 0.92)
-          this.director.goTo({ id: 'claw_pickup', pos: [-0.36, 0.98, 1.48], lookAt: [-0.36, 0.92, 0.92], fov: 32, durationMs: 480, easing: 'cubicOut' })
+          this.clawFlyTo.set(-0.26, 0.92, 0.92)
+          this.director.goTo({ id: 'claw_pickup', pos: [-0.15, 0.98, 1.48], lookAt: [-0.26, 0.9, 0.88], fov: 34, durationMs: 480, easing: 'cubicOut' })
           this.cb.onTip(`🎉 從取物口拿出「${PLUSH_NAMES[this.grabbedPlush.id] ?? this.grabbedPlush.id}」！`)
         }
       } else if (this.clawEjectStep === 'pickup') {
@@ -1056,12 +1076,15 @@ export class InteractiveStage {
             ? getNamedAnchorWorld(this.shelfGroup, this.shelfSlotName(this.clawTargetSlot), this.shelfSlotLocal(this.clawTargetSlot))
             : this.shelfSlotLocal(this.clawTargetSlot)
           this.clawFlyTo.copy(slotWorld)
-          // Frame the EXACT GLB anchor slot on the trophy shelf!
+          // Frame perpendicularly into the EXACT rotated shelf slot!
+          const shot = this.shelfGroup
+            ? computePerpendicularFrontShot(this.shelfGroup, slotWorld, 0.88, 0.08, 0.05)
+            : { pos: [slotWorld.x, slotWorld.y + 0.08, slotWorld.z + 0.88] as [number, number, number], lookAt: [slotWorld.x, slotWorld.y + 0.05, slotWorld.z] as [number, number, number] }
           this.director.goTo({
             id: 'claw_shelf_exact',
-            pos: [slotWorld.x - 0.14, slotWorld.y + 0.14, slotWorld.z + 0.82],
-            lookAt: [slotWorld.x, slotWorld.y + 0.06, slotWorld.z],
-            fov: 30,
+            pos: shot.pos,
+            lookAt: shot.lookAt,
+            fov: 32,
             durationMs: 720,
             easing: 'cubicInOut',
           })

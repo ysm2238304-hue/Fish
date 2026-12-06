@@ -16,7 +16,12 @@ export function isCustomMachineModel(itemId: string): boolean {
   return itemId === 'interactive_claw_machine' || itemId === 'interactive_coin_press' || itemId === 'interactive_photo_booth'
 }
 
-function mat(T: THREE, color: number, name: string, opts?: { transparent?: boolean; opacity?: number; emissive?: number }): THREE_NS.MeshToonMaterial {
+function mat(
+  T: THREE,
+  color: number,
+  name: string,
+  opts?: { transparent?: boolean; opacity?: number; emissive?: number; side?: THREE_NS.Side },
+): THREE_NS.MeshToonMaterial {
   return toonMat(T, color, name, opts)
 }
 
@@ -47,7 +52,8 @@ export function buildClawCabinet3D(T: THREE, opts?: { includeHallPlushies?: bool
   const brassMat = mat(T, 0xffd166, 'brass')
   const chromeMat = mat(T, 0xdcebf7, 'chrome')
   const pitMat = mat(T, 0x102740, 'dark_pit')
-  const glassMat = mat(T, 0xc8f4ff, 'glass', { transparent: true, opacity: 0.16 })
+  const glassMat = mat(T, 0xc8f4ff, 'glass', { transparent: true, opacity: 0.16, side: T.DoubleSide })
+  glassMat.depthWrite = false
 
   // 4 rubber leveling feet (y = 0..0.04)
   for (const sx of [-0.48, 0.48]) {
@@ -58,41 +64,42 @@ export function buildClawCabinet3D(T: THREE, opts?: { includeHallPlushies?: bool
     }
   }
 
-  // Hollow lower cabinet (y = 0.04..0.86) cleanly surrounding the enclosed drop chute pit
-  const baseRight = new T.Mesh(createRoundedBoxGeometry(T, 0.64, 0.82, 0.94, 0.035, 0.01), bodyMat)
-  baseRight.position.set(0.26, 0.45, 0)
-  const baseBack = new T.Mesh(createRoundedBoxGeometry(T, 0.54, 0.82, 0.54, 0.035, 0.01), bodyMat)
-  baseBack.position.set(-0.31, 0.45, -0.2)
-  const baseLeft = new T.Mesh(createRoundedBoxGeometry(T, 0.12, 0.82, 0.42, 0.025, 0.008), bodyMat)
-  baseLeft.position.set(-0.52, 0.45, 0.26)
+  // Hollow lower cabinet (y = 0.04..0.84) with zero seam overlap around the enclosed drop chute pit
+  const baseRight = new T.Mesh(createRoundedBoxGeometry(T, 0.64, 0.8, 0.94, 0.035, 0.01), bodyMat)
+  baseRight.position.set(0.26, 0.44, 0)
+  const baseBack = new T.Mesh(createRoundedBoxGeometry(T, 0.52, 0.8, 0.52, 0.035, 0.01), bodyMat)
+  baseBack.position.set(-0.32, 0.44, -0.21)
+  const baseLeft = new T.Mesh(createRoundedBoxGeometry(T, 0.11, 0.8, 0.42, 0.025, 0.008), bodyMat)
+  baseLeft.position.set(-0.525, 0.44, 0.26)
   // Cream decorative skirt molding around lower cabinet
   const skirtRight = new T.Mesh(new T.BoxGeometry(0.65, 0.07, 0.96), creamMat)
   skirtRight.position.set(0.26, 0.075, 0)
-  const skirtBack = new T.Mesh(new T.BoxGeometry(0.54, 0.07, 0.56), creamMat)
-  skirtBack.position.set(-0.31, 0.075, -0.2)
+  const skirtBack = new T.Mesh(new T.BoxGeometry(0.52, 0.07, 0.54), creamMat)
+  skirtBack.position.set(-0.32, 0.075, -0.21)
   root.add(baseRight, baseBack, baseLeft, skirtRight, skirtBack)
 
-  // Playfield plushie deck plate (y = 0.86) with real square cutout for drop chute
+  // Playfield plushie deck plate (y = 0.84..0.865) cleanly sitting on top of lower cabinet with zero overlap
   const deckRight = new T.Mesh(new T.BoxGeometry(0.62, 0.025, 0.88), creamMat)
-  deckRight.position.set(0.25, 0.855, 0)
-  const deckBack = new T.Mesh(new T.BoxGeometry(0.46, 0.025, 0.48), creamMat)
-  deckBack.position.set(-0.29, 0.855, -0.2)
+  deckRight.position.set(0.25, 0.8525, 0)
+  const deckBack = new T.Mesh(new T.BoxGeometry(0.5, 0.025, 0.5), creamMat)
+  deckBack.position.set(-0.31, 0.8525, -0.21)
   root.add(deckRight, deckBack)
 
   // Fully enclosed 4-walled drop chute pit + internal sloped stainless ramp
   const chuteBase = new T.Mesh(new T.BoxGeometry(0.42, 0.18, 0.44), navyMat)
   chuteBase.position.set(-0.26, 0.13, 0.25)
   const pitBack = new T.Mesh(new T.BoxGeometry(0.4, 0.64, 0.02), pitMat)
-  pitBack.position.set(-0.26, 0.54, 0.06)
+  pitBack.position.set(-0.26, 0.54, 0.055)
   const pitRight = new T.Mesh(new T.BoxGeometry(0.02, 0.64, 0.42), pitMat)
-  pitRight.position.set(-0.06, 0.54, 0.26)
+  pitRight.position.set(-0.055, 0.54, 0.26)
   const pitLeft = new T.Mesh(new T.BoxGeometry(0.02, 0.64, 0.42), pitMat)
-  pitLeft.position.set(-0.46, 0.54, 0.26)
+  pitLeft.position.set(-0.465, 0.54, 0.26)
   const ramp = new T.Mesh(new T.BoxGeometry(0.38, 0.028, 0.46), chromeMat)
   ramp.position.set(-0.26, 0.31, 0.26)
   ramp.rotation.x = 0.36
   // Acrylic chute fence above playfield deck so plushies don't roll in accidentally
-  const divMat = mat(T, 0xd4f7ff, 'glass_div', { transparent: true, opacity: 0.38 })
+  const divMat = mat(T, 0xd4f7ff, 'glass_div', { transparent: true, opacity: 0.36, side: T.DoubleSide })
+  divMat.depthWrite = false
   const divRight = new T.Mesh(new T.BoxGeometry(0.018, 0.22, 0.4), divMat)
   divRight.position.set(-0.06, 0.97, 0.26)
   const divBack = new T.Mesh(new T.BoxGeometry(0.4, 0.22, 0.018), divMat)
@@ -105,7 +112,9 @@ export function buildClawCabinet3D(T: THREE, opts?: { includeHallPlushies?: bool
   hingeRod.position.set(-0.26, 0.545, 0.475)
   const flapPivot = new T.Group()
   flapPivot.position.set(-0.26, 0.545, 0.475)
-  const flapMesh = new T.Mesh(new T.BoxGeometry(0.35, 0.31, 0.02), mat(T, 0xdaf6ff, 'glass_flap', { transparent: true, opacity: 0.46 }))
+  const flapMat = mat(T, 0xdaf6ff, 'glass_flap', { transparent: true, opacity: 0.46, side: T.DoubleSide })
+  flapMat.depthWrite = false
+  const flapMesh = new T.Mesh(new T.BoxGeometry(0.35, 0.31, 0.02), flapMat)
   flapMesh.position.set(0, -0.155, 0)
   const flapHandle = new T.Mesh(new T.BoxGeometry(0.14, 0.022, 0.035), brassMat)
   flapHandle.position.set(0, -0.26, 0.012)
