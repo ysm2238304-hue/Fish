@@ -428,6 +428,10 @@ export class Shop3DScene implements Scene {
       this.pendingBuild = { itemId }
       return
     }
+    if (itemId !== null && !isCustomMachineModel(itemId)) {
+      const def = furnitureById(itemId)
+      if (def && !this.ensureLoaded(rt, [def.file], () => this.startBuild(itemId))) return
+    }
     this.route = []
     this.pending = null
     this.focus(PLAZA_TARGET, 18)
@@ -1248,6 +1252,7 @@ export class Shop3DScene implements Scene {
     }
     this.rebuildNavigation(rt)
     this.syncFish()
+    this.syncDayNight(rt)
   }
 
   /** Put the fish on display into the room of their tank; the swarms rebuild only when the set of fish changes. */

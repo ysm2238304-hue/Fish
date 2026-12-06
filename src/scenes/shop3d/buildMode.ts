@@ -6,6 +6,7 @@ import { moveFurniture, placeFurniture, stowFurniture, type FurnitureSpot } from
 import type { Game } from '../../game/game'
 import { buildHint, describeEconomyError, newFishId } from '../../game/shopActions'
 import { instantiate } from './hallLoader'
+import { buildInteractiveMachine3D, isCustomMachineModel } from './interactiveMachines'
 import type { Point2 } from './layout'
 import { canPlace, furniturePlacement, nearestMount, snap, type Rot } from './placement'
 
@@ -357,27 +358,73 @@ export class BuildMode implements Builder {
     this.ctx.say('收回庫存了')
   }
 
+  private ghostPadMat: THREE_NS.MeshBasicMaterial | null = null
+  private ghostBorderMat: THREE_NS.LineBasicMaterial | null = null
+
   private makeGhost(itemId: string): void {
     this.dropGhost()
     const def = furnitureById(itemId)
-    const src = def && this.ctx.world.get(def.file)
-    if (!src) return
-    const ghost = instantiate(src, { id: 'ghost', file: def.file, x: 0, z: 0 })
+    if (!def) return
+    const T = this.ctx.T
+    let model: THREE_NS.Object3D
+    if (isCustomMachineModel(itemId)) {
+      model = buildInteractiveMachine3D(T, itemId)
+    } else {
+      const src = this.ctx.world.get(def.file)
+      if (!src) return
+      model = instantiate(src, { id: 'ghost', file: def.file, x: 0, z: 0 })
+    }
+
+    const ghost = new T.Group()
     ghost.visible = false
-    ghost.traverse((o) => {
+
+    const toRemove: THREE_NS.Object3D[] = []
+    model.traverse((o) => {
+      if (o.userData.__toonOutline) toRemove.push(o)
+    })
+    for (const r of toRemove) r.removeFromParent()
+
+    model.traverse((o) => {
       const m = o as THREE_NS.Mesh
-      if (!m.isMesh) return
+      if (!m.isMesh || !m.material) return
       m.castShadow = false
       const own = (Array.isArray(m.material) ? m.material : [m.material]).map((mat) => {
         const c = mat.clone()
         c.transparent = true
-        c.opacity = 0.62
+        c.opacity = 0.65
         c.depthWrite = false
         this.ghostMaterials.push(c)
         return c
       })
       m.material = Array.isArray(m.material) ? own : own[0]
     })
+    ghost.add(model)
+
+    const fw = def.footprint?.w ?? 1.0
+    const fd = def.footprint?.d ?? 1.0
+    if (def.kind !== 'wall') {
+      const padGeo = new T.PlaneGeometry(fw + 0.12, fd + 0.12)
+      const padMat = new T.MeshBasicMaterial({
+        color: GOOD,
+        transparent: true,
+        opacity: 0.36,
+        depthWrite: false,
+        side: T.DoubleSide,
+      })
+      const pad = new T.Mesh(padGeo, padMat)
+      pad.rotation.x = -Math.PI / 2
+      pad.position.y = 0.03
+      ghost.add(pad)
+      this.ghostPadMat = padMat
+
+      const borderGeo = new T.EdgesGeometry(new T.BoxGeometry(fw + 0.12, 0.04, fd + 0.12))
+      const borderMat = new T.LineBasicMaterial({ color: GOOD, transparent: true, opacity: 0.95 })
+      const border = new T.LineSegments(borderGeo, borderMat)
+      border.position.y = 0.04
+      ghost.add(border)
+      this.ghostBorderMat = borderMat
+    }
+
     this.ghost = ghost
     this.ctx.scene.add(ghost)
   }
@@ -400,9 +447,11 @@ export class BuildMode implements Builder {
       const std = m as THREE_NS.MeshStandardMaterial
       if (std.emissive) {
         std.emissive.setHex(color)
-        std.emissiveIntensity = 0.5
+        std.emissiveIntensity = 0.55
       }
     }
+    if (this.ghostPadMat) this.ghostPadMat.color.setHex(color)
+    if (this.ghostBorderMat) this.ghostBorderMat.color.setHex(color)
   }
 
   private dropGhost(): void {
@@ -410,6 +459,10 @@ export class BuildMode implements Builder {
     this.ghost = null
     for (const m of this.ghostMaterials) m.dispose()
     this.ghostMaterials = []
+    this.ghostPadMat?.dispose()
+    this.ghostPadMat = null
+    this.ghostBorderMat?.dispose()
+    this.ghostBorderMat = null
     this.shown = ''
   }
 }
