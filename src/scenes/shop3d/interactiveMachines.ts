@@ -245,6 +245,142 @@ export function buildClawCabinet3D(T: THREE, opts?: { includeHallPlushies?: bool
   return { root, railX, gantry, rope, head, prongs, joystick, chuteFlap: flapPivot }
 }
 
+export interface CoinPressCabinetHandles {
+  root: THREE_NS.Group
+  rollerA: THREE_NS.Object3D
+  rollerB: THREE_NS.Object3D
+  dial: THREE_NS.Object3D
+  wheel: THREE_NS.Group
+}
+
+/**
+ * Shared deluxe rounded-bevel anime Coin Press cabinet (used by BOTH 3D hall and first-person stage).
+ * Roller centerline at x = -0.04, z = 0.08; hand crank axle connects directly into roller housing.
+ */
+export function buildCoinPressCabinet3D(T: THREE): CoinPressCabinetHandles {
+  const root = new T.Group()
+  root.name = 'interactive_coin_press'
+
+  const navyMat = mat(T, 0x224a75, 'navy_base')
+  const bodyMat = mat(T, 0x52b6f0, 'body')
+  const creamMat = mat(T, 0xfff5e0, 'cream')
+  const brassMat = mat(T, 0xffd166, 'brass')
+  const chromeMat = mat(T, 0xdcebf7, 'chrome')
+  const coralMat = mat(T, 0xff8fab, 'crank')
+  const darkMat = mat(T, 0x102740, 'dark_chute')
+  const glassMat = mat(T, 0xcaf4ff, 'glass', { transparent: true, opacity: 0.2 })
+
+  // 4 brass leveling feet (y = 0..0.04)
+  for (const sx of [-0.26, 0.26]) {
+    for (const sz of [-0.2, 0.2]) {
+      const foot = new T.Mesh(new T.CylinderGeometry(0.036, 0.042, 0.04, 12), brassMat)
+      foot.position.set(sx, 0.02, sz)
+      root.add(foot)
+    }
+  }
+
+  // Rounded-bevel lower navy pedestal + cream mid-band + rounded sky-blue upper housing + glowing crown
+  const base = new T.Mesh(createRoundedBoxGeometry(T, 0.68, 0.88, 0.54, 0.04, 0.012), navyMat)
+  base.position.set(0, 0.48, 0)
+  const midBand = new T.Mesh(createRoundedBoxGeometry(T, 0.7, 0.055, 0.56, 0.03, 0.008), creamMat)
+  midBand.position.set(0, 0.92, 0)
+  const upper = new T.Mesh(createRoundedBoxGeometry(T, 0.58, 0.46, 0.44, 0.04, 0.012), bodyMat)
+  upper.position.set(0, 1.17, 0)
+  const crown = new T.Mesh(
+    createRoundedBoxGeometry(T, 0.64, 0.14, 0.48, 0.045, 0.01),
+    mat(T, 0xffd95a, 'marquee_glow', { emissive: 0xffc947 }),
+  )
+  crown.position.set(0, 1.46, 0)
+  root.add(base, midBand, upper, crown)
+
+  // Top brass coin intake funnel directly aligned with roller centerline (x = -0.04, z = 0.08)
+  const funnel = new T.Mesh(new T.CylinderGeometry(0.062, 0.04, 0.065, 14), brassMat)
+  funnel.position.set(-0.04, 1.54, 0.08)
+  const funnelSlit = new T.Mesh(new T.BoxGeometry(0.075, 0.018, 0.016), darkMat)
+  funnelSlit.position.set(-0.04, 1.572, 0.08)
+  root.add(funnel, funnelSlit)
+
+  // Framed recessed transparent roller window + dark interior chamber
+  const chamber = new T.Mesh(new T.BoxGeometry(0.36, 0.28, 0.16), darkMat)
+  chamber.position.set(-0.04, 1.17, 0.12)
+  const winFrame = createTrimFrame(T, 0.36, 0.26, 0.026, 0.035, brassMat)
+  winFrame.position.set(-0.04, 1.17, 0.225)
+  const winPane = new T.Mesh(new T.PlaneGeometry(0.36, 0.26), glassMat)
+  winPane.position.set(-0.04, 1.17, 0.228)
+  root.add(chamber, winFrame, winPane)
+
+  // Dual counter-rotating brass rollers with gear rings + horizontal drive axle into right crank wheel
+  const buildRoller = (y: number): THREE_NS.Group => {
+    const rg = new T.Group()
+    rg.position.set(-0.04, y, 0.08)
+    const drum = new T.Mesh(new T.CylinderGeometry(0.058, 0.058, 0.24, 16), brassMat)
+    drum.rotation.z = Math.PI / 2
+    const bandL = new T.Mesh(new T.CylinderGeometry(0.066, 0.066, 0.022, 14), chromeMat)
+    bandL.rotation.z = Math.PI / 2
+    bandL.position.x = -0.1
+    const bandR = bandL.clone()
+    bandR.position.x = 0.1
+    rg.add(drum, bandL, bandR)
+    return rg
+  }
+  const rollerA = buildRoller(1.23)
+  const rollerB = buildRoller(1.11)
+  const driveAxle = new T.Mesh(new T.CylinderGeometry(0.024, 0.024, 0.36, 12), chromeMat)
+  driveAxle.rotation.z = Math.PI / 2
+  driveAxle.position.set(0.18, 1.17, 0.08)
+  const axleCollar = new T.Mesh(new T.CylinderGeometry(0.052, 0.052, 0.035, 14), brassMat)
+  axleCollar.rotation.z = Math.PI / 2
+  axleCollar.position.set(0.295, 1.17, 0.08)
+  root.add(rollerA, rollerB, driveAxle, axleCollar)
+
+  // Right-side spoked hand crank wheel connected directly to driveAxle
+  const wheel = new T.Group()
+  wheel.position.set(0.37, 1.17, 0.08)
+  const hub = new T.Mesh(new T.CylinderGeometry(0.042, 0.042, 0.045, 14), brassMat)
+  hub.rotation.z = Math.PI / 2
+  const rim = new T.Mesh(new T.TorusGeometry(0.18, 0.024, 12, 24), coralMat)
+  rim.rotation.y = Math.PI / 2
+  const spokeA = new T.Mesh(new T.CylinderGeometry(0.014, 0.014, 0.34, 8), brassMat)
+  const spokeB = spokeA.clone()
+  spokeB.rotation.x = Math.PI / 2
+  const handle = new T.Mesh(new T.CylinderGeometry(0.022, 0.022, 0.12, 10), creamMat)
+  handle.rotation.z = Math.PI / 2
+  handle.position.set(0.06, 0.17, 0)
+  wheel.add(hub, rim, spokeA, spokeB, handle)
+  root.add(wheel)
+
+  // 4-pattern nautical selector dial with bezel & pointer
+  const dialBezel = new T.Mesh(new T.CylinderGeometry(0.125, 0.132, 0.028, 18), brassMat)
+  dialBezel.rotation.x = Math.PI / 2
+  dialBezel.position.set(-0.04, 0.72, 0.275)
+  const dial = new T.Group()
+  dial.position.set(-0.04, 0.72, 0.295)
+  const dialFace = new T.Mesh(new T.CylinderGeometry(0.105, 0.105, 0.024, 18), creamMat)
+  dialFace.rotation.x = Math.PI / 2
+  const dialPointer = new T.Mesh(new T.BoxGeometry(0.026, 0.085, 0.03), coralMat)
+  dialPointer.position.set(0, 0.035, 0.012)
+  dial.add(dialFace, dialPointer)
+  root.add(dialBezel, dial)
+
+  // Framed recessed exit chute + angled chrome slide ramp + sculpted catcher tray with golden lip
+  const chuteFrame = createTrimFrame(T, 0.24, 0.15, 0.022, 0.035, brassMat)
+  chuteFrame.position.set(-0.04, 0.44, 0.272)
+  const chuteRecess = new T.Mesh(new T.BoxGeometry(0.24, 0.15, 0.05), darkMat)
+  chuteRecess.position.set(-0.04, 0.44, 0.25)
+  const chuteRamp = new T.Mesh(new T.BoxGeometry(0.22, 0.022, 0.22), chromeMat)
+  chuteRamp.position.set(-0.04, 0.4, 0.26)
+  chuteRamp.rotation.x = 0.42
+  const tray = new T.Mesh(createRoundedBoxGeometry(T, 0.28, 0.04, 0.16, 0.02, 0.006), navyMat)
+  tray.position.set(-0.04, 0.34, 0.34)
+  const trayLip = new T.Mesh(createRoundedBoxGeometry(T, 0.28, 0.052, 0.024, 0.01, 0.004), brassMat)
+  trayLip.position.set(-0.04, 0.366, 0.415)
+  root.add(chuteFrame, chuteRecess, chuteRamp, tray, trayLip)
+
+  applyAnimeToonStyle(T, root, { outline: true })
+  root.add(createContactShadow(T, 0.54, 0.46, 0.26))
+  return { root, rollerA, rollerB, dial, wheel }
+}
+
 /**
  * Build full cel-shaded anime 3D cabinet models for the interactive facilities in the 3D hall & thumbnails.
  * Origin is centered horizontally at (0, 0, 0) with the bottom resting on Y = 0.
@@ -253,47 +389,14 @@ export function buildInteractiveMachine3D(T: THREE, itemId: string): THREE_NS.Gr
   if (itemId === 'interactive_claw_machine') {
     return buildClawCabinet3D(T, { includeHallPlushies: true }).root
   }
+  if (itemId === 'interactive_coin_press') {
+    return buildCoinPressCabinet3D(T).root
+  }
 
   const root = new T.Group()
   root.name = itemId
 
-  if (itemId === 'interactive_coin_press') {
-    const base = new T.Mesh(new T.BoxGeometry(0.68, 0.9, 0.52), mat(T, 0x234c78, 'navy_base'))
-    base.position.set(0, 0.45, 0)
-    const upper = new T.Mesh(new T.BoxGeometry(0.58, 0.46, 0.44), mat(T, 0x52b6f0, 'body'))
-    upper.position.set(0, 1.13, 0)
-    const crown = new T.Mesh(new T.BoxGeometry(0.62, 0.14, 0.48), mat(T, 0xffd95a, 'marquee_glow', { emissive: 0xffc947 }))
-    crown.position.set(0, 1.43, 0)
-    const win = new T.Mesh(new T.BoxGeometry(0.36, 0.26, 0.04), mat(T, 0xcaf4ff, 'glass', { transparent: true, opacity: 0.28 }))
-    win.position.set(-0.04, 1.15, 0.22)
-    // Dual golden rollers visible through window
-    const rA = new T.Mesh(new T.CylinderGeometry(0.06, 0.06, 0.24, 14), mat(T, 0xffc947, 'roller'))
-    rA.rotation.z = Math.PI / 2
-    rA.position.set(-0.04, 1.21, 0.08)
-    const rB = rA.clone()
-    rB.position.set(-0.04, 1.08, 0.08)
-    // 4-pattern dial + recessed chute + sculpted catcher tray
-    const dial = new T.Mesh(new T.CylinderGeometry(0.11, 0.11, 0.04, 16), mat(T, 0xfff4d9, 'dial'))
-    dial.rotation.x = Math.PI / 2
-    dial.position.set(-0.04, 0.72, 0.27)
-    const chuteRecess = new T.Mesh(new T.BoxGeometry(0.24, 0.14, 0.06), mat(T, 0x0f253d, 'dark_chute'))
-    chuteRecess.position.set(-0.04, 0.44, 0.25)
-    const tray = new T.Mesh(new T.BoxGeometry(0.26, 0.04, 0.14), mat(T, 0x163252, 'dark_tray'))
-    tray.position.set(-0.04, 0.35, 0.31)
-    const trayLip = new T.Mesh(new T.BoxGeometry(0.26, 0.055, 0.024), mat(T, 0xffd95a, 'tray_lip'))
-    trayLip.position.set(-0.04, 0.37, 0.38)
-    // Right-side hand crank wheel
-    const wheel = new T.Group()
-    wheel.position.set(0.36, 1.06, 0.04)
-    const rim = new T.Mesh(new T.TorusGeometry(0.18, 0.025, 10, 22), mat(T, 0xff8fab, 'crank'))
-    rim.rotation.y = Math.PI / 2
-    const spoke = new T.Mesh(new T.CylinderGeometry(0.018, 0.018, 0.34, 8), mat(T, 0xffd95a, 'crank'))
-    const handle = new T.Mesh(new T.CylinderGeometry(0.022, 0.022, 0.12, 10), mat(T, 0xfff4d9, 'crank'))
-    handle.rotation.z = Math.PI / 2
-    handle.position.set(0.06, 0.17, 0)
-    wheel.add(rim, spoke, handle)
-    root.add(base, upper, crown, win, rA, rB, dial, chuteRecess, tray, trayLip, wheel)
-  } else {
+  {
     // interactive_photo_booth
     const back = new T.Mesh(new T.BoxGeometry(1.16, 1.92, 0.12), mat(T, 0x2665a6, 'navy_wall'))
     back.position.set(0, 0.96, -0.46)

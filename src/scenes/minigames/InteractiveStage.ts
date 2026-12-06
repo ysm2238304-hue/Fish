@@ -1,8 +1,8 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { applyAnimeToonStyle } from '../shop3d/toonStyle'
-import { createAquariumStudioBackdrop, createContactShadow, createRoundedBoxGeometry, createTrimFrame } from '../shop3d/machineGeometry'
-import { buildClawCabinet3D } from '../shop3d/interactiveMachines'
+import { createAquariumStudioBackdrop, createContactShadow, createRoundedBoxGeometry, createTrimFrame, createWoodDisplayTable } from '../shop3d/machineGeometry'
+import { buildClawCabinet3D, buildCoinPressCabinet3D } from '../shop3d/interactiveMachines'
 import { getNamedAnchorLocal, getNamedAnchorWorld, groundObjectToY, measureBounds } from './anchorUtils'
 import { CameraDirector, type CameraShot } from './CameraDirector'
 import { MachineFSM, type MachineState } from './MachineFSM'
@@ -552,67 +552,24 @@ export class InteractiveStage {
 
   // ==================== MACHINE 3: COIN PRESS ====================
   private async buildCoinPress(): Promise<void> {
-    const press = new THREE.Group()
-    const base = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.92, 0.54), toonMat(0x234c78))
-    base.position.set(0, 0.46, 0)
-    press.add(base)
-    const upper = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.46, 0.44), toonMat(0x52b6f0))
-    upper.position.set(0, 1.15, 0)
-    press.add(upper)
-    // Transparent roller window
-    const win = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.26, 0.04), toonMat(0xcaf4ff, { transparent: true, opacity: 0.25 }))
-    win.position.set(-0.05, 1.18, 0.22)
-    press.add(win)
-    // Dual counter-rotating brass rollers
-    const rA = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.24, 16), toonMat(0xffc947))
-    rA.rotation.z = Math.PI / 2
-    rA.position.set(-0.05, 1.24, 0.06)
-    const rB = rA.clone()
-    rB.position.set(-0.05, 1.1, 0.06)
-    press.add(rA, rB)
-    this.pressRollerA = rA
-    this.pressRollerB = rB
-    // Top coin intake funnel above dual rollers
-    const intake = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, 0.1), toonMat(0xffd95a))
-    intake.position.set(-0.05, 1.4, 0.12)
-    press.add(intake)
-    // Recessed dark exit chute + angled internal slide ramp + sculpted metallic catcher tray
-    const chuteRecess = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 0.08), toonMat(0x0f253d))
-    chuteRecess.position.set(-0.05, 0.44, 0.25)
-    const chuteRamp = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.025, 0.22), toonMat(0x9fb8cc))
-    chuteRamp.position.set(-0.05, 0.4, 0.26)
-    chuteRamp.rotation.x = 0.42
-    const trayFloor = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.03, 0.16), toonMat(0x1b3c5e))
-    trayFloor.position.set(-0.05, 0.34, 0.34)
-    const trayLip = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.06, 0.025), toonMat(0xffd95a))
-    trayLip.position.set(-0.05, 0.365, 0.415)
-    press.add(chuteRecess, chuteRamp, trayFloor, trayLip)
-    // Pattern selector dial
-    const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.04, 16), toonMat(0xfff4d9))
-    dial.rotation.x = Math.PI / 2
-    dial.position.set(-0.05, 0.72, 0.29)
-    press.add(dial)
-    this.pressDial = dial
-    // Right-side hand crank wheel
-    const wheel = new THREE.Group()
-    wheel.position.set(0.36, 1.08, 0.04)
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.025, 10, 24), toonMat(0xff8fab))
-    rim.rotation.y = Math.PI / 2
-    const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.34, 8), toonMat(0xffd95a))
-    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.12, 10), toonMat(0xfff4d9))
-    handle.rotation.z = Math.PI / 2
-    handle.position.set(0.06, 0.17, 0)
-    wheel.add(rim, spoke, handle)
-    press.add(wheel)
-    this.pressWheel = wheel
-    applyAnimeToonStyle(THREE, press, { outline: true })
-    this.scene.add(press)
+    const cab = buildCoinPressCabinet3D(THREE)
+    this.pressRollerA = cab.rollerA
+    this.pressRollerB = cab.rollerB
+    this.pressDial = cab.dial
+    this.pressWheel = cab.wheel
+    this.scene.add(cab.root)
 
-    // Medallion board beside press + already unlocked medallions
-    const board = await this.loadModel('prop_medallion_board.glb', true)
+    // Grounded wooden display table beside press supporting prop_medallion_board.glb (zero floating!)
+    const tableHeight = 0.56
+    const table = createWoodDisplayTable(THREE, 0.92, tableHeight, 0.48)
     const boardGrp = new THREE.Group()
-    boardGrp.position.set(-0.98, 0.35, 0.08)
+    boardGrp.position.set(-1.02, 0, 0.08)
     boardGrp.rotation.y = 0.28
+    boardGrp.add(table)
+
+    const board = await this.loadModel('prop_medallion_board.glb', true)
+    board.position.set(0, tableHeight, 0)
+    groundObjectToY(board, tableHeight)
     boardGrp.add(board)
     this.scene.add(boardGrp)
     this.medallionBoard = boardGrp
@@ -628,7 +585,9 @@ export class InteractiveStage {
 
   private medallionSlotLocal(kind: MedallionKind): THREE.Vector3 {
     const idx = ['whale', 'jelly', 'penguin', 'turtle'].indexOf(kind)
-    return new THREE.Vector3(-0.22 + Math.max(0, idx) * 0.145, 0.2, 0.06)
+    const fallback = new THREE.Vector3(-0.225 + Math.max(0, idx) * 0.15, 0.56 + 0.225, 0.02)
+    if (!this.medallionBoard) return fallback
+    return getNamedAnchorLocal(this.medallionBoard, `slot_${kind}`, fallback)
   }
 
   selectMedallionPattern(kind: MedallionKind): void {
@@ -836,9 +795,9 @@ export class InteractiveStage {
       if (this.coinObj) {
         this.coinObj.rotation.y += dt * 10
         const p = Math.min(1, t / 0.75)
-        if (this.kind === 'claw') this.coinObj.position.set(0.35, 0.94 - p * 0.18, 0.66 - p * 0.14)
-        else if (this.kind === 'feed') this.coinObj.position.set(0.1, 0.76 - p * 0.16, 0.45 - p * 0.1)
-        else if (this.kind === 'coin_press') this.coinObj.position.set(-0.05, 1.44 - p * 0.22, 0.14)
+        if (this.kind === 'claw') this.coinObj.position.set(0.43, 0.94 - p * 0.16, 0.66 - p * 0.12)
+        else if (this.kind === 'feed') this.coinObj.position.set(0.13, 0.78 - p * 0.16, this.feedFrontZ + 0.12 - p * 0.09)
+        else if (this.kind === 'coin_press') this.coinObj.position.set(-0.04, 1.62 - p * 0.42, 0.08)
         else this.coinObj.visible = false
       }
       if (this.kind === 'photo_booth' && this.boothCurtain) {
@@ -847,9 +806,9 @@ export class InteractiveStage {
       if (t >= 0.85) {
         if (this.coinObj) {
           if (this.kind === 'coin_press') {
-            // Keep coin visible inside the dual brass rollers for real-time flattening!
+            // Keep coin visible right between the dual brass rollers (x=-0.04, z=0.08)!
             this.coinObj.visible = true
-            this.coinObj.position.set(-0.05, 1.22, 0.14)
+            this.coinObj.position.set(-0.04, 1.2, 0.08)
             this.coinObj.rotation.set(0, 0, 0)
             this.coinObj.scale.set(1, 1, 1)
           } else {
@@ -1264,16 +1223,14 @@ export class InteractiveStage {
           this.pressEjectStep = 'fly_board'
           this.pressEjectTimer = 0
           this.pressFlyFrom.copy(med.position)
-          const slotWorld = this.medallionSlotLocal(this.pressPattern)
-          if (this.medallionBoard) {
-            this.medallionBoard.updateMatrixWorld(true)
-            this.medallionBoard.localToWorld(slotWorld)
-          }
+          const slotWorld = this.medallionBoard
+            ? getNamedAnchorWorld(this.medallionBoard, `slot_${this.pressPattern}`, this.medallionSlotLocal(this.pressPattern))
+            : this.medallionSlotLocal(this.pressPattern)
           this.pressFlyTo.copy(slotWorld)
-          // Frame the EXACT medallion slot on the 3D collector board!
+          // Frame the EXACT GLB anchor slot on the 3D collector board!
           this.director.goTo({
             id: 'press_board_exact',
-            pos: [slotWorld.x + 0.14, slotWorld.y + 0.1, slotWorld.z + 0.68],
+            pos: [slotWorld.x + 0.14, slotWorld.y + 0.08, slotWorld.z + 0.64],
             lookAt: [slotWorld.x, slotWorld.y, slotWorld.z],
             fov: 28,
             durationMs: 680,
