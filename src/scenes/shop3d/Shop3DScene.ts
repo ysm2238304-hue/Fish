@@ -209,6 +209,8 @@ export class Shop3DScene implements Scene {
   private lampStates = new Map<string, boolean>()
   private nightLights = new NightLightController()
   private timeOverride: TimeOverride = 'auto'
+  private businessClosed = false
+  private closedSign: THREE_NS.Sprite | null = null
   private propCooldowns = new Map<string, number>()
   private propBounces = new Map<string, number>()
   private sitting: { x: number; z: number; y: number } | null = null
@@ -927,6 +929,7 @@ export class Shop3DScene implements Scene {
 
   /** The more charming the hall, the more visitors stroll in; they walk in at the entrance, and walk out again when the charm drops. */
   private syncCharm(rt: Runtime): void {
+    if (this.businessClosed) return
     const want = visitorCount(this.charm()) - VISITOR_COUNT
     let k = 0
     for (const v of rt.visitors) {
@@ -1901,6 +1904,45 @@ export class Shop3DScene implements Scene {
   setTimeOverride(mode: TimeOverride): void {
     this.timeOverride = mode
     if (this.rt) this.syncDayNight(this.rt)
+  }
+
+  /** Enter or leave closing hours: during CLOSED, all visitors smoothly walk out the entrance and a CLOSED sign appears. */
+  setBusinessClosed(closed: boolean): void {
+    if (this.businessClosed === closed) return
+    this.businessClosed = closed
+    const rt = this.rt
+    if (!rt) return
+    if (closed) {
+      for (const v of rt.visitors) {
+        if (v.active && !v.leaving) {
+          v.leaving = true
+          v.state = { ...v.state, route: findPath(v.state.pos, ENTRANCE, rt.obstacles, HALL_BOUNDS), waitMs: 0 }
+        }
+      }
+      if (!this.closedSign) {
+        const { texture } = createSpeechTexture(rt.T, '🔒 歇業休息中 · CLOSED')
+        const mat = new rt.T.SpriteMaterial({ map: texture, transparent: true, depthWrite: false })
+        const sp = new rt.T.Sprite(mat)
+        sp.position.set(ENTRANCE.x, 2.35, ENTRANCE.z - 0.5)
+        sp.scale.set(2.4, 0.72, 1)
+        rt.scene.add(sp)
+        this.closedSign = sp
+      }
+      this.closedSign.visible = true
+    } else {
+      if (this.closedSign) this.closedSign.visible = false
+      let k = 0
+      const want = visitorCount(this.charm())
+      for (const v of rt.visitors) {
+        if (v.extra) continue
+        if (v.charmRank === 0 || v.charmRank <= want - VISITOR_COUNT) {
+          v.active = true
+          v.leaving = false
+          v.state = createVisitor(v.state.id, v.state.file, ENTRANCE, 420 * k++)
+          v.bb.root.visible = true
+        }
+      }
+    }
   }
 
   /** Sync 3D sky, sun, hemisphere light, and 3-layer bulb-only night lighting with the local clock. */

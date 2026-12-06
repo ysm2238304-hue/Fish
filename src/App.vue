@@ -438,6 +438,7 @@ onMounted(() => {
   timer = window.setInterval(() => {
     nowTick.value = Date.now()
     props.game.tick(nowTick.value)
+    manager?.scene()?.setBusinessClosed?.(clockInfo.value.businessState === 'CLOSED')
     refresh()
   }, 1000)
 })
@@ -445,7 +446,7 @@ onMounted(() => {
 const activeMachine = ref<MachineKind | null>(null)
 const nowTick = ref(Date.now())
 const timeOverride = ref<TimeOverride>('auto')
-const nightEventOpen = ref(true)
+const nightEventOpen = ref(false)
 const clockInfo = computed(() => getAquariumClock(new Date(nowTick.value), timeOverride.value, nightEventOpen.value))
 
 const TIME_MODES: readonly TimeOverride[] = ['auto', 'dawn', 'day', 'sunset', 'night']
@@ -461,12 +462,14 @@ function cycleTimeOverride(): void {
   const next = TIME_MODES[(TIME_MODES.indexOf(timeOverride.value) + 1) % TIME_MODES.length]
   timeOverride.value = next
   manager?.scene()?.setTimeOverride?.(next)
+  manager?.scene()?.setBusinessClosed?.(clockInfo.value.businessState === 'CLOSED')
   say(`🕒 光影時段切換為：${TIME_MODE_NAMES[next]}`)
 }
 
 function toggleNightEvent(): void {
   nightEventOpen.value = !nightEventOpen.value
-  say(nightEventOpen.value ? '✨ 已開啟夜間星光夜場營業！' : '🌙 已切換為夜間休館整理模式')
+  manager?.scene()?.setBusinessClosed?.(clockInfo.value.businessState === 'CLOSED')
+  say(nightEventOpen.value ? '✨ 已加開夜間星光夜場營業！遊客重新入場賞夜燈' : '🔒 已切回歇業休息模式，遊客陸續離場')
 }
 
 const hudLayout = ref(loadHudLayout())
@@ -685,11 +688,11 @@ onBeforeUnmount(() => {
         <button
           type="button"
           class="clk-status"
-          :class="{ open: clockInfo.isOpen || nightEventOpen }"
-          title="點擊切換夜間星光夜場／休館整理模式"
+          :class="{ open: clockInfo.acceptsVisitors, closed: clockInfo.businessState === 'CLOSED' }"
+          title="點擊切換夜間歇業休息／加開星光夜場"
           @click="!editHud && toggleNightEvent()"
         >
-          {{ clockInfo.statusLabel }}
+          {{ clockInfo.statusLabel }} · {{ clockInfo.countdownText }}
         </button>
       </div>
     </div>
@@ -1489,6 +1492,12 @@ textarea {
   background: rgba(52, 211, 153, 0.24);
   border-color: rgba(110, 231, 183, 0.65);
   color: #d1fae5;
+  font-weight: 700;
+}
+.clk-status.closed {
+  background: rgba(244, 63, 94, 0.25);
+  border-color: rgba(251, 113, 133, 0.7);
+  color: #ffe4e6;
   font-weight: 700;
 }
 .hud-bottom-dock {

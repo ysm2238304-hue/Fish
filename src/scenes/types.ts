@@ -25,4 +25,6 @@ export interface Scene {
   startShow?(): void
   /** Override 3D day/night clock preview (auto, dawn, day, sunset, night). */
   setTimeOverride?(mode: 'auto' | 'dawn' | 'day' | 'sunset' | 'night'): void
+  /** Toggle closing hours in 3D hall (visitors smoothly exit via entrance & CLOSED sign appears). */
+  setBusinessClosed?(closed: boolean): void
 }
