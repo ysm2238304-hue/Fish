@@ -71,6 +71,12 @@ const HATS = [
   { id: 'cap', label: '🧢 海洋棒球帽' },
   { id: 'sunhat', label: '👒 草編遮陽帽' },
 ]
+const GLASSES = [
+  { id: 'none', label: '無眼鏡' },
+  { id: 'round', label: '👓 金邊圓框' },
+  { id: 'square', label: '黑框方鏡' },
+  { id: 'shades', label: '🕶 墨鏡' },
+]
 const PROPS = [
   { id: 'none', label: '空手' },
   { id: 'feed_box', label: '🐟 魚飼料盒' },
@@ -126,6 +132,8 @@ function randomize(): void {
   cfg.hatStyle = pick(HATS).id
   cfg.prop = pick(PROPS).id
   cfg.blush = Math.random() < 0.7
+  cfg.glasses = Math.random() < 0.7 ? 'none' : pick(GLASSES).id
+  cfg.mustache = Math.random() < 0.1
 }
 
 function snapPortraitDataUrl(): string | undefined {
@@ -135,9 +143,14 @@ function snapPortraitDataUrl(): string | undefined {
   const prevRot = rig.root.rotation.y
   rig.root.rotation.y = 0
   QCharEngine.animate(rig, 'idle', 0, 0.016)
+  // 依實際頭部位置與大小取景，各種體型的臉和帽子才都拍得進去
+  rig.root.updateMatrixWorld(true)
+  const head = rig.joints.headPivot
+  const center = head ? head.localToWorld(new THREE.Vector3(0, 0.295, 0)) : new THREE.Vector3(0, 1.2, 0)
+  const size = head ? head.getWorldScale(new THREE.Vector3()).y : 1
   camera.aspect = 1
-  camera.position.set(0, 1.18, 1.35)
-  camera.lookAt(0, 1.14, 0)
+  camera.position.set(center.x, center.y + 0.07 * size, center.z + 1.7 * size)
+  camera.lookAt(center.x, center.y + 0.04 * size, center.z)
   camera.updateProjectionMatrix()
   renderer.setSize(256, 256, false)
   renderer.setClearColor(0x000000, 0)
@@ -316,11 +329,18 @@ onBeforeUnmount(() => {
                 <option v-for="p in PROPS" :key="p.id" :value="p.id">{{ p.label }}</option>
               </select>
             </label>
+            <label class="cc-row">
+              <span>👓 眼鏡</span>
+              <select v-model="cfg.glasses">
+                <option v-for="g in GLASSES" :key="g.id" :value="g.id">{{ g.label }}</option>
+              </select>
+            </label>
           </div>
 
           <div class="cc-checks">
             <label><input v-model="cfg.blush" type="checkbox" /> 腮紅</label>
             <label><input v-model="cfg.freckles" type="checkbox" /> 雀斑</label>
+            <label><input v-model="cfg.mustache" type="checkbox" /> 小鬍子</label>
           </div>
 
           <div class="cc-footer">

@@ -31,6 +31,7 @@ export interface QCharConfig {
   hatStyle?: string
   hatColor?: string
   glasses?: string
+  mustache?: boolean
   outfitStyle?: string
   shirtColor?: string
   pantsColor?: string
