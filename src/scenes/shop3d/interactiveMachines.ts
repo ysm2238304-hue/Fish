@@ -104,12 +104,16 @@ export function buildInteractiveMachine3D(T: THREE, itemId: string): THREE_NS.Gr
     rA.position.set(-0.04, 1.21, 0.08)
     const rB = rA.clone()
     rB.position.set(-0.04, 1.08, 0.08)
-    // 4-pattern dial + tray
+    // 4-pattern dial + recessed chute + sculpted catcher tray
     const dial = new T.Mesh(new T.CylinderGeometry(0.11, 0.11, 0.04, 16), mat(T, 0xfff4d9, 'dial'))
     dial.rotation.x = Math.PI / 2
     dial.position.set(-0.04, 0.72, 0.27)
-    const tray = new T.Mesh(new T.BoxGeometry(0.24, 0.08, 0.12), mat(T, 0x163252, 'dark_tray'))
-    tray.position.set(-0.04, 0.36, 0.28)
+    const chuteRecess = new T.Mesh(new T.BoxGeometry(0.24, 0.14, 0.06), mat(T, 0x0f253d, 'dark_chute'))
+    chuteRecess.position.set(-0.04, 0.44, 0.25)
+    const tray = new T.Mesh(new T.BoxGeometry(0.26, 0.04, 0.14), mat(T, 0x163252, 'dark_tray'))
+    tray.position.set(-0.04, 0.35, 0.31)
+    const trayLip = new T.Mesh(new T.BoxGeometry(0.26, 0.055, 0.024), mat(T, 0xffd95a, 'tray_lip'))
+    trayLip.position.set(-0.04, 0.37, 0.38)
     // Right-side hand crank wheel
     const wheel = new T.Group()
     wheel.position.set(0.36, 1.06, 0.04)
@@ -120,31 +124,37 @@ export function buildInteractiveMachine3D(T: THREE, itemId: string): THREE_NS.Gr
     handle.rotation.z = Math.PI / 2
     handle.position.set(0.06, 0.17, 0)
     wheel.add(rim, spoke, handle)
-    root.add(base, upper, crown, win, rA, rB, dial, tray, wheel)
+    root.add(base, upper, crown, win, rA, rB, dial, chuteRecess, tray, trayLip, wheel)
   } else {
     // interactive_photo_booth
     const back = new T.Mesh(new T.BoxGeometry(1.16, 1.92, 0.12), mat(T, 0x2665a6, 'navy_wall'))
     back.position.set(0, 0.96, -0.46)
     const left = new T.Mesh(new T.BoxGeometry(0.12, 1.92, 1.02), mat(T, 0x52c2ff, 'body_wall'))
     left.position.set(-0.52, 0.96, 0)
-    const frontLeft = new T.Mesh(new T.BoxGeometry(0.5, 1.92, 0.1), mat(T, 0x63d2ff, 'body_wall'))
+    const frontLeft = new T.Mesh(new T.BoxGeometry(0.54, 1.92, 0.1), mat(T, 0x63d2ff, 'body_wall'))
     frontLeft.position.set(-0.27, 0.96, 0.46)
     const roof = new T.Mesh(new T.BoxGeometry(1.22, 0.2, 1.08), mat(T, 0xff8fab, 'marquee_glow', { emissive: 0xff6b9d }))
     roof.position.set(0, 2.0, 0)
     // Cream curtain on entrance side
     const curtain = new T.Mesh(new T.BoxGeometry(0.06, 1.56, 0.66), mat(T, 0xfff4d9, 'curtain'))
     curtain.position.set(0.54, 1.04, 0.12)
-    // Glowing ring light inside
+    // Interior glowing ocean backdrop panel + ring light
+    const backdropPanel = new T.Mesh(new T.PlaneGeometry(0.86, 1.38), mat(T, 0x2d74b8, 'backdrop', { emissive: 0x3ba7ff }))
+    backdropPanel.position.set(0.02, 1.04, -0.39)
     const ring = new T.Mesh(new T.TorusGeometry(0.14, 0.022, 10, 20), mat(T, 0xffffff, 'ring_glow', { emissive: 0xfff3c4 }))
     ring.rotation.y = Math.PI / 2
     ring.position.set(-0.44, 1.26, -0.02)
-    // Photo dispenser slot on outer front-left
-    const slot = new T.Mesh(new T.BoxGeometry(0.24, 0.18, 0.06), mat(T, 0x163252, 'dark_slot'))
-    slot.position.set(-0.28, 0.82, 0.52)
+    // Recessed photo dispenser slot bezel + dark opening + golden ledge on outer front-left
+    const slotBezel = new T.Mesh(new T.BoxGeometry(0.28, 0.14, 0.05), mat(T, 0xfff4d9, 'slot_bezel'))
+    slotBezel.position.set(-0.28, 0.82, 0.51)
+    const slot = new T.Mesh(new T.BoxGeometry(0.22, 0.05, 0.06), mat(T, 0x0f253d, 'dark_slot'))
+    slot.position.set(-0.28, 0.82, 0.518)
+    const slotLedge = new T.Mesh(new T.BoxGeometry(0.26, 0.025, 0.09), mat(T, 0xffd95a, 'slot_ledge'))
+    slotLedge.position.set(-0.28, 0.75, 0.55)
     // Stool inside booth
     const stool = new T.Mesh(new T.CylinderGeometry(0.16, 0.14, 0.44, 14), mat(T, 0xffd95a, 'stool'))
     stool.position.set(0.16, 0.22, -0.02)
-    root.add(back, left, frontLeft, roof, curtain, ring, slot, stool)
+    root.add(back, left, frontLeft, roof, curtain, backdropPanel, ring, slotBezel, slot, slotLedge, stool)
   }
 
   applyAnimeToonStyle(T, root, { outline: true })

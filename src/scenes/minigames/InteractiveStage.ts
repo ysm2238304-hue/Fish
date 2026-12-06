@@ -139,6 +139,12 @@ export class InteractiveStage {
   private corkboardGroup: THREE.Group | null = null
   private developProgress = 0
   private capturedDataUrl = ''
+  private photoStoreStep: 'develop' | 'fly_cork' | 'done' = 'develop'
+  private photoStoreTimer = 0
+  private photoShakeEnergy = 0
+  private photoTargetSlot = 0
+  private photoFlyFrom = new THREE.Vector3()
+  private photoFlyTo = new THREE.Vector3()
 
   // Input flags
   moveInput = { x: 0, z: 0 }
@@ -275,6 +281,10 @@ export class InteractiveStage {
       this.cb.onTip('🪙 金幣落入雙滾軸夾縫，準備開始手搖壓幣！')
     } else {
       this.developProgress = 0
+      this.photoStoreStep = 'develop'
+      this.photoStoreTimer = 0
+      this.photoShakeEnergy = 0
+      if (this.polaroidObj) this.polaroidObj.visible = false
       this.director.goTo({ id: 'enter_booth', pos: [0.26, 1.22, 0.06], lookAt: [-0.52, 1.22, -0.02], fov: 40, durationMs: 900, easing: 'cubicInOut' })
       this.cb.onTip('✨ 穿過條紋布簾進入海洋拍貼棚...')
     }
@@ -668,6 +678,15 @@ export class InteractiveStage {
     backWall.position.set(-0.05, 0.975, -0.52)
     const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.95, 1.06), toonMat(0x52c2ff))
     leftWall.position.set(-0.62, 0.975, 0)
+    // Outer front-left wall + recessed dark photo-exit slot + tray ledge (zero clipping!)
+    const frontLeftWall = new THREE.Mesh(new THREE.BoxGeometry(0.56, 1.95, 0.08), toonMat(0x63d2ff))
+    frontLeftWall.position.set(-0.34, 0.975, 0.49)
+    const slotBezel = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.14, 0.05), toonMat(0xfff4d9))
+    slotBezel.position.set(-0.3, 0.78, 0.53)
+    const slotDark = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.05, 0.06), toonMat(0x0f253d))
+    slotDark.position.set(-0.3, 0.78, 0.535)
+    const slotLedge = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.025, 0.09), toonMat(0xffd95a))
+    slotLedge.position.set(-0.3, 0.71, 0.565)
     const roof = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.14, 1.12), toonMat(0xff8fab))
     roof.position.set(-0.05, 1.96, 0)
     const curtain = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.55, 0.62), toonMat(0xfff4d9))
@@ -681,7 +700,7 @@ export class InteractiveStage {
     const flash = new THREE.PointLight(0xfff8e6, 0, 5)
     flash.position.set(-0.35, 1.24, -0.02)
     this.boothFlashLight = flash
-    booth.add(backWall, leftWall, roof, curtain, ring, flash)
+    booth.add(backWall, leftWall, frontLeftWall, slotBezel, slotDark, slotLedge, roof, curtain, ring, flash)
     applyAnimeToonStyle(THREE, booth, { outline: true })
     this.scene.add(booth)
 
@@ -709,7 +728,7 @@ export class InteractiveStage {
     this.scene.add(polaroid)
     this.polaroidObj = polaroid
 
-    // Load prop_photo_corkboard.glb beside booth
+    // Load prop_photo_corkboard.glb beside booth + restore saved polaroids with 3D push-pins
     const cork = await this.loadModel('prop_photo_corkboard.glb', true)
     const corkGrp = new THREE.Group()
     corkGrp.position.set(-1.35, 0.88, 0.12)
@@ -717,6 +736,30 @@ export class InteractiveStage {
     corkGrp.add(cork)
     this.scene.add(corkGrp)
     this.corkboardGroup = corkGrp
+
+    const saved = this.results.photoWall.slice(0, 8)
+    for (let i = 0; i < saved.length; i++) {
+      const p = await this.loadModel('prop_polaroid_3d.glb', true)
+      p.position.copy(this.corkSlotLocal(i))
+      p.rotation.set(0, 0, ((i % 3) - 1) * 0.06)
+      this.attachPushPin(p, i)
+      corkGrp.add(p)
+    }
+  }
+
+  private corkSlotLocal(idx: number): THREE.Vector3 {
+    const slot = idx % 8
+    return new THREE.Vector3(-0.36 + (slot % 4) * 0.24, 0.22 - Math.floor(slot / 4) * 0.28, 0.08)
+  }
+
+  private attachPushPin(polaroid: THREE.Object3D, colorIdx: number): void {
+    const pinColors = [0xff5c7a, 0xffd166, 0x52c4ff, 0x72e09b]
+    const pinHead = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 10), toonMat(pinColors[colorIdx % pinColors.length]))
+    pinHead.position.set(0, 0.21, 0.022)
+    const pinShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.022, 8), toonMat(0xdcebf7))
+    pinShaft.rotation.x = Math.PI / 2
+    pinShaft.position.set(0, 0.21, 0.008)
+    polaroid.add(pinHead, pinShaft)
   }
 
   setPhotoTheme(theme: PhotoTheme): void {
@@ -768,24 +811,31 @@ export class InteractiveStage {
 
   /** Shake/swipe to develop the polaroid photo from dark gray to full vibrant color. */
   shakeDevelop(): void {
-    if (this.kind !== 'photo_booth' || this.fsm.state !== 'STORE_RESULT') return
+    if (this.kind !== 'photo_booth' || this.fsm.state !== 'STORE_RESULT' || this.photoStoreStep !== 'develop') return
     this.developProgress = Math.min(1, this.developProgress + 0.34)
+    this.photoShakeEnergy = 1.0
     const c = 0.25 + this.developProgress * 0.75
     if (this.polaroidPhotoMat) this.polaroidPhotoMat.color.setRGB(c, c, c)
-    this.director.shake(0.008, 0.12)
-    if (this.developProgress >= 1) {
-      this.director.goTo({ id: 'photo_wall', pos: [-1.1, 1.15, 1.35], lookAt: [-1.35, 1.1, 0.12], fov: 34, durationMs: 650, easing: 'cubicInOut' })
-      if (this.polaroidObj && this.corkboardGroup) {
-        const pinned = this.polaroidObj.clone(true)
-        const idx = this.results.photoWall.length % 8
-        pinned.position.set(-0.36 + (idx % 4) * 0.24, 0.22 - Math.floor(idx / 4) * 0.28, 0.08)
-        pinned.rotation.set(0, 0, (Math.random() - 0.5) * 0.16)
-        pinned.visible = true
-        this.corkboardGroup.add(pinned)
-        this.polaroidObj.visible = false
-      }
-      this.cb.onPhotoResult(this.capturedDataUrl, this.photoTheme)
-      this.cb.onTip('📌 顯影完成！真截圖拍立得已永久釘上 3D 軟木照片牆！')
+    this.director.shake(0.009, 0.14)
+    if (this.developProgress >= 1 && this.polaroidObj && this.corkboardGroup) {
+      this.photoStoreStep = 'fly_cork'
+      this.photoStoreTimer = 0
+      this.photoTargetSlot = this.results.photoWall.length % 8
+      this.photoFlyFrom.copy(this.polaroidObj.position)
+      const slotWorld = this.corkSlotLocal(this.photoTargetSlot)
+      this.corkboardGroup.updateMatrixWorld(true)
+      this.corkboardGroup.localToWorld(slotWorld)
+      this.photoFlyTo.copy(slotWorld)
+      // Frame the EXACT pin slot on the 3D corkboard!
+      this.director.goTo({
+        id: 'photo_wall_exact',
+        pos: [slotWorld.x + 0.14, slotWorld.y + 0.06, slotWorld.z + 0.68],
+        lookAt: [slotWorld.x, slotWorld.y + 0.06, slotWorld.z],
+        fov: 28,
+        durationMs: 680,
+        easing: 'cubicInOut',
+      })
+      this.cb.onTip(`📌 顯影 100%！正在將拍立得釘上軟木牆第 ${this.photoTargetSlot + 1} 格...`)
     } else {
       this.cb.onTip(`👋 甩乾顯影中 ${Math.round(this.developProgress * 100)}%（再甩一下！）`)
     }
@@ -1300,19 +1350,51 @@ export class InteractiveStage {
       this.fsm.transition('EJECT')
       if (this.polaroidObj) {
         this.polaroidObj.visible = true
-        this.polaroidObj.position.set(-0.3, 0.78, 0.54)
+        this.polaroidObj.position.set(-0.3, 0.72, 0.53)
+        this.polaroidObj.rotation.set(0, 0, 0)
       }
-      this.director.goTo({ id: 'photo_eject', pos: [-0.3, 0.92, 1.38], lookAt: [-0.3, 0.78, 0.58], fov: 30, durationMs: 650, easing: 'cubicInOut' })
-      this.cb.onTip('🖨️ 3D 拍立得相紙正緩緩滑出取相口...')
+      this.director.goTo({ id: 'photo_eject', pos: [-0.3, 0.9, 1.32], lookAt: [-0.3, 0.8, 0.58], fov: 29, durationMs: 620, easing: 'cubicInOut' })
+      this.cb.onTip('🖨️ 3D 拍立得相紙正從取相口滑出...')
     } else if (st === 'EJECT' && this.polaroidObj) {
-      this.polaroidObj.position.z = Math.min(0.72, 0.54 + t * 0.22)
+      const p = Math.min(1, t / 0.85)
+      this.polaroidObj.position.set(-0.3, 0.72 + p * 0.04, 0.53 + p * 0.21)
       if (t >= 0.95) {
         this.fsm.transition('STORE_RESULT')
-        this.polaroidObj.position.set(-0.3, 0.88, 0.95)
-        this.cb.onTip('👋 點擊「甩乾顯影」讓拍立得照片清晰顯現！')
+        this.photoStoreStep = 'develop'
+        this.photoStoreTimer = 0
+        this.director.goTo({ id: 'photo_develop', pos: [-0.3, 0.92, 1.42], lookAt: [-0.3, 0.9, 0.96], fov: 28, durationMs: 420, easing: 'cubicOut' })
+        this.cb.onTip('👋 點擊「甩乾顯影」揮動拍立得讓照片清晰顯現！')
       }
-    } else if (st === 'STORE_RESULT' && this.polaroidObj && this.polaroidObj.visible) {
-      this.polaroidObj.rotation.z = Math.sin(t * 4) * 0.08
+    } else if (st === 'STORE_RESULT' && this.polaroidObj) {
+      this.photoStoreTimer += dt
+      if (this.photoStoreStep === 'develop') {
+        this.photoShakeEnergy = Math.max(0, this.photoShakeEnergy - dt * 2.4)
+        const wave = Math.sin(t * 28) * this.photoShakeEnergy
+        this.polaroidObj.position.lerp(new THREE.Vector3(-0.3 + wave * 0.055, 0.82, 0.96), Math.min(1, dt * 8))
+        this.polaroidObj.rotation.z = Math.sin(t * 4) * 0.06 + wave * 0.28
+      } else if (this.photoStoreStep === 'fly_cork') {
+        const p = Math.min(1, this.photoStoreTimer / 0.72)
+        const easeP = p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2
+        this.polaroidObj.position.lerpVectors(this.photoFlyFrom, this.photoFlyTo, easeP)
+        this.polaroidObj.position.y += Math.sin(p * Math.PI) * 0.14
+        this.polaroidObj.rotation.y = easeP * 0.25
+        this.polaroidObj.rotation.z *= 1 - Math.min(1, dt * 8)
+        if (p >= 1) {
+          this.photoStoreStep = 'done'
+          if (this.corkboardGroup) {
+            const pinned = this.polaroidObj.clone(true)
+            pinned.position.copy(this.corkSlotLocal(this.photoTargetSlot))
+            pinned.rotation.set(0, 0, ((this.photoTargetSlot % 3) - 1) * 0.06)
+            pinned.visible = true
+            this.attachPushPin(pinned, this.photoTargetSlot)
+            this.corkboardGroup.add(pinned)
+            this.polaroidObj.visible = false
+          }
+          this.director.shake(0.008, 0.12)
+          this.cb.onPhotoResult(this.capturedDataUrl, this.photoTheme)
+          this.cb.onTip(`📌 啪！彩色圖釘已把拍立得永久釘上軟木牆第 ${this.photoTargetSlot + 1} 格！`)
+        }
+      }
     }
   }
 
