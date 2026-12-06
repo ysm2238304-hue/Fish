@@ -369,8 +369,8 @@ export class InteractiveStage {
         this.coinObj.scale.set(1, 1, 1)
         this.coinObj.rotation.set(0, 0, 0)
       }
-      this.director.goTo({ id: 'coin', pos: [-0.05, 1.24, 0.92], lookAt: [-0.05, 1.18, 0.12], fov: 30, durationMs: 520, easing: 'cubicOut' })
-      this.cb.onTip('🪙 金幣落入雙滾軸夾縫，準備開始手搖壓幣！')
+      this.director.goTo({ id: 'coin', pos: [0.22, 1.38, 1.25], lookAt: [-0.04, 1.24, 0.08], fov: 36, durationMs: 520, easing: 'cubicOut' })
+      this.cb.onTip('🪙 金幣從漏斗落入雙滾軸夾縫，準備開始手搖壓幣！')
     } else {
       this.developProgress = 0
       this.photoStoreStep = 'develop'
@@ -655,6 +655,8 @@ export class InteractiveStage {
     this.medallionBoard = boardGrp
 
     const order: MedallionKind[] = ['whale', 'jelly', 'penguin', 'turtle']
+    // Preload all 4 medallion GLBs so pressing morph never stalls on async fetch!
+    await Promise.all(order.map((k) => this.loadModel(`coin_medallion_${k}.glb`, true)))
     for (const k of order) {
       if (!this.results.medallions[k]) continue
       const med = await this.loadModel(`coin_medallion_${k}.glb`, true)
@@ -665,9 +667,23 @@ export class InteractiveStage {
 
   private medallionSlotLocal(kind: MedallionKind): THREE.Vector3 {
     const idx = ['whale', 'jelly', 'penguin', 'turtle'].indexOf(kind)
-    const fallback = new THREE.Vector3(-0.225 + Math.max(0, idx) * 0.15, 0.56 + 0.225, 0.02)
+    const fallback = new THREE.Vector3(-0.225 + Math.max(0, idx) * 0.15, 0.56 + 0.225, 0.072)
     if (!this.medallionBoard) return fallback
-    return getNamedAnchorLocal(this.medallionBoard, `slot_${kind}`, fallback)
+    const anchor = getNamedAnchorLocal(this.medallionBoard, `slot_${kind}`, fallback)
+    // Velvet front face of prop_medallion_board.glb sits at z = 0.068; center medallion vertically inside gold rim
+    anchor.z = Math.max(anchor.z, 0.072)
+    anchor.y -= 0.045
+    return anchor
+  }
+
+  /** Advance press progress by one crank impulse on click/tap so pressing never feels stuck. */
+  crankPulse(): void {
+    if (this.kind !== 'coin_press' || this.fsm.state !== 'CLIMAX') return
+    this.pressProgress = Math.min(1, this.pressProgress + 0.24)
+    if (this.pressWheel) this.pressWheel.rotation.x += 1.6
+    if (this.pressRollerA) this.pressRollerA.rotation.x += 2.2
+    if (this.pressRollerB) this.pressRollerB.rotation.x -= 2.2
+    this.director.shake(0.012, 0.12)
   }
 
   selectMedallionPattern(kind: MedallionKind): void {
@@ -675,7 +691,7 @@ export class InteractiveStage {
     this.pressPattern = kind
     const idx = ['whale', 'jelly', 'penguin', 'turtle'].indexOf(kind)
     if (this.pressDial) this.pressDial.rotation.z = (idx * Math.PI) / 2
-    this.director.goTo({ id: 'press_dial', pos: [-0.05, 0.74, 0.98], lookAt: [-0.05, 0.72, 0.32], fov: 32, durationMs: 420, easing: 'cubicOut' })
+    this.director.goTo({ id: 'press_dial', pos: [-0.04, 0.76, 1.08], lookAt: [-0.04, 0.72, 0.24], fov: 36, durationMs: 420, easing: 'cubicOut' })
     this.cb.onTip(`🎯 已選取「${MEDALLION_NAMES[kind]}」模具，按下投幣即可開始壓製！`)
   }
 
@@ -920,8 +936,8 @@ export class InteractiveStage {
       this.cb.onTip('🔄 點擊「旋轉旋鈕」突破 3 段棘輪卡點（120° × 3）！')
     } else if (this.kind === 'coin_press') {
       this.fsm.transition('CLIMAX')
-      this.director.goTo({ id: 'press_climax', pos: [0.86, 1.12, 1.18], lookAt: [0.08, 1.08, 0.04], fov: 36, durationMs: 550, easing: 'cubicOut' })
-      this.cb.onTip('⚙️ 按住「手搖壓幣」感受 2.2 倍金屬壓扁阻力與金火花！')
+      this.director.goTo({ id: 'press_climax', pos: [0.46, 1.22, 1.36], lookAt: [0.04, 1.16, 0.08], fov: 38, durationMs: 550, easing: 'cubicOut' })
+      this.cb.onTip('⚙️ 按住或連點「手搖壓幣」感受雙滾軸壓扁與金火花！')
     } else {
       this.cb.onTip('📸 挑選 3D 佈景與皇冠／墨鏡道具，按下「拍照」擷取真 3D 畫面！')
     }
@@ -1232,21 +1248,24 @@ export class InteractiveStage {
       }
     }
 
-    if (st === 'CLIMAX' && this.crankHeld) {
-      // 3-stage resistance curve: 0-35% fast, 35-70% 2.2x heavy + shake + sparks, 70-100% release
-      const speed = this.pressProgress < 0.35 ? 0.55 : this.pressProgress < 0.7 ? 0.25 : 0.75
-      this.pressProgress = Math.min(1, this.pressProgress + dt * speed)
-      const spin = dt * speed * 12
-      if (this.pressWheel) this.pressWheel.rotation.x += spin
-      if (this.pressRollerA) this.pressRollerA.rotation.x += spin * 1.4
-      if (this.pressRollerB) this.pressRollerB.rotation.x -= spin * 1.4
+    if (st === 'CLIMAX') {
+      if (this.crankHeld) {
+        // 3-stage resistance curve: 0-35% fast, 35-70% 2.2x heavy + shake + sparks, 70-100% release
+        const speed = this.pressProgress < 0.35 ? 0.65 : this.pressProgress < 0.7 ? 0.34 : 0.85
+        this.pressProgress = Math.min(1, this.pressProgress + dt * speed)
+        const spin = dt * speed * 12
+        if (this.pressWheel) this.pressWheel.rotation.x += spin
+        if (this.pressRollerA) this.pressRollerA.rotation.x += spin * 1.4
+        if (this.pressRollerB) this.pressRollerB.rotation.x -= spin * 1.4
+      }
 
-      // Real-time coin flattening between the dual brass rollers!
+      // Real-time coin flattening right between the dual brass rollers at (x=-0.04, z=0.08)!
       if (this.pressProgress < 0.72 && this.coinObj) {
         const fp = this.pressProgress / 0.72
         this.coinObj.visible = true
-        this.coinObj.position.set(-0.05 + (this.pressProgress > 0.35 ? (Math.random() - 0.5) * 0.008 : 0), 1.22 - fp * 0.12, 0.14)
-        this.coinObj.scale.set(1 + fp * 0.12, 1 + fp * 0.48, Math.max(0.42, 1 - fp * 0.58))
+        const jitter = this.crankHeld && this.pressProgress > 0.35 ? (Math.random() - 0.5) * 0.008 : 0
+        this.coinObj.position.set(-0.04 + jitter, 1.2 - fp * 0.08, 0.08)
+        this.coinObj.scale.set(1 + fp * 0.14, 1 + fp * 0.52, Math.max(0.42, 1 - fp * 0.58))
       } else if (!this.pressMorphSpawned) {
         this.pressMorphSpawned = true
         if (this.coinObj) {
@@ -1256,14 +1275,14 @@ export class InteractiveStage {
         void this.spawnPressedMedallion()
       } else if (this.pressedMedallion) {
         const ep = (this.pressProgress - 0.72) / 0.28
-        this.pressedMedallion.position.set(-0.05, 1.06 - ep * 0.2, 0.16 + ep * 0.08)
+        this.pressedMedallion.position.set(-0.04, 1.04 - ep * 0.22, 0.1 + ep * 0.12)
       }
 
-      if (this.pressProgress >= 0.35 && this.pressProgress <= 0.72) {
-        this.director.shake(0.015, 0.1)
-        if (Math.random() < 0.48) {
+      if (this.crankHeld && this.pressProgress >= 0.35 && this.pressProgress <= 0.72) {
+        this.director.shake(0.014, 0.1)
+        if (Math.random() < 0.45) {
           const spark = new THREE.Mesh(new THREE.OctahedronGeometry(0.012), toonMat(0xffe066, { emissive: 0xffc300 }))
-          spark.position.set(-0.05 + (Math.random() - 0.5) * 0.08, 1.16, 0.16)
+          spark.position.set(-0.04 + (Math.random() - 0.5) * 0.08, 1.15, 0.14)
           this.scene.add(spark)
           this.sparkParticles.push({
             mesh: spark,
@@ -1284,7 +1303,7 @@ export class InteractiveStage {
           this.pressMorphSpawned = true
           void this.spawnPressedMedallion()
         }
-        this.director.goTo({ id: 'press_eject', pos: [-0.05, 0.56, 0.94], lookAt: [-0.05, 0.38, 0.34], fov: 32, durationMs: 440, easing: 'cubicOut' })
+        this.director.goTo({ id: 'press_eject', pos: [-0.04, 0.62, 1.06], lookAt: [-0.04, 0.38, 0.34], fov: 34, durationMs: 440, easing: 'cubicOut' })
         this.cb.onTip('✨ 壓製完成！立體浮雕紀念幣沿滑道掉進金屬托盤！')
       }
     } else if (st === 'EJECT' && this.pressedMedallion) {
@@ -1293,10 +1312,10 @@ export class InteractiveStage {
       if (this.pressEjectStep === 'drop') {
         this.pressDropVy -= 6.5 * dt
         med.position.y += this.pressDropVy * dt
-        med.position.z = Math.min(0.36, med.position.z + dt * 0.55)
-        med.rotation.x += dt * 5
-        if (med.position.y <= 0.38) {
-          med.position.y = 0.38
+        med.position.z = Math.min(0.35, med.position.z + dt * 0.55)
+        med.rotation.x += dt * 4.5
+        if (med.position.y <= 0.37) {
+          med.position.y = 0.37
           if (Math.abs(this.pressDropVy) > 0.7) {
             this.pressDropVy = Math.abs(this.pressDropVy) * 0.32
             this.director.shake(0.009, 0.12)
@@ -1308,8 +1327,8 @@ export class InteractiveStage {
           this.pressEjectStep = 'pickup'
           this.pressEjectTimer = 0
           this.pressFlyFrom.copy(med.position)
-          this.pressFlyTo.set(-0.05, 0.76, 0.74)
-          this.director.goTo({ id: 'press_pickup', pos: [-0.05, 0.78, 1.14], lookAt: [-0.05, 0.76, 0.74], fov: 30, durationMs: 460, easing: 'cubicOut' })
+          this.pressFlyTo.set(-0.04, 0.76, 0.74)
+          this.director.goTo({ id: 'press_pickup', pos: [-0.04, 0.8, 1.18], lookAt: [-0.04, 0.76, 0.74], fov: 32, durationMs: 460, easing: 'cubicOut' })
           this.cb.onTip(`🪙 拿起「${MEDALLION_NAMES[this.pressPattern]}」欣賞立體浮雕光澤！`)
         }
       } else if (this.pressEjectStep === 'pickup') {
@@ -1322,15 +1341,17 @@ export class InteractiveStage {
           this.pressEjectStep = 'fly_board'
           this.pressEjectTimer = 0
           this.pressFlyFrom.copy(med.position)
-          const slotWorld = this.medallionBoard
-            ? getNamedAnchorWorld(this.medallionBoard, `slot_${this.pressPattern}`, this.medallionSlotLocal(this.pressPattern))
-            : this.medallionSlotLocal(this.pressPattern)
+          const slotLocal = this.medallionSlotLocal(this.pressPattern)
+          const slotWorld = this.medallionBoard ? this.medallionBoard.localToWorld(slotLocal.clone()) : slotLocal.clone()
           this.pressFlyTo.copy(slotWorld)
-          // Frame the EXACT GLB anchor slot on the 3D collector board!
+          // Frame perpendicularly straight at the velvet medallion board slot!
+          const shot = this.medallionBoard
+            ? computePerpendicularFrontShot(this.medallionBoard, slotWorld, 0.72, 0.04, 0.03)
+            : { pos: [slotWorld.x, slotWorld.y + 0.04, slotWorld.z + 0.72] as [number, number, number], lookAt: [slotWorld.x, slotWorld.y + 0.03, slotWorld.z] as [number, number, number] }
           this.director.goTo({
             id: 'press_board_exact',
-            pos: [slotWorld.x + 0.14, slotWorld.y + 0.08, slotWorld.z + 0.64],
-            lookAt: [slotWorld.x, slotWorld.y, slotWorld.z],
+            pos: shot.pos,
+            lookAt: shot.lookAt,
             fov: 28,
             durationMs: 680,
             easing: 'cubicInOut',
@@ -1361,7 +1382,7 @@ export class InteractiveStage {
 
   private async spawnPressedMedallion(): Promise<void> {
     const med = await this.loadModel(`coin_medallion_${this.pressPattern}.glb`, true)
-    med.position.set(-0.05, 1.04, 0.16)
+    med.position.set(-0.04, 1.02, 0.1)
     this.scene.add(med)
     this.pressedMedallion = med
   }

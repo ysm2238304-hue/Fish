@@ -277,7 +277,8 @@ export function buildCoinPressCabinet3D(T: THREE): CoinPressCabinetHandles {
   const chromeMat = mat(T, 0xdcebf7, 'chrome')
   const coralMat = mat(T, 0xff8fab, 'crank')
   const darkMat = mat(T, 0x102740, 'dark_chute')
-  const glassMat = mat(T, 0xcaf4ff, 'glass', { transparent: true, opacity: 0.2 })
+  const glassMat = mat(T, 0xcaf4ff, 'glass', { transparent: true, opacity: 0.16, side: T.DoubleSide })
+  glassMat.depthWrite = false
 
   // 4 brass leveling feet (y = 0..0.04)
   for (const sx of [-0.26, 0.26]) {
@@ -288,19 +289,33 @@ export function buildCoinPressCabinet3D(T: THREE): CoinPressCabinetHandles {
     }
   }
 
-  // Rounded-bevel lower navy pedestal + cream mid-band + rounded sky-blue upper housing + glowing crown
-  const base = new T.Mesh(createRoundedBoxGeometry(T, 0.68, 0.88, 0.54, 0.04, 0.012), navyMat)
-  base.position.set(0, 0.48, 0)
-  const midBand = new T.Mesh(createRoundedBoxGeometry(T, 0.7, 0.055, 0.56, 0.03, 0.008), creamMat)
-  midBand.position.set(0, 0.92, 0)
-  const upper = new T.Mesh(createRoundedBoxGeometry(T, 0.58, 0.46, 0.44, 0.04, 0.012), bodyMat)
-  upper.position.set(0, 1.17, 0)
+  // Lower navy pedestal (z = -0.26..+0.20) leaving front recess room for clean chute & tray without Z-fighting
+  const base = new T.Mesh(createRoundedBoxGeometry(T, 0.68, 0.88, 0.46, 0.04, 0.012), navyMat)
+  base.position.set(0, 0.48, -0.03)
+  const midBand = new T.Mesh(createRoundedBoxGeometry(T, 0.7, 0.055, 0.52, 0.03, 0.008), creamMat)
+  midBand.position.set(0, 0.92, -0.01)
+
+  // True HOLLOW 5-wall upper roller housing so dual rollers & flattening coin are 100% visible through window!
+  const upperBack = new T.Mesh(createRoundedBoxGeometry(T, 0.58, 0.46, 0.2, 0.035, 0.01), bodyMat)
+  upperBack.position.set(0, 1.17, -0.12)
+  const upperBottomL = new T.Mesh(new T.BoxGeometry(0.18, 0.08, 0.24), bodyMat)
+  upperBottomL.position.set(-0.2, 0.98, 0.1)
+  const upperBottomR = new T.Mesh(new T.BoxGeometry(0.26, 0.08, 0.24), bodyMat)
+  upperBottomR.position.set(0.16, 0.98, 0.1)
+  const upperTopL = new T.Mesh(new T.BoxGeometry(0.18, 0.08, 0.24), bodyMat)
+  upperTopL.position.set(-0.2, 1.36, 0.1)
+  const upperTopR = new T.Mesh(new T.BoxGeometry(0.26, 0.08, 0.24), bodyMat)
+  upperTopR.position.set(0.16, 1.36, 0.1)
+  const upperLeft = new T.Mesh(createRoundedBoxGeometry(T, 0.09, 0.32, 0.24, 0.025, 0.008), bodyMat)
+  upperLeft.position.set(-0.245, 1.17, 0.1)
+  const upperRight = new T.Mesh(createRoundedBoxGeometry(T, 0.15, 0.32, 0.24, 0.025, 0.008), bodyMat)
+  upperRight.position.set(0.215, 1.17, 0.1)
   const crown = new T.Mesh(
     createRoundedBoxGeometry(T, 0.64, 0.14, 0.48, 0.045, 0.01),
     mat(T, 0xffd95a, 'marquee_glow', { emissive: 0xffc947 }),
   )
   crown.position.set(0, 1.46, 0)
-  root.add(base, midBand, upper, crown)
+  root.add(base, midBand, upperBack, upperBottomL, upperBottomR, upperTopL, upperTopR, upperLeft, upperRight, crown)
 
   // Top brass coin intake funnel directly aligned with roller centerline (x = -0.04, z = 0.08)
   const funnel = new T.Mesh(new T.CylinderGeometry(0.062, 0.04, 0.065, 14), brassMat)
@@ -309,22 +324,22 @@ export function buildCoinPressCabinet3D(T: THREE): CoinPressCabinetHandles {
   funnelSlit.position.set(-0.04, 1.572, 0.08)
   root.add(funnel, funnelSlit)
 
-  // Framed recessed transparent roller window + dark interior chamber
-  const chamber = new T.Mesh(new T.BoxGeometry(0.36, 0.28, 0.16), darkMat)
-  chamber.position.set(-0.04, 1.17, 0.12)
-  const winFrame = createTrimFrame(T, 0.36, 0.26, 0.026, 0.035, brassMat)
+  // Open chamber dark backplane + framed transparent window (no solid front-blocking geometry!)
+  const chamberBack = new T.Mesh(new T.PlaneGeometry(0.36, 0.28), darkMat)
+  chamberBack.position.set(-0.04, 1.17, -0.015)
+  const winFrame = createTrimFrame(T, 0.34, 0.26, 0.026, 0.032, brassMat)
   winFrame.position.set(-0.04, 1.17, 0.225)
-  const winPane = new T.Mesh(new T.PlaneGeometry(0.36, 0.26), glassMat)
+  const winPane = new T.Mesh(new T.PlaneGeometry(0.34, 0.26), glassMat)
   winPane.position.set(-0.04, 1.17, 0.228)
-  root.add(chamber, winFrame, winPane)
+  root.add(chamberBack, winFrame, winPane)
 
   // Dual counter-rotating brass rollers with gear rings + horizontal drive axle into right crank wheel
   const buildRoller = (y: number): THREE_NS.Group => {
     const rg = new T.Group()
     rg.position.set(-0.04, y, 0.08)
-    const drum = new T.Mesh(new T.CylinderGeometry(0.058, 0.058, 0.24, 16), brassMat)
+    const drum = new T.Mesh(new T.CylinderGeometry(0.056, 0.056, 0.24, 16), brassMat)
     drum.rotation.z = Math.PI / 2
-    const bandL = new T.Mesh(new T.CylinderGeometry(0.066, 0.066, 0.022, 14), chromeMat)
+    const bandL = new T.Mesh(new T.CylinderGeometry(0.064, 0.064, 0.022, 14), chromeMat)
     bandL.rotation.z = Math.PI / 2
     bandL.position.x = -0.1
     const bandR = bandL.clone()
@@ -358,12 +373,12 @@ export function buildCoinPressCabinet3D(T: THREE): CoinPressCabinetHandles {
   wheel.add(hub, rim, spokeA, spokeB, handle)
   root.add(wheel)
 
-  // 4-pattern nautical selector dial with bezel & pointer
+  // 4-pattern nautical selector dial mounted cleanly on pedestal front (z = 0.21)
   const dialBezel = new T.Mesh(new T.CylinderGeometry(0.125, 0.132, 0.028, 18), brassMat)
   dialBezel.rotation.x = Math.PI / 2
-  dialBezel.position.set(-0.04, 0.72, 0.275)
+  dialBezel.position.set(-0.04, 0.72, 0.215)
   const dial = new T.Group()
-  dial.position.set(-0.04, 0.72, 0.295)
+  dial.position.set(-0.04, 0.72, 0.235)
   const dialFace = new T.Mesh(new T.CylinderGeometry(0.105, 0.105, 0.024, 18), creamMat)
   dialFace.rotation.x = Math.PI / 2
   const dialPointer = new T.Mesh(new T.BoxGeometry(0.026, 0.085, 0.03), coralMat)
@@ -371,18 +386,18 @@ export function buildCoinPressCabinet3D(T: THREE): CoinPressCabinetHandles {
   dial.add(dialFace, dialPointer)
   root.add(dialBezel, dial)
 
-  // Framed recessed exit chute + angled chrome slide ramp + sculpted catcher tray with golden lip
-  const chuteFrame = createTrimFrame(T, 0.24, 0.15, 0.022, 0.035, brassMat)
-  chuteFrame.position.set(-0.04, 0.44, 0.272)
-  const chuteRecess = new T.Mesh(new T.BoxGeometry(0.24, 0.15, 0.05), darkMat)
-  chuteRecess.position.set(-0.04, 0.44, 0.25)
-  const chuteRamp = new T.Mesh(new T.BoxGeometry(0.22, 0.022, 0.22), chromeMat)
-  chuteRamp.position.set(-0.04, 0.4, 0.26)
+  // Framed recessed exit chute projecting cleanly from pedestal front (z = 0.20..0.42)
+  const chuteFrame = createTrimFrame(T, 0.24, 0.15, 0.022, 0.032, brassMat)
+  chuteFrame.position.set(-0.04, 0.44, 0.222)
+  const chuteRecess = new T.Mesh(new T.BoxGeometry(0.24, 0.15, 0.03), darkMat)
+  chuteRecess.position.set(-0.04, 0.44, 0.208)
+  const chuteRamp = new T.Mesh(new T.BoxGeometry(0.22, 0.022, 0.24), chromeMat)
+  chuteRamp.position.set(-0.04, 0.39, 0.24)
   chuteRamp.rotation.x = 0.42
   const tray = new T.Mesh(createRoundedBoxGeometry(T, 0.28, 0.04, 0.16, 0.02, 0.006), navyMat)
-  tray.position.set(-0.04, 0.34, 0.34)
+  tray.position.set(-0.04, 0.335, 0.335)
   const trayLip = new T.Mesh(createRoundedBoxGeometry(T, 0.28, 0.052, 0.024, 0.01, 0.004), brassMat)
-  trayLip.position.set(-0.04, 0.366, 0.415)
+  trayLip.position.set(-0.04, 0.36, 0.41)
   root.add(chuteFrame, chuteRecess, chuteRamp, tray, trayLip)
 
   applyAnimeToonStyle(T, root, { outline: true })

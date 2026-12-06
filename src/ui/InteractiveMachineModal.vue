@@ -156,17 +156,25 @@ function onKeyUp(ev: KeyboardEvent): void {
   if (['ArrowUp', 'ArrowDown', 'w', 's', 'W', 'S'].includes(ev.key)) stage.moveInput.z = 0
 }
 
+function onGlobalPointerUp(): void {
+  if (stage) stage.crankHeld = false
+}
+
 watch(kind, () => mountStage())
 
 onMounted(() => {
   mountStage()
   window.addEventListener('keydown', onKeyDown)
   window.addEventListener('keyup', onKeyUp)
+  window.addEventListener('pointerup', onGlobalPointerUp)
+  window.addEventListener('pointercancel', onGlobalPointerUp)
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeyDown)
   window.removeEventListener('keyup', onKeyUp)
+  window.removeEventListener('pointerup', onGlobalPointerUp)
+  window.removeEventListener('pointercancel', onGlobalPointerUp)
   stage?.dispose()
 })
 </script>
@@ -243,16 +251,15 @@ onBeforeUnmount(() => {
             </template>
           </template>
 
-          <!-- CLIMAX: Coin press crank hold -->
+          <!-- CLIMAX: Coin press crank hold or tap -->
           <template v-else-if="state === 'CLIMAX' && kind === 'coin_press'">
             <button
               type="button"
               class="primary"
-              @pointerdown="setCrank(true)"
+              @pointerdown="setCrank(true); stage?.crankPulse()"
               @pointerup="setCrank(false)"
-              @pointerleave="setCrank(false)"
             >
-              ⚙️ 按住手搖壓幣（2.2x 阻力高潮！）
+              ⚙️ 按住或連點「手搖壓幣」！
             </button>
           </template>
 
