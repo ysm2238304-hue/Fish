@@ -87,3 +87,49 @@ export function findMeshByName(root: THREE.Object3D, pattern: string | RegExp): 
   })
   return hit
 }
+
+/**
+ * Generate clean [0..1] planar XY UV coordinates on a mesh when its GLB lacks TEXCOORD_0.
+ * Fixes texture mapping on meshes like prop_polaroid_3d.glb's photo_canvas_mesh.
+ */
+export function ensurePlanarXYUVs(mesh: THREE.Mesh): void {
+  const geo = mesh.geometry
+  if (!geo) return
+  if (geo.getAttribute('uv')) return
+  const pos = geo.getAttribute('position')
+  if (!pos) return
+  if (!geo.boundingBox) geo.computeBoundingBox()
+  const bb = geo.boundingBox
+  if (!bb) return
+  const dx = Math.max(1e-5, bb.max.x - bb.min.x)
+  const dy = Math.max(1e-5, bb.max.y - bb.min.y)
+  const uvs = new Float32Array(pos.count * 2)
+  for (let i = 0; i < pos.count; i++) {
+    uvs[i * 2] = (pos.getX(i) - bb.min.x) / dx
+    uvs[i * 2 + 1] = (pos.getY(i) - bb.min.y) / dy
+  }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2))
+  geo.attributes.uv.needsUpdate = true
+}
+
+/**
+ * Compute camera pos & lookAt perpendicular to a rotated display board/shelf's local +Z front face.
+ */
+export function computePerpendicularFrontShot(
+  boardGroup: THREE.Object3D,
+  slotWorld: THREE.Vector3,
+  distance: number,
+  camOffsetY = 0.04,
+  lookOffsetY = 0.0,
+): { pos: [number, number, number]; lookAt: [number, number, number] } {
+  boardGroup.updateMatrixWorld(true)
+  const quat = new THREE.Quaternion()
+  boardGroup.getWorldQuaternion(quat)
+  const normal = new THREE.Vector3(0, 0, 1).applyQuaternion(quat).normalize()
+  const pos = slotWorld.clone().addScaledVector(normal, distance)
+  pos.y += camOffsetY
+  return {
+    pos: [pos.x, pos.y, pos.z],
+    lookAt: [slotWorld.x, slotWorld.y + lookOffsetY, slotWorld.z],
+  }
+}

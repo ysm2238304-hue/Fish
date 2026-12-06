@@ -44,6 +44,7 @@ const MEDALLION_NAMES: Record<MedallionKind, string> = {
 export type PhotoTheme = 'jelly' | 'coral' | 'polar'
 
 export interface StageCallbacks {
+  onReady?(): void
   onState(state: MachineState): void
   onTip(text: string): void
   onClawResult(wonToyId: string | null, toyName: string): void
@@ -73,6 +74,7 @@ export class InteractiveStage {
   private raf = 0
   private lastTime = 0
   private disposed = false
+  private ready = false
 
   // Shared 3D coin prop
   private coinObj: THREE.Object3D | null = null
@@ -232,6 +234,7 @@ export class InteractiveStage {
 
   private async initScene(): Promise<void> {
     this.coinObj = await this.loadModel('prop_arcade_coin.glb', true)
+    if (this.disposed) return
     this.coinObj.visible = false
     this.scene.add(this.coinObj)
 
@@ -240,16 +243,81 @@ export class InteractiveStage {
     else if (this.kind === 'coin_press') await this.buildCoinPress()
     else await this.buildPhotoBooth()
 
-    this.goIdle()
+    if (this.disposed) return
+    this.ready = true
+    if (this.fsm.state === 'IDLE') this.goIdle()
+    this.cb.onReady?.()
+  }
+
+  private clearTempEffects(): void {
+    for (const fp of this.fallingPellets) this.scene.remove(fp.mesh)
+    this.fallingPellets = []
+    for (const rp of this.poolRipples) {
+      this.scene.remove(rp.mesh)
+      rp.mat.dispose()
+    }
+    this.poolRipples = []
+    for (const sp of this.sparkParticles) this.scene.remove(sp.mesh)
+    this.sparkParticles = []
   }
 
   private goIdle(): void {
+    this.clearTempEffects()
+    // Reset Claw state cleanly for round 2+
+    this.clawX = 0
+    this.clawZ = 0
+    this.clawVelX = 0
+    this.clawVelZ = 0
+    this.clawSwingX = 0
+    this.clawSwingZ = 0
+    this.clawSwingVx = 0
+    this.clawSwingVz = 0
+    this.clawY = 1.62
+    this.clawOpenAngle = 0.25
+    this.clawPhase = 'move'
+    this.grabbedPlush = null
+    if (this.clawChuteFlap) this.clawChuteFlap.rotation.x = 0
+
+    // Reset Feed state
+    this.feedAngle = 0
+    this.feedDetents = 0
+    this.feedScattered = false
+    this.feedEjectStep = 'roll'
+    this.feedStepTimer = 0
+    if (this.feedKnob) this.feedKnob.rotation.z = 0
+    if (this.feedFlap) this.feedFlap.rotation.x = 0
+    if (this.capsuleGroup) this.capsuleGroup.visible = false
+    if (this.pelletsObj) this.pelletsObj.visible = false
+
+    // Reset Coin Press state
+    this.pressProgress = 0
+    this.pressMorphSpawned = false
+    this.pressEjectStep = 'drop'
+    this.pressEjectTimer = 0
+    this.pressDropVy = 0
+    this.crankHeld = false
+    if (this.pressedMedallion && this.pressedMedallion.parent === this.scene) {
+      this.scene.remove(this.pressedMedallion)
+    }
+    this.pressedMedallion = null
+
+    // Reset Photo Booth state
+    this.developProgress = 0
+    this.photoStoreStep = 'develop'
+    this.photoStoreTimer = 0
+    this.photoShakeEnergy = 0
+    if (this.polaroidObj) this.polaroidObj.visible = false
+    if (this.coinObj) {
+      this.coinObj.visible = false
+      this.coinObj.scale.set(1, 1, 1)
+    }
+
     this.fsm.transition('IDLE')
     const shots: Record<MachineKind, CameraShot> = {
-      claw: { id: 'idle', pos: [0.0, 1.38, 2.25], lookAt: [0, 1.08, 0], fov: 42, durationMs: 650, easing: 'cubicOut' },
-      feed: { id: 'idle', pos: [0.0, 0.92, 1.75], lookAt: [0, 0.72, 0], fov: 40, durationMs: 650, easing: 'cubicOut' },
-      coin_press: { id: 'idle', pos: [0.22, 1.08, 1.85], lookAt: [0, 0.92, 0], fov: 40, durationMs: 650, easing: 'cubicOut' },
-      photo_booth: { id: 'idle', pos: [0.3, 1.24, 2.15], lookAt: [0.1, 1.15, 0], fov: 44, durationMs: 650, easing: 'cubicOut' },
+      claw: { id: 'idle', pos: [0.35, 1.32, 2.55], lookAt: [0.32, 1.04, 0], fov: 44, durationMs: 650, easing: 'cubicOut' },
+      feed: { id: 'idle', pos: [0.62, 0.96, 2.28], lookAt: [0.6, 0.68, 0], fov: 44, durationMs: 650, easing: 'cubicOut' },
+      coin_press: { id: 'idle', pos: [-0.36, 1.06, 2.28], lookAt: [-0.42, 0.88, 0], fov: 44, durationMs: 650, easing: 'cubicOut' },
+      photo_booth: { id: 'idle', pos: [-0.46, 1.18, 2.55], lookAt: [-0.55, 1.04, 0], fov: 44, durationMs: 650, easing: 'cubicOut' },
     }
     this.director.goTo(shots[this.kind])
     const tips: Record<MachineKind, string> = {
@@ -263,12 +331,12 @@ export class InteractiveStage {
 
   /** Trigger COIN_IN stage from UI button. */
   insertCoin(): void {
-    if (this.fsm.state !== 'IDLE') return
+    if (!this.ready || this.fsm.state !== 'IDLE') return
     this.fsm.transition('COIN_IN')
     if (this.coinObj) this.coinObj.visible = true
 
     if (this.kind === 'claw') {
-      this.director.goTo({ id: 'coin', pos: [0.42, 0.96, 1.05], lookAt: [0.35, 0.79, 0.5], fov: 34, durationMs: 480, easing: 'cubicOut' })
+      this.director.goTo({ id: 'coin', pos: [0.46, 1.05, 1.22], lookAt: [0.42, 0.8, 0.54], fov: 36, durationMs: 480, easing: 'cubicOut' })
       this.cb.onTip('🪙 投入幸運代幣中...')
     } else if (this.kind === 'feed') {
       this.feedAngle = 0
@@ -1337,6 +1405,22 @@ export class InteractiveStage {
     this.disposed = true
     cancelAnimationFrame(this.raf)
     window.removeEventListener('resize', this.onResize)
+    this.scene.traverse((obj) => {
+      const m = obj as THREE.Mesh
+      m.geometry?.dispose?.()
+      const mat = m.material as THREE.Material | THREE.Material[] | undefined
+      if (Array.isArray(mat)) {
+        mat.forEach((x) => {
+          ;(x as THREE.MeshBasicMaterial).map?.dispose?.()
+          x.dispose()
+        })
+      } else if (mat) {
+        ;(mat as THREE.MeshBasicMaterial).map?.dispose?.()
+        mat.dispose()
+      }
+    })
+    this.cache.clear()
+    this.renderer.forceContextLoss?.()
     this.renderer.dispose()
     this.renderer.domElement.remove()
   }

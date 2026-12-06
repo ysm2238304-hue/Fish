@@ -35,6 +35,7 @@ const crownOn = ref(true)
 const glassesOn = ref(true)
 const lastPhotoUrl = ref('')
 const roundDone = ref(false)
+const stageReady = ref(false)
 
 let stage: InteractiveStage | null = null
 
@@ -47,9 +48,13 @@ function mountStage(): void {
   if (!stageHost.value) return
   state.value = 'IDLE'
   roundDone.value = false
+  stageReady.value = false
   lastPhotoUrl.value = ''
   const results = getInteractiveResults(props.game.save)
   stage = new InteractiveStage(stageHost.value, kind.value, results, {
+    onReady: () => {
+      stageReady.value = true
+    },
     onState: (s) => {
       state.value = s
     },
@@ -87,7 +92,7 @@ function mountStage(): void {
 }
 
 function onInsertCoin(): void {
-  if (!stage || state.value !== 'IDLE') return
+  if (!stage || !stageReady.value || state.value !== 'IDLE') return
   if (props.game.save.player.coins < cost.value) {
     tip.value = `金幣不足（需要 ${cost.value} 金幣）`
     return
@@ -205,7 +210,9 @@ onBeforeUnmount(() => {
                 {{ p === 'whale' ? '🐋 藍鯨' : p === 'jelly' ? '🪼 水母' : p === 'penguin' ? '🐧 企鵝' : '🐢 海龜' }}
               </button>
             </div>
-            <button type="button" class="primary" @click="onInsertCoin">🪙 投入代幣（{{ cost }} 幣）</button>
+            <button type="button" class="primary" :disabled="!stageReady" @click="onInsertCoin">
+              {{ stageReady ? `🪙 投入代幣（${cost} 幣）` : '⏳ 載入 3D 機台中...' }}
+            </button>
           </template>
 
           <!-- OPERATE: Machine-specific real controls -->

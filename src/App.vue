@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Game } from './game/game'
 import { exportSaveCode, importSaveCode } from './game/saveTransfer'
 import { describeImportError } from './game/startup'
@@ -445,6 +445,13 @@ onMounted(() => {
 })
 
 const activeMachine = ref<MachineKind | null>(null)
+watch(activeMachine, (open) => {
+  if (active.value !== 'aquarium3d') return
+  const s = manager?.scene()
+  if (!s) return
+  if (open) s.stop()
+  else s.start()
+})
 const nearMachine = ref<{ kind: MachineKind; label: string; icon: string; cost: number } | null>(null)
 const nowTick = ref(Date.now())
 const timeOverride = ref<TimeOverride>('auto')

@@ -116,18 +116,54 @@ export function applyAnimeToonStyle(T: THREE, root: THREE_NS.Object3D, opts: Too
 
     if (opts.outline && mesh.geometry) {
       const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material
-      if (mat && (!mat.transparent || mat.opacity >= 0.92)) {
-        const outlineMat = new T.MeshBasicMaterial({
-          color: 0x1b3048,
-          side: T.BackSide,
-          transparent: true,
-          opacity: 0.42,
-        })
-        const outline = new T.Mesh(mesh.geometry, outlineMat)
-        outline.userData.__toonOutline = true
-        outline.scale.setScalar(1.028)
-        outline.raycast = () => {}
-        mesh.add(outline)
+      const lname = (mesh.name || '').toLowerCase()
+      const matName = ((mat as { name?: string })?.name || '').toLowerCase()
+      const skipName =
+        lname.includes('shadow') ||
+        lname.includes('glass') ||
+        lname.includes('water') ||
+        lname.includes('photo_canvas') ||
+        matName.includes('glass') ||
+        matName.includes('shadow')
+      if (mat && (!mat.transparent || mat.opacity >= 0.92) && !skipName) {
+        if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
+        const bb = mesh.geometry.boundingBox
+        if (bb) {
+          const sxSize = bb.max.x - bb.min.x
+          const sySize = bb.max.y - bb.min.y
+          const szSize = bb.max.z - bb.min.z
+          const minAxis = Math.min(sxSize, sySize, szSize)
+          // Skip flat 2D planes & wafer-thin plates (< 1.2cm) where backface outlines cause Z-fighting
+          if (minAxis >= 0.012) {
+            const hx = sxSize * 0.5
+            const hy = sySize * 0.5
+            const hz = szSize * 0.5
+            const thickness = 0.0045
+            const sx = 1 + Math.min(0.045, thickness / Math.max(0.02, hx))
+            const sy = 1 + Math.min(0.045, thickness / Math.max(0.02, hy))
+            const sz = 1 + Math.min(0.045, thickness / Math.max(0.02, hz))
+            const cx = (bb.min.x + bb.max.x) * 0.5
+            const cy = (bb.min.y + bb.max.y) * 0.5
+            const cz = (bb.min.z + bb.max.z) * 0.5
+
+            const outlineMat = new T.MeshBasicMaterial({
+              color: 0x1b3048,
+              side: T.BackSide,
+              transparent: true,
+              opacity: 0.42,
+              polygonOffset: true,
+              polygonOffsetFactor: 2,
+              polygonOffsetUnits: 2,
+            })
+            const outline = new T.Mesh(mesh.geometry, outlineMat)
+            outline.userData.__toonOutline = true
+            outline.scale.set(sx, sy, sz)
+            // Keep outline centered on geometry's own bounding box even when pivot is at minY = 0
+            outline.position.set(cx * (1 - sx), cy * (1 - sy), cz * (1 - sz))
+            outline.raycast = () => {}
+            mesh.add(outline)
+          }
+        }
       }
     }
   }
