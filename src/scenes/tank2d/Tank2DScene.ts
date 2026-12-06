@@ -2,7 +2,7 @@ import type { Game } from '../../game/game'
 import { SPECIES } from '../../data/species'
 import type { Species, Zone } from '../../data/types'
 import { getItem, isDecor } from '../../data/items'
-import { PEARLS } from '../../data/items'
+import { AUTO_COLLECTOR_ID, AUTO_FEEDER_ID, AUTO_SCRAPER_ID, PEARLS } from '../../data/items'
 import { collectCoins, feedFish, healFish, placeDecor, removeDecor, scrapeTank, setDisplayed } from '../../game/economy'
 import { describeEconomyError, newFishId } from '../../game/shopActions'
 import { fishStatus } from '../../sim/fish'
@@ -322,7 +322,21 @@ export class Tank2DScene implements Scene {
       this.hooks.say(describeEconomyError(e))
       return
     }
-    this.effects.push({ ...at, age: 0, icon: 'emote_sparkle.webp' })
+    if (foodId === 'food_shrimp') {
+      this.spawnRing(at.x, at.y, '#ffb347', 42)
+      this.effects.push({ ...at, age: 0, text: '⬆️ 成長加速！' })
+    } else if (foodId === 'food_sparkle' || foodId === 'feed_spotlight') {
+      this.spawnRing(at.x, at.y, '#ffe066', 46)
+      this.effects.push({ ...at, age: 0, text: '✨ 產幣加成！' })
+    } else if (foodId === 'food_jelly') {
+      this.spawnRing(at.x, at.y, '#ff8fab', 44)
+      this.effects.push({ ...at, age: 0, text: '🫧 產珠 ×2！' })
+    } else if (foodId === 'feed_vitality') {
+      this.spawnRing(at.x, at.y, '#ff6b9d', 64)
+      this.effects.push({ ...at, age: 0, text: '💖 全缸元氣滿滿！' })
+    } else {
+      this.effects.push({ ...at, age: 0, icon: 'emote_sparkle.webp' })
+    }
     this.hooks.changed()
   }
 
@@ -333,6 +347,7 @@ export class Tank2DScene implements Scene {
     if (!ctx) return
     const { w, h } = this.bounds
     this.clockMs += dtMs
+    const now = Date.now()
     this.drawBackground(ctx, w, h)
     this.drawUnderwaterRays(ctx, w, h)
 
@@ -359,6 +374,26 @@ export class Tank2DScene implements Scene {
       const depthScale = depthTier === 0 ? 0.82 : depthTier === 1 ? 0.94 : 1.06
       const size = base * growthScale(fish) * depthScale
       const shown = { ...s, y: s.y + bobOffset(species.anim, this.clockMs, fish.id) }
+      // Draw active special-food buff auras behind the fish
+      if (fish.shine && now < fish.shine.until) {
+        ctx.save()
+        ctx.strokeStyle = 'rgba(255, 224, 102, 0.78)'
+        ctx.lineWidth = 2.5
+        ctx.beginPath()
+        ctx.arc(shown.x, shown.y, size * 0.58 + Math.sin(this.clockMs / 240) * 3, 0, Math.PI * 2)
+        ctx.stroke()
+        ctx.restore()
+      }
+      if (fish.pearlUntil !== null && now < fish.pearlUntil) {
+        ctx.save()
+        ctx.strokeStyle = 'rgba(255, 143, 171, 0.75)'
+        ctx.setLineDash([4, 4])
+        ctx.lineWidth = 2.2
+        ctx.beginPath()
+        ctx.arc(shown.x, shown.y, size * 0.68 + Math.cos(this.clockMs / 280) * 2.5, 0, Math.PI * 2)
+        ctx.stroke()
+        ctx.restore()
+      }
       this.drawFish(ctx, species, shown, size, look)
       this.drawn.push({ id: fish.id, x: shown.x, y: shown.y, size })
       const mood = status === 'sick' ? 'emote_sick.webp' : status === 'warning' ? 'emote_hungry.webp' : null
@@ -369,8 +404,48 @@ export class Tank2DScene implements Scene {
 
     this.drawWaterOverlay(ctx, w, h)
     this.drawDirt(ctx, w, h)
+    this.drawAutoGadgets(ctx, w)
     this.drawEffects(ctx, dtMs)
     this.actionAnim.draw(ctx, dtMs, w, h)
+  }
+
+  /** Draw owned automated shop gadgets visibly working inside the 2D tank. */
+  private drawAutoGadgets(ctx: CanvasRenderingContext2D, w: number): void {
+    const inv = this.game.save.inventory
+    const active: Array<{ label: string; emoji: string; color: string }> = []
+    if ((inv[AUTO_FEEDER_ID] ?? 0) > 0) active.push({ label: '自動餵食中', emoji: '🍤', color: '#ff9f43' })
+    if ((inv[AUTO_COLLECTOR_ID] ?? 0) > 0) active.push({ label: '自動收幣中', emoji: '🪙', color: '#ffd166' })
+    if ((inv[AUTO_SCRAPER_ID] ?? 0) > 0) active.push({ label: '自動擦缸中', emoji: '🧽', color: '#52e0a8' })
+    if (active.length === 0) return
+
+    const bob = Math.sin(this.clockMs / 450) * 2.5
+    let x = w - 18
+    const y = 112
+    for (let i = active.length - 1; i >= 0; i--) {
+      const g = active[i]
+      const bw = 104
+      x -= bw
+      ctx.save()
+      ctx.translate(x, y + bob * (i % 2 === 0 ? 1 : -1))
+      ctx.fillStyle = 'rgba(10, 38, 64, 0.82)'
+      ctx.strokeStyle = g.color
+      ctx.lineWidth = 1.8
+      ctx.beginPath()
+      ctx.roundRect(0, 0, bw, 30, 15)
+      ctx.fill()
+      ctx.stroke()
+      // Blinking working LED
+      ctx.fillStyle = Math.sin(this.clockMs / 300 + i) > 0 ? '#5ef2b6' : '#2a7d5c'
+      ctx.beginPath()
+      ctx.arc(13, 15, 3.5, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.fillStyle = '#eef8ff'
+      ctx.font = 'bold 12px sans-serif'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(`${g.emoji} ${g.label}`, 22, 15.5)
+      ctx.restore()
+      x -= 8
+    }
   }
 
   /** Soft swaying caustic light rays from the water surface. */

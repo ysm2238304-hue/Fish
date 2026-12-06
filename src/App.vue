@@ -772,7 +772,7 @@ onBeforeUnmount(() => {
     <OrdersSheet v-if="showOrders" :game="game" @close="showOrders = false" @changed="refresh" />
     <ShortcutsSheet v-if="showHelp" @close="showHelp = false" />
     <MemorialSheet v-if="showMemorial" :game="game" @close="showMemorial = false" />
-    <ShopSheet v-if="showShop" :game="game" @close="showShop = false" @changed="refresh" @build="startBuild" />
+    <ShopSheet v-if="showShop" :game="game" @close="showShop = false" @changed="refresh" @build="startBuild" @visit-tank="(z) => { pickZone(z); show('tank2d') }" />
     <BuildBar v-if="build" :item-id="build.itemId" :tile="build.tile" :zone="buildZone" :stock="stock" :charm="charm" :placed="placedCount" @pick="startBuild" @organize="startBuild(null)" @rotate="rotateBuildTouch" @tile="startTile" @zone="pickBuildZone" @done="endBuild" />
     <section v-if="showBackup" class="sheet" role="dialog" aria-label="存檔備份">
       <div class="sheet-body">

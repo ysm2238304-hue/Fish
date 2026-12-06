@@ -17,7 +17,7 @@ import type { SaveData } from '../storage/types'
 import FurnitureSheet from './FurnitureSheet.vue'
 
 const props = defineProps<{ game: Game }>()
-const emit = defineEmits<{ close: []; changed: []; build: [itemId: string] }>()
+const emit = defineEmits<{ close: []; changed: []; build: [itemId: string]; visitTank: [zone: Zone] }>()
 
 type Tab = 'fish' | 'food' | 'recipe' | 'decor' | 'furniture' | 'expand' | 'sell'
 type Group = 'aquarium' | 'building' | 'trade'
@@ -103,7 +103,12 @@ const sell = (id: string, zh: string, price: number) => run((save) => sellFish(s
       <nav v-if="tab === 'fish' || tab === 'decor' || (tab === 'expand' && !tunnel)" class="tabs sub">
         <button v-for="z in ZONES" :key="z" type="button" :class="{ on: zone === z }" :aria-pressed="zone === z" @click="zone = z">{{ ZONE_LABELS[z] }}</button>
       </nav>
-      <p class="msg" role="status">{{ message }}</p>
+      <p class="msg" role="status">
+        <span>{{ message }}</span>
+        <button v-if="message && (tab === 'fish' || tab === 'food' || tab === 'decor')" type="button" class="go-tank" @click="emit('visitTank', zone)">
+          🐠 前往{{ ZONE_LABELS[zone] }}使用
+        </button>
+      </p>
       <div class="grid">
         <template v-if="tab === 'fish'">
           <article v-for="s in forSale" :key="s.id" class="card">
