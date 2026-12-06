@@ -35,23 +35,33 @@ export function buildInteractiveMachine3D(T: THREE, itemId: string): THREE_NS.Gr
   root.name = itemId
 
   if (itemId === 'interactive_claw_machine') {
-    // Sky-blue + cream arcade cabinet
-    const base = new T.Mesh(new T.BoxGeometry(1.12, 0.84, 0.92), mat(T, 0x5ac8fa, 'body'))
-    base.position.set(0, 0.42, 0)
-    const panel = new T.Mesh(new T.BoxGeometry(1.04, 0.2, 0.18), mat(T, 0xfff4d9, 'body_trim'))
-    panel.position.set(0, 0.8, 0.44)
+    // Hollow lower cabinet with real front-left drop chute pit
+    const baseRight = new T.Mesh(new T.BoxGeometry(0.62, 0.84, 0.92), mat(T, 0x5ac8fa, 'body'))
+    baseRight.position.set(0.25, 0.42, 0)
+    const baseBack = new T.Mesh(new T.BoxGeometry(0.5, 0.84, 0.5), mat(T, 0x5ac8fa, 'body'))
+    baseBack.position.set(-0.31, 0.42, -0.21)
+    const baseLeft = new T.Mesh(new T.BoxGeometry(0.1, 0.84, 0.42), mat(T, 0x5ac8fa, 'body'))
+    baseLeft.position.set(-0.51, 0.42, 0.25)
+    const chuteFloor = new T.Mesh(new T.BoxGeometry(0.4, 0.22, 0.42), mat(T, 0x266fb0, 'navy_chute'))
+    chuteFloor.position.set(-0.26, 0.11, 0.25)
+    const chuteBack = new T.Mesh(new T.PlaneGeometry(0.38, 0.56), mat(T, 0x0f253d, 'dark_chute'))
+    chuteBack.position.set(-0.26, 0.52, 0.05)
+    const flap = new T.Mesh(new T.BoxGeometry(0.34, 0.3, 0.025), mat(T, 0xdaf6ff, 'glass_flap', { transparent: true, opacity: 0.48 }))
+    flap.position.set(-0.26, 0.38, 0.46)
+    const divRight = new T.Mesh(new T.BoxGeometry(0.02, 0.22, 0.4), mat(T, 0xd4f7ff, 'glass_div', { transparent: true, opacity: 0.38 }))
+    divRight.position.set(-0.06, 0.95, 0.25)
+    const panel = new T.Mesh(new T.BoxGeometry(0.68, 0.2, 0.18), mat(T, 0xfff4d9, 'body_trim'))
+    panel.position.set(0.22, 0.8, 0.44)
     const coinSlot = new T.Mesh(new T.BoxGeometry(0.1, 0.14, 0.04), mat(T, 0xffc947, 'coin_slot'))
-    coinSlot.position.set(0.34, 0.78, 0.53)
-    const chute = new T.Mesh(new T.BoxGeometry(0.32, 0.34, 0.1), mat(T, 0x132b44, 'dark_chute'))
-    chute.position.set(-0.26, 0.4, 0.44)
+    coinSlot.position.set(0.4, 0.78, 0.53)
     // Joystick + red ball + yellow drop button
     const stick = new T.Mesh(new T.CylinderGeometry(0.014, 0.014, 0.1, 10), mat(T, 0xdcebf7, 'metal'))
-    stick.position.set(-0.08, 0.94, 0.46)
+    stick.position.set(0.06, 0.94, 0.46)
     const ball = new T.Mesh(new T.SphereGeometry(0.036, 12, 12), mat(T, 0xff5c7a, 'joy_ball'))
-    ball.position.set(-0.08, 1.0, 0.46)
+    ball.position.set(0.06, 1.0, 0.46)
     const btn = new T.Mesh(new T.CylinderGeometry(0.04, 0.044, 0.026, 14), mat(T, 0xffd95a, 'btn'))
-    btn.position.set(0.12, 0.91, 0.46)
-    root.add(base, panel, coinSlot, chute, stick, ball, btn)
+    btn.position.set(0.22, 0.91, 0.46)
+    root.add(baseRight, baseBack, baseLeft, chuteFloor, chuteBack, flap, divRight, panel, coinSlot, stick, ball, btn)
 
     // 4 pillars + transparent showcase glass + glowing pink marquee
     for (const sx of [-0.52, 0.52]) {
