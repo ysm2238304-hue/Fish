@@ -1,7 +1,9 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { applyAnimeToonStyle } from '../shop3d/toonStyle'
-import { createAquariumStudioBackdrop } from '../shop3d/machineGeometry'
+import { createAquariumStudioBackdrop, createContactShadow } from '../shop3d/machineGeometry'
+import { buildClawCabinet3D } from '../shop3d/interactiveMachines'
+import { getNamedAnchorLocal, getNamedAnchorWorld, groundObjectToY } from './anchorUtils'
 import { CameraDirector, type CameraShot } from './CameraDirector'
 import { MachineFSM, type MachineState } from './MachineFSM'
 import type { InteractiveResultsSave, MedallionKind } from '../../storage/types'
@@ -69,6 +71,7 @@ export class InteractiveStage {
   private coinObj: THREE.Object3D | null = null
 
   // --- Machine 1: Claw ---
+  private clawRailX: THREE.Object3D | null = null
   private clawGantry: THREE.Group | null = null
   private clawHead: THREE.Group | null = null
   private clawProngs: THREE.Object3D[] = []
@@ -291,138 +294,44 @@ export class InteractiveStage {
 
   // ==================== MACHINE 1: CLAW MACHINE ====================
   private async buildClawMachine(): Promise<void> {
-    const cab = new THREE.Group()
-    // Hollow lower cabinet carved around the real drop chute pit at x in [-0.46, -0.06], z in [0.06, 0.46]
-    const baseRight = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.86, 0.96), toonMat(0x5ac8fa))
-    baseRight.position.set(0.255, 0.43, 0)
-    const baseBack = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.86, 0.54), toonMat(0x5ac8fa))
-    baseBack.position.set(-0.315, 0.43, -0.21)
-    const baseLeftWall = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.86, 0.42), toonMat(0x5ac8fa))
-    baseLeftWall.position.set(-0.52, 0.43, 0.27)
-    const baseChuteFloor = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, 0.44), toonMat(0x2a76b8))
-    baseChuteFloor.position.set(-0.26, 0.11, 0.26)
-    // Sloped internal ramp guiding falling plushies out the front pickup window
-    const ramp = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.04, 0.46), toonMat(0x1b4673))
-    ramp.position.set(-0.26, 0.30, 0.26)
-    ramp.rotation.x = 0.36
-    // Dark interior pit walls so the drop hole looks deep and real
-    const pitBack = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.62), toonMat(0x0f253d))
-    pitBack.position.set(-0.26, 0.56, 0.065)
-    // Transparent acrylic chute dividers above the plushie deck (y = 0.86)
-    const divRight = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.24, 0.42), toonMat(0xd4f7ff, { transparent: true, opacity: 0.38 }))
-    divRight.position.set(-0.06, 0.98, 0.26)
-    const divBack = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.24, 0.02), toonMat(0xd4f7ff, { transparent: true, opacity: 0.38 }))
-    divBack.position.set(-0.26, 0.98, 0.06)
-    // Top-hinged transparent pickup flap at front opening
-    const flapPivot = new THREE.Group()
-    flapPivot.position.set(-0.26, 0.54, 0.47)
-    const flapMesh = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.32, 0.025), toonMat(0xdaf6ff, { transparent: true, opacity: 0.46 }))
-    flapMesh.position.set(0, -0.16, 0)
-    flapPivot.add(flapMesh)
-    this.clawChuteFlap = flapPivot
-    // Pickup tray lip
-    const trayLip = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.06, 0.14), toonMat(0xfff4d9))
-    trayLip.position.set(-0.26, 0.22, 0.52)
-    cab.add(baseRight, baseBack, baseLeftWall, baseChuteFloor, ramp, pitBack, divRight, divBack, flapPivot, trayLip)
+    const cab = buildClawCabinet3D(THREE)
+    this.clawRailX = cab.railX
+    this.clawGantry = cab.gantry
+    this.clawRope = cab.rope
+    this.clawHead = cab.head
+    this.clawProngs = cab.prongs
+    this.clawJoystick = cab.joystick
+    this.clawChuteFlap = cab.chuteFlap
+    this.scene.add(cab.root)
 
-    // Cream control panel + coin slot (shifted right to leave pickup chute clear)
-    const panel = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.22, 0.2), toonMat(0xfff4d9))
-    panel.position.set(0.22, 0.82, 0.48)
-    cab.add(panel)
-    const coinSlot = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.14, 0.04), toonMat(0xffc947))
-    coinSlot.position.set(0.42, 0.79, 0.58)
-    cab.add(coinSlot)
-    // Joystick & drop button
-    const joy = new THREE.Group()
-    joy.position.set(0.06, 0.93, 0.5)
-    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.11, 10), toonMat(0xdcebf7))
-    stick.position.y = 0.055
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 12), toonMat(0xff6b81))
-    ball.position.y = 0.115
-    joy.add(stick, ball)
-    cab.add(joy)
-    this.clawJoystick = joy
-    const dropBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.046, 0.028, 16), toonMat(0xffd95a))
-    dropBtn.position.set(0.22, 0.94, 0.5)
-    cab.add(dropBtn)
-
-    // 4 Corner pillars + header marquee
-    for (const sx of [-0.54, 0.54]) {
-      for (const sz of [-0.44, 0.44]) {
-        const p = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.05, 0.07), toonMat(0x2a76b8))
-        p.position.set(sx, 1.38, sz)
-        cab.add(p)
-      }
-    }
-    const glass = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.98, 0.86), toonMat(0xbef0ff, { transparent: true, opacity: 0.14 }))
-    glass.position.set(0, 1.35, 0)
-    cab.add(glass)
-    const header = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.24, 0.98), toonMat(0xff8fab, { emissive: 0xff5c8a }))
-    header.position.set(0, 1.96, 0)
-    cab.add(header)
-
-    // Gantry & 3-prong claw
-    const gantry = new THREE.Group()
-    gantry.position.set(0, 1.76, 0)
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, 0.14), toonMat(0xffd95a))
-    gantry.add(bar)
-    const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 1, 8), toonMat(0xe8f7ff))
-    rope.position.y = -0.1
-    gantry.add(rope)
-    this.clawRope = rope
-
-    const head = new THREE.Group()
-    head.position.set(0, -0.14, 0)
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.055, 0.06, 12), toonMat(0xffc947))
-    head.add(hub)
-    this.clawProngs = []
-    for (let i = 0; i < 3; i++) {
-      const pivot = new THREE.Group()
-      pivot.rotation.y = (i * Math.PI * 2) / 3
-      const upper = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.11, 0.016), toonMat(0xe0eef8))
-      upper.position.set(0.04, -0.055, 0)
-      upper.rotation.z = 0.25
-      const tip = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.08, 0.016), toonMat(0xff6b81))
-      tip.position.set(0.05, -0.12, 0)
-      tip.rotation.z = -0.45
-      pivot.add(upper, tip)
-      head.add(pivot)
-      this.clawProngs.push(pivot)
-    }
-    gantry.add(head)
-    cab.add(gantry)
-    this.clawGantry = gantry
-    this.clawHead = head
-    applyAnimeToonStyle(THREE, cab, { outline: true })
-    this.scene.add(cab)
-
-    // Load 26 real 3D plushies strictly outside the hollow drop chute pit
+    // Load 26 real 3D plushies strictly outside the enclosed drop chute pit & grounded flush on deck
     const templates = await Promise.all(PLUSH_IDS.map((id) => this.loadModel(`${id}.glb`, true)))
     this.plushPile = []
     let placedCount = 0
     for (let i = 0; i < 36 && placedCount < 26; i++) {
       const row = Math.floor(i / 6)
       const col = i % 6
-      const x = -0.36 + col * 0.155 + (Math.random() - 0.5) * 0.03
-      const z = -0.32 + (row % 4) * 0.19 + (Math.random() - 0.5) * 0.03
-      // Keep the drop chute pit completely clear!
+      const x = -0.35 + col * 0.15 + (Math.random() - 0.5) * 0.025
+      const z = -0.3 + (row % 4) * 0.18 + (Math.random() - 0.5) * 0.025
       if (x < -0.02 && z > 0.02) continue
       const idx = placedCount % PLUSH_IDS.length
       const obj = templates[idx].clone(true)
-      const y = 0.88 + (placedCount >= 16 ? 0.12 : 0)
-      obj.position.set(x, y, z)
+      const deckY = 0.87 + (placedCount >= 16 ? 0.11 : 0)
+      obj.position.set(x, deckY, z)
       obj.rotation.y = Math.random() * Math.PI * 2
+      groundObjectToY(obj, deckY)
       this.scene.add(obj)
-      this.plushPile.push({ obj, id: PLUSH_IDS[idx], x, y, z, vy: 0, grabbed: false })
+      this.plushPile.push({ obj, id: PLUSH_IDS[idx], x, y: obj.position.y, z, vy: 0, grabbed: false })
       placedCount++
     }
 
-    // Load prop_plush_trophy_shelf.glb right beside the machine & populate saved trophies
+    // Load prop_plush_trophy_shelf.glb right beside the machine, grounded flush with contact shadow
     const shelf = await this.loadModel('prop_plush_trophy_shelf.glb', true)
     const shelfGroup = new THREE.Group()
-    shelfGroup.position.set(1.22, 0, -0.05)
+    shelfGroup.position.set(1.24, 0, -0.05)
     shelfGroup.rotation.y = -0.25
     shelfGroup.add(shelf)
+    shelfGroup.add(createContactShadow(THREE, 0.66, 0.3, 0.24))
     this.scene.add(shelfGroup)
     this.shelfGroup = shelfGroup
     for (const entry of this.results.plushShelf) {
@@ -431,16 +340,24 @@ export class InteractiveStage {
     }
   }
 
+  private shelfSlotName(slot: number): string {
+    const n = Math.max(1, Math.min(12, slot))
+    return `slot_${String(n).padStart(2, '0')}`
+  }
+
   private shelfSlotLocal(slot: number): THREE.Vector3 {
     const idx = Math.max(0, Math.min(11, slot - 1))
     const col = idx % 4
     const row = Math.floor(idx / 4)
-    return new THREE.Vector3(-0.34 + col * 0.225, 0.34 + row * 0.35, 0.04)
+    const fallback = new THREE.Vector3(-0.345 + col * 0.23, 0.294 + row * 0.36, 0)
+    if (!this.shelfGroup) return fallback
+    return getNamedAnchorLocal(this.shelfGroup, this.shelfSlotName(slot), fallback)
   }
 
   private placeOnShelfSlot(obj: THREE.Object3D, slot: number): void {
     if (!this.shelfGroup) return
-    obj.position.copy(this.shelfSlotLocal(slot))
+    const pos = this.shelfSlotLocal(slot)
+    obj.position.copy(pos)
     obj.rotation.set(0, 0, 0)
     this.shelfGroup.add(obj)
   }
@@ -1049,18 +966,16 @@ export class InteractiveStage {
           this.clawEjectTimer = 0
           this.clawTargetSlot = Math.min(12, this.results.plushShelf.length + 1)
           this.clawFlyFrom.copy(obj.position)
-          const slotWorld = this.shelfSlotLocal(this.clawTargetSlot)
-          if (this.shelfGroup) {
-            this.shelfGroup.updateMatrixWorld(true)
-            this.shelfGroup.localToWorld(slotWorld)
-          }
+          const slotWorld = this.shelfGroup
+            ? getNamedAnchorWorld(this.shelfGroup, this.shelfSlotName(this.clawTargetSlot), this.shelfSlotLocal(this.clawTargetSlot))
+            : this.shelfSlotLocal(this.clawTargetSlot)
           this.clawFlyTo.copy(slotWorld)
-          // Frame the EXACT target shelf slot in the camera!
+          // Frame the EXACT GLB anchor slot on the trophy shelf!
           this.director.goTo({
             id: 'claw_shelf_exact',
-            pos: [slotWorld.x - 0.14, slotWorld.y + 0.16, slotWorld.z + 0.86],
-            lookAt: [slotWorld.x, slotWorld.y + 0.04, slotWorld.z],
-            fov: 32,
+            pos: [slotWorld.x - 0.14, slotWorld.y + 0.14, slotWorld.z + 0.82],
+            lookAt: [slotWorld.x, slotWorld.y + 0.06, slotWorld.z],
+            fov: 30,
             durationMs: 720,
             easing: 'cubicInOut',
           })
@@ -1086,6 +1001,7 @@ export class InteractiveStage {
       }
     }
 
+    if (this.clawRailX) this.clawRailX.position.z = this.clawZ
     this.clawGantry.position.set(this.clawX, 1.76, this.clawZ)
     const dropLen = Math.max(0.12, 1.76 - this.clawY)
     if (this.clawRope) {
