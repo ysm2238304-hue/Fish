@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { GROUND_PRICE } from '../data/economy'
-import { CHARM_CAP, MAX_FURNITURE, furnitureById } from '../data/furniture'
+import { CHARM_CAP, MAX_FURNITURE, furnitureById, type FurnitureCategory } from '../data/furniture'
 import { RETILE_GROUNDS, type Ground } from '../scenes/shop3d/plaza'
 import { ZONES, type Zone } from '../data/types'
 import { ZONE_LABELS } from '../scenes/tank2d/layout'
@@ -10,98 +10,254 @@ const props = defineProps<{ itemId: string | null; tile: Ground | null; zone: Zo
 const emit = defineEmits<{ pick: [id: string]; organize: []; rotate: []; tile: [ground: Ground]; zone: [zone: Zone]; done: [] }>()
 
 const TILE_NAMES: Record<Ground, string> = { lobby: '大廳磚', compass: '羅盤磚', wave: '波浪磚', plaza: '廣場石磚', whale: '鯨魚磚', pool: '淺水池磚', path: '花園步道', grass: '草地', wood: '木地板', waterfront: '海岸磚' }
+const TILE_ICONS: Record<Ground, string> = { lobby: '🏛️', compass: '🧭', wave: '🌊', plaza: '🪨', whale: '🐳', pool: '💧', path: '🌿', grass: '🌱', wood: '🪵', waterfront: '🏖️' }
+const CAT_ICONS: Record<FurnitureCategory, string> = { 庭園: '🌳', 室內: '🛋️', 展示: '🏺', 地面: '🪑', 牆面: '🖼️', 展示缸: '🐠' }
 
-const holding = computed(() => (props.itemId ? furnitureById(props.itemId)?.name : undefined))
+const tab = ref<'stock' | 'tile'>(props.tile ? 'tile' : 'stock')
+const selectedId = ref<string | null>(props.itemId)
+
+const activeDef = computed(() => furnitureById(props.itemId ?? selectedId.value ?? ''))
 const isTank = computed(() => !props.tile && !!props.itemId && !!furnitureById(props.itemId)?.tank)
-const chips = computed(() =>
+const slots = computed(() =>
   Object.entries(props.stock)
     .filter(([, n]) => n > 0)
-    .map(([id, n]) => ({ id, name: furnitureById(id)?.name ?? id, n })),
+    .map(([id, n]) => ({ id, n, def: furnitureById(id) }))
+    .filter((s): s is { id: string; n: number; def: NonNullable<ReturnType<typeof furnitureById>> } => !!s.def),
 )
+
+function selectSlot(id: string): void {
+  selectedId.value = id
+  emit('pick', id)
+}
+
+function dragOutSlot(id: string): void {
+  selectedId.value = id
+  emit('pick', id)
+}
 </script>
 
 <template>
-  <aside class="build" aria-label="佈置模式">
-    <p v-if="tile" class="line">
-      <strong>鋪地磚：{{ TILE_NAMES[tile] }}</strong>
-      <span>點廣場上的一格（6 公尺見方）換地磚，每格 {{ GROUND_PRICE }} 幣・Esc 離開</span>
-    </p>
-    <p v-else class="line">
-      <strong>{{ holding ? `佈置：${holding}` : '整理：點家具拿起來移動' }}</strong>
-      <span>左鍵{{ holding ? '放置' : '拿起／放下' }}・R 旋轉・右鍵收回・Esc 離開</span>
-    </p>
-    <p v-if="isTank" class="line zones" role="group" aria-label="這個缸放哪一區的魚">
-      <span>這個缸放哪一區的魚（Z 切換）：</span>
-      <button v-for="z in ZONES" :key="z" type="button" :class="{ on: z === zone }" :aria-pressed="z === zone" @click="emit('zone', z)">{{ ZONE_LABELS[z] }}</button>
-    </p>
-    <p class="line nums" role="status">魅力 {{ Math.min(charm, CHARM_CAP) }}/{{ CHARM_CAP }}　家具 {{ placed }}/{{ MAX_FURNITURE }}</p>
-    <div class="chips">
-      <button v-for="c in chips" :key="c.id" type="button" :class="{ on: c.id === itemId && !tile }" @click="emit('pick', c.id)">{{ c.name }} ×{{ c.n }}</button>
-      <button v-if="!tile" type="button" title="旋轉 15° (快捷鍵 R)" @click="emit('rotate')">↺ 旋轉</button>
-      <button v-if="holding || tile" type="button" @click="emit('organize')">整理</button>
-      <button v-for="g in RETILE_GROUNDS" :key="g" type="button" :class="{ on: g === tile }" :title="`每格 ${GROUND_PRICE} 幣`" @click="emit('tile', g)">地磚・{{ TILE_NAMES[g] }}</button>
-      <button type="button" class="done" @click="emit('done')">完成</button>
+  <aside class="hotbar" aria-label="佈置快捷列">
+    <div v-if="activeDef && !tile" class="info-strip">
+      <strong>{{ CAT_ICONS[activeDef.category] }} {{ activeDef.name }}</strong>
+      <span class="tag">{{ activeDef.category }}</span>
+      <span v-if="activeDef.charm > 0" class="charm">{{ '✨'.repeat(activeDef.charm) }}</span>
+      <span v-if="activeDef.footprint" class="dim">{{ activeDef.footprint.w }}×{{ activeDef.footprint.d }}m</span>
+      <span v-if="activeDef.tank" class="dim">展出 +{{ activeDef.tank.capacity }} 條</span>
+      <span v-else-if="activeDef.seats" class="dim">可坐下休息</span>
+      <span class="hint">按住拖曳擺放・滾輪／R 360° 轉向・右鍵收回背包</span>
+    </div>
+    <div v-else class="info-strip">
+      <strong>{{ tile ? `🧱 鋪地磚：${TILE_NAMES[tile]}` : '🛠 整理模式' }}</strong>
+      <span class="hint">{{ tile ? `點廣場地格替換（每格 ${GROUND_PRICE} 幣）` : '點選下方縮圖或直接拖拉場上物件・右鍵收回背包' }}</span>
+    </div>
+
+    <div v-if="isTank" class="zones" role="group" aria-label="這個缸放哪一區的魚">
+      <span>魚區（Z）：</span>
+      <button v-for="z in ZONES" :key="z" type="button" :class="{ on: z === zone }" @click="emit('zone', z)">{{ ZONE_LABELS[z] }}</button>
+    </div>
+
+    <div class="bar-top">
+      <div class="tabs">
+        <button type="button" :class="{ on: tab === 'stock' }" @click="tab = 'stock'">📦 家具庫存 ({{ slots.reduce((a, b) => a + b.n, 0) }})</button>
+        <button type="button" :class="{ on: tab === 'tile' }" @click="tab = 'tile'">🧱 地磚</button>
+      </div>
+      <span class="stats">魅力 {{ Math.min(charm, CHARM_CAP) }}/{{ CHARM_CAP }} · 家具 {{ placed }}/{{ MAX_FURNITURE }}</span>
+      <div class="bar-ctrl">
+        <button v-if="!tile" type="button" title="旋轉 15° (R)" @click="emit('rotate')">↺ 旋轉</button>
+        <button v-if="itemId || tile" type="button" @click="emit('organize')">✋ 整理</button>
+        <button type="button" class="done" @click="emit('done')">完成</button>
+      </div>
+    </div>
+
+    <div v-if="tab === 'stock'" class="slot-row">
+      <div v-if="slots.length === 0" class="empty">背包目前沒有庫存，對場上物件按右鍵可收回背包！</div>
+      <button
+        v-for="s in slots"
+        :key="s.id"
+        type="button"
+        class="slot"
+        :class="{ on: s.id === itemId && !tile }"
+        :title="`${s.def.name}（點選檢視／按住拖曳擺放）`"
+        @click="selectSlot(s.id)"
+        @pointerdown="dragOutSlot(s.id)"
+      >
+        <span class="badge">×{{ s.n }}</span>
+        <span class="ico">{{ CAT_ICONS[s.def.category] }}</span>
+        <span class="nm">{{ s.def.name }}</span>
+      </button>
+    </div>
+
+    <div v-else class="slot-row">
+      <button
+        v-for="g in RETILE_GROUNDS"
+        :key="g"
+        type="button"
+        class="slot"
+        :class="{ on: g === tile }"
+        :title="`每格 ${GROUND_PRICE} 幣`"
+        @click="emit('tile', g)"
+      >
+        <span class="ico">{{ TILE_ICONS[g] }}</span>
+        <span class="nm">{{ TILE_NAMES[g] }}</span>
+      </button>
     </div>
   </aside>
 </template>
 
 <style scoped>
-.build {
+.hotbar {
   position: absolute;
   left: 50%;
-  bottom: 0.8rem;
+  bottom: 0.75rem;
   transform: translateX(-50%);
-  z-index: 5;
+  z-index: 15;
+  width: min(52rem, 95vw);
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
-  max-width: min(46rem, 94vw);
-  padding: 0.5rem 0.8rem;
-  background: rgba(246, 251, 253, 0.94);
-  border: 1px solid var(--water-deep);
-  border-radius: 14px;
-  box-shadow: 0 4px 18px rgba(20, 60, 90, 0.2);
-  font-size: 0.9rem;
+  gap: 0.38rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 18px;
+  background: linear-gradient(155deg, rgba(10, 36, 60, 0.92), rgba(6, 22, 40, 0.94));
+  border: 1px solid rgba(118, 214, 255, 0.42);
+  box-shadow: 0 12px 34px rgba(0, 12, 26, 0.55);
+  backdrop-filter: blur(10px);
+  color: #eaf7ff;
+  font-size: 0.84rem;
 }
-.line {
-  margin: 0;
+.info-strip {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.2rem 0.8rem;
-  align-items: baseline;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 0.8rem;
 }
-.line span {
-  opacity: 0.7;
-  font-size: 0.82rem;
+.tag {
+  padding: 0.06rem 0.42rem;
+  border-radius: 999px;
+  background: rgba(118, 214, 255, 0.2);
+  color: #9ee0ff;
+  font-size: 0.72rem;
+}
+.charm {
+  color: #ffd77a;
+}
+.dim {
+  color: #bce6fa;
+  font-size: 0.75rem;
+}
+.hint {
+  margin-left: auto;
+  color: #93cde8;
+  font-size: 0.74rem;
 }
 .zones {
+  display: flex;
   align-items: center;
+  gap: 0.35rem;
+  font-size: 0.78rem;
 }
-.nums {
-  opacity: 0.85;
-}
-.chips {
+.bar-top {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+.tabs,
+.bar-ctrl {
+  display: flex;
+  gap: 0.3rem;
+}
+.stats {
+  font-size: 0.76rem;
+  color: #a6d8f0;
 }
 button {
-  border: 1px solid var(--water-deep);
-  background: var(--paper);
-  color: var(--ink);
+  border: 1px solid rgba(130, 214, 255, 0.32);
+  background: rgba(255, 255, 255, 0.08);
+  color: #e8f7ff;
   border-radius: 999px;
-  padding: 0.25rem 0.75rem;
+  padding: 0.24rem 0.65rem;
   font: inherit;
   cursor: pointer;
 }
 button.on {
-  background: var(--water-deep);
+  background: linear-gradient(135deg, #27a8f0, #1675c4);
+  border-color: #82dcff;
   color: #fff;
+  font-weight: 700;
 }
 .done {
-  margin-left: auto;
-  background: var(--accent);
-  border-color: var(--accent);
+  background: linear-gradient(135deg, #f6b93b, #e58e26);
+  border-color: #ffd573;
+  color: #241300;
+  font-weight: 700;
+}
+.slot-row {
+  display: flex;
+  gap: 0.45rem;
+  overflow-x: auto;
+  padding: 0.2rem 0.1rem 0.25rem;
+}
+.slot {
+  position: relative;
+  flex: 0 0 4.6rem;
+  height: 4.5rem;
+  border-radius: 14px;
+  padding: 0.35rem 0.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.18rem;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1.5px solid rgba(130, 214, 255, 0.3);
+  cursor: grab;
+  transition: transform 0.12s, border-color 0.12s;
+}
+.slot:hover {
+  transform: translateY(-2px);
+  border-color: #7cd8ff;
+}
+.slot:active {
+  cursor: grabbing;
+}
+.slot.on {
+  background: linear-gradient(145deg, rgba(39, 168, 240, 0.45), rgba(22, 117, 196, 0.55));
+  border-color: #ffd573;
+  box-shadow: 0 0 0 2px rgba(255, 213, 115, 0.3);
+}
+.badge {
+  position: absolute;
+  top: 0.2rem;
+  right: 0.25rem;
+  padding: 0.02rem 0.32rem;
+  border-radius: 999px;
+  background: rgba(8, 30, 52, 0.85);
+  border: 1px solid rgba(130, 214, 255, 0.5);
+  font-size: 0.65rem;
+  font-weight: 700;
   color: #fff;
+}
+.ico {
+  font-size: 1.45rem;
+  line-height: 1.5rem;
+}
+.nm {
+  font-size: 0.68rem;
+  line-height: 1.1;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.empty {
+  padding: 0.8rem;
+  color: #9ecce3;
+  font-size: 0.8rem;
 }
 </style>

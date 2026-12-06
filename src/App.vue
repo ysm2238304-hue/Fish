@@ -426,20 +426,20 @@ onBeforeUnmount(() => {
 
         <nav class="hud-actions" aria-label="主功能列">
           <div class="pill-group">
-            <button type="button" title="2D 魚缸 (快捷鍵 1)" :disabled="tutLocked('tank2d')" :class="{ on: active === 'tank2d' }" :aria-pressed="active === 'tank2d'" @click="show('tank2d'); checkTutorialProgress()">🐠 缸</button>
-            <button type="button" title="3D 水族館 (快捷鍵 2)" :disabled="tutLocked('other')" :class="{ on: active === 'aquarium3d' }" :aria-pressed="active === 'aquarium3d'" @click="show('aquarium3d')">🏛 館</button>
+            <button type="button" title="2D 魚缸 (快捷鍵 1)" :disabled="tutLocked('tank2d')" :class="{ on: active === 'tank2d' }" :aria-pressed="active === 'tank2d'" @click="show('tank2d'); checkTutorialProgress()"><span class="h-ico">🐠</span><span class="h-txt">魚缸</span></button>
+            <button type="button" title="3D 水族館 (快捷鍵 2)" :disabled="tutLocked('other')" :class="{ on: active === 'aquarium3d' }" :aria-pressed="active === 'aquarium3d'" @click="show('aquarium3d')"><span class="h-ico">🏛</span><span class="h-txt">展館</span></button>
           </div>
           <div class="pill-group">
-            <button type="button" class="shop-btn" title="商店" :disabled="tutLocked('shop')" @click="showShop = true; checkTutorialProgress()">🛍 店</button>
-            <button type="button" title="家具背包" :disabled="tutLocked('build')" @click="showInventory = true">🎒 包<span v-if="Object.values(stock).reduce((a, b) => a + b, 0) > 0" class="dot">{{ Object.values(stock).reduce((a, b) => a + b, 0) }}</span></button>
-            <button v-if="active === 'aquarium3d' && !build" type="button" title="佈置模式 (快捷鍵 B)" :disabled="tutLocked('build')" @click="startBuild(null)">🛠 佈</button>
-            <button type="button" title="委託任務 (快捷鍵 O)" :disabled="tutLocked('other')" @click="showOrders = true">📋 單<span v-if="orderReady > 0" class="dot">{{ orderReady }}</span></button>
-            <button type="button" title="魚種紀念冊 (快捷鍵 M)" :disabled="tutLocked('other')" @click="showMemorial = true">📖 冊</button>
-            <button type="button" title="館務中心（簽到／3D館員／成就／好評）" :disabled="tutLocked('other')" @click="showHub = true">🌟 務<span v-if="dailyReady" class="dot">!</span></button>
-            <button v-if="active === 'aquarium3d'" type="button" title="隱藏介面拍照模式" @click="photoMode = true">📸</button>
-            <button type="button" title="存檔備份 (快捷鍵 K)" :disabled="tutLocked('other')" @click="openBackup">💾 存</button>
-            <button type="button" :title="muted ? '開啟音效' : '靜音'" :aria-label="muted ? '開啟音效' : '靜音'" @click="onToggleMute">{{ muted ? '🔇' : '🔊' }}</button>
-            <button type="button" title="快捷鍵說明 (快捷鍵 ?)" aria-label="快捷鍵說明" @click="showHelp = true">⌨</button>
+            <button type="button" class="shop-btn" title="商店" :disabled="tutLocked('shop')" @click="showShop = true; checkTutorialProgress()"><span class="h-ico">🛍</span><span class="h-txt">商店</span></button>
+            <button type="button" title="家具背包" :disabled="tutLocked('build')" @click="showInventory = true"><span class="h-ico">🎒</span><span class="h-txt">背包</span><span v-if="Object.values(stock).reduce((a, b) => a + b, 0) > 0" class="h-dot">{{ Object.values(stock).reduce((a, b) => a + b, 0) }}</span></button>
+            <button v-if="active === 'aquarium3d' && !build" type="button" title="佈置模式 (快捷鍵 B)" :disabled="tutLocked('build')" @click="startBuild(null)"><span class="h-ico">🛠</span><span class="h-txt">佈置</span></button>
+            <button type="button" title="委託任務 (快捷鍵 O)" :disabled="tutLocked('other')" @click="showOrders = true"><span class="h-ico">📋</span><span class="h-txt">委託</span><span v-if="orderReady > 0" class="h-dot">{{ orderReady }}</span></button>
+            <button type="button" title="魚種紀念冊 (快捷鍵 M)" :disabled="tutLocked('other')" @click="showMemorial = true"><span class="h-ico">📖</span><span class="h-txt">圖鑑</span></button>
+            <button type="button" title="館務中心（簽到／3D館員／成就／好評）" :disabled="tutLocked('other')" @click="showHub = true"><span class="h-ico">🌟</span><span class="h-txt">館務</span><span v-if="dailyReady" class="h-dot">!</span></button>
+            <button v-if="active === 'aquarium3d'" type="button" title="隱藏介面拍照模式" @click="photoMode = true"><span class="h-ico">📸</span><span class="h-txt">拍照</span></button>
+            <button type="button" title="存檔備份 (快捷鍵 K)" :disabled="tutLocked('other')" @click="openBackup"><span class="h-ico">💾</span><span class="h-txt">存檔</span></button>
+            <button type="button" :title="muted ? '開啟音效' : '靜音'" :aria-label="muted ? '開啟音效' : '靜音'" @click="onToggleMute"><span class="h-ico">{{ muted ? '🔇' : '🔊' }}</span><span class="h-txt">音效</span></button>
+            <button type="button" title="快捷鍵說明 (快捷鍵 ?)" aria-label="快捷鍵說明" @click="showHelp = true"><span class="h-ico">⌨</span><span class="h-txt">說明</span></button>
           </div>
         </nav>
       </header>
@@ -989,15 +989,45 @@ textarea {
 }
 .pill-group button {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.08rem;
+  min-width: 2.65rem;
   border: 1px solid transparent;
   background: rgba(255, 255, 255, 0.08);
   color: #eaf8ff;
-  border-radius: 999px;
-  padding: 0.32rem 0.62rem;
-  font-size: 0.82rem;
+  border-radius: 14px;
+  padding: 0.28rem 0.42rem;
   font-weight: 600;
   cursor: pointer;
   transition: background 0.15s, transform 0.12s;
+}
+.h-ico {
+  font-size: 1.08rem;
+  line-height: 1.15rem;
+}
+.h-txt {
+  font-size: 0.66rem;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+.h-dot {
+  position: absolute;
+  top: -0.2rem;
+  right: -0.2rem;
+  min-width: 1.05rem;
+  height: 1.05rem;
+  padding: 0 0.22rem;
+  border-radius: 999px;
+  background: #ff4d6d;
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid #092036;
 }
 .pill-group button:hover:not(:disabled) {
   background: rgba(96, 200, 255, 0.26);

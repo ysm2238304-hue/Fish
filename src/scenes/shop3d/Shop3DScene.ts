@@ -195,6 +195,7 @@ export class Shop3DScene implements Scene {
   private pointers = new Map<number, Point2>()
   private downAt: Point2 | null = null
   private dragged = false
+  private rightDown = false
   private pinchSpan = 0
   private build: Builder | null = null
   private buildZone: Zone = 'freshwater'
@@ -771,6 +772,7 @@ export class Shop3DScene implements Scene {
 
     // people
     penguin.root.position.set(PENGUIN_AT.x, 0, PENGUIN_AT.z)
+    penguin.root.visible = false
     rt.billboards.push(penguin)
     scene.add(penguin.root, rt.keeper.root)
 
@@ -1263,14 +1265,17 @@ export class Shop3DScene implements Scene {
   private onDown = (ev: PointerEvent): void => {
     const rt = this.rt
     if (!rt) return
+    if (ev.button === 2) ev.preventDefault()
     rt.renderer.domElement.setPointerCapture?.(ev.pointerId)
     this.pointers.set(ev.pointerId, { x: ev.clientX, z: ev.clientY })
     if (this.pointers.size === 1) {
       this.downAt = { x: ev.clientX, z: ev.clientY }
       this.dragged = false
-      if (this.build && ev.pointerType !== 'touch') this.build.down?.(ev)
+      this.rightDown = ev.button === 2
+      if (this.build && ev.pointerType !== 'touch' && ev.button === 0) this.build.down?.(ev)
     } else {
       this.dragged = true // a second finger: this is a pinch, not a tap
+      this.rightDown = false
       this.pinchSpan = this.span()
     }
   }
@@ -1288,7 +1293,7 @@ export class Shop3DScene implements Scene {
     if (!rt || !prev) return
     const next = { x: ev.clientX, z: ev.clientY }
     this.pointers.set(ev.pointerId, next)
-    if (this.build && this.pointers.size === 1 && ev.pointerType !== 'touch' && (ev.buttons & 1) === 1) this.build.hover(ev)
+    if (this.build && this.pointers.size === 1 && ev.pointerType !== 'touch' && (ev.buttons & 1) === 1 && !this.rightDown) this.build.hover(ev)
     if (this.pointers.size >= 2) {
       const span = this.span()
       if (this.pinchSpan > 0 && span > 0) this.camDist = clampDist((this.camDist * this.pinchSpan) / span)
@@ -1298,7 +1303,7 @@ export class Shop3DScene implements Scene {
     if (!this.dragged && this.downAt && Math.hypot(next.x - this.downAt.x, next.z - this.downAt.z) > TAP_SLOP_PX) this.dragged = true
     if (!this.dragged) return
     // Right mouse button drag rotates the 3D scene 360° around the target
-    if (ev.pointerType !== 'touch' && (ev.buttons & 2) !== 0) {
+    if (ev.pointerType !== 'touch' && (this.rightDown || (ev.buttons & 2) !== 0)) {
       this.camYaw -= (next.x - prev.x) * 0.0065
       this.camPitch = Math.max(0.36, Math.min(1.22, this.camPitch + (next.z - prev.z) * 0.005))
       this.setCursor('grabbing')
@@ -1318,19 +1323,25 @@ export class Shop3DScene implements Scene {
     if (this.pointers.size < 2) this.pinchSpan = 0
     if (had && this.pointers.size === 0) {
       if (this.dragged) {
-        if (this.build && ev.pointerType !== 'touch') this.build.up?.(ev)
+        if (this.build && ev.pointerType !== 'touch' && !this.rightDown) this.build.up?.(ev)
       } else {
         if (this.build) this.build.click(ev)
         else if (ev.button === 0) this.pick(ev)
       }
     }
-    if (this.pointers.size === 0) this.dragged = false
+    if (this.pointers.size === 0) {
+      this.dragged = false
+      this.rightDown = false
+    }
   }
 
   private onCancel = (ev: PointerEvent): void => {
     this.pointers.delete(ev.pointerId)
     if (this.pointers.size < 2) this.pinchSpan = 0
-    if (this.pointers.size === 0) this.dragged = false
+    if (this.pointers.size === 0) {
+      this.dragged = false
+      this.rightDown = false
+    }
   }
 
   private onWheel = (ev: WheelEvent): void => {
