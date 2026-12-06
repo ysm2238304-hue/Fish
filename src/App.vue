@@ -45,7 +45,7 @@ import {
   widgetTransformStyle,
   type HudWidgetId,
 } from './ui/hudLayout'
-import { TUTORIAL_STEPS, activeTutorialStep, advanceTutorial } from './game/tutorial'
+import { TUTORIAL_STEPS, activeTutorialStep, advanceTutorial, prepareTutorialStep } from './game/tutorial'
 
 const props = defineProps<{ game: Game; store: SaveStore; saveStatus: { failed: boolean } }>()
 
@@ -230,6 +230,7 @@ const tutStep = ref(activeTutorialStep(props.game.save))
 const tutPhase = ref<'intro' | 'active' | 'complete'>(tutStep.value ? (tutStep.value.step === 1 ? 'active' : 'intro') : 'active')
 let initialFoodCount = props.game.save.inventory.food_basic ?? 0
 let initialCoins = props.game.save.player.coins
+let initialFurniture = props.game.save.furniture.length
 
 function tutLocked(cap: 'character' | 'build' | 'tank2d' | 'shop' | 'other'): boolean {
   const s = tutStep.value
@@ -245,8 +246,7 @@ function checkTutorialProgress(): void {
   const save = props.game.save
   let done = false
   if (s.step === 1) done = save.player.avatar !== null
-  else if (s.step === 2) done = save.furniture.length >= 1
-  else if (s.step === 3) done = save.furniture.length >= 2
+  else if (s.step === 2 || s.step === 3) done = save.furniture.length > initialFurniture
   else if (s.step === 4) done = active.value === 'tank2d'
   else if (s.step === 5) done = (save.inventory.food_basic ?? 0) < initialFoodCount
   else if (s.step === 6) done = save.player.coins > initialCoins && active.value === 'tank2d'
@@ -254,10 +254,17 @@ function checkTutorialProgress(): void {
   if (done) tutPhase.value = 'complete'
 }
 
-function startTutorialStep(): void {
-  tutPhase.value = 'active'
+function snapshotTutorialBaseline(): void {
   initialFoodCount = props.game.save.inventory.food_basic ?? 0
   initialCoins = props.game.save.player.coins
+  initialFurniture = props.game.save.furniture.length
+}
+
+function startTutorialStep(): void {
+  tutPhase.value = 'active'
+  const step = tutStep.value?.step
+  if (step) props.game.apply((s) => prepareTutorialStep(s, step))
+  snapshotTutorialBaseline()
 }
 
 function claimTutorialStep(): void {
@@ -265,8 +272,7 @@ function claimTutorialStep(): void {
   const next = activeTutorialStep(props.game.save)
   tutStep.value = next
   tutPhase.value = next ? 'intro' : 'active'
-  initialFoodCount = props.game.save.inventory.food_basic ?? 0
-  initialCoins = props.game.save.player.coins
+  snapshotTutorialBaseline()
   if (!next) say('🎉 恭喜完成全部新手任務，正式開館！所有功能已全面解鎖')
   refresh()
 }

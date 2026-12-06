@@ -85,3 +85,22 @@ export function advanceTutorial(save: SaveData): SaveData {
     tutorialStep: next,
   }
 }
+
+/** Satiety the starter fish are brought down to so the feeding step can actually be done (feeding is refused at 95+). */
+export const TUTORIAL_HUNGRY_SATIETY = 60
+/** Coins waiting in each adult fish's pool for the collecting step (only whole coins can be collected). */
+export const TUTORIAL_COIN_POOL = 3
+
+/**
+ * Get the save ready for a step that depends on the fish's state: hungry fish for the feeding
+ * step, a coin waiting for the collecting step. Never makes anything worse than it already is.
+ */
+export function prepareTutorialStep(save: SaveData, step: number): SaveData {
+  if (step === 5) {
+    return { ...save, fish: save.fish.map((f) => ({ ...f, satiety: Math.min(f.satiety, TUTORIAL_HUNGRY_SATIETY) })) }
+  }
+  if (step === 6) {
+    return { ...save, fish: save.fish.map((f) => (f.stage === 'adult' ? { ...f, coinPool: Math.max(f.coinPool, TUTORIAL_COIN_POOL) } : f)) }
+  }
+  return save
+}
