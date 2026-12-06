@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { applyAnimeToonStyle } from '../shop3d/toonStyle'
+import { createAquariumStudioBackdrop } from '../shop3d/machineGeometry'
 import { CameraDirector, type CameraShot } from './CameraDirector'
 import { MachineFSM, type MachineState } from './MachineFSM'
 import type { InteractiveResultsSave, MedallionKind } from '../../storage/types'
@@ -166,26 +167,24 @@ export class InteractiveStage {
     this.renderer.toneMappingExposure = 1.12
     mountEl.appendChild(this.renderer.domElement)
 
-    this.scene.background = new THREE.Color(0x163959)
-    this.scene.fog = new THREE.Fog(0x163959, 6, 16)
+    this.scene.background = new THREE.Color(0xc7ebff)
+    this.scene.fog = new THREE.Fog(0xc7ebff, 9, 22)
 
     this.camera = new THREE.PerspectiveCamera(42, w / h, 0.05, 40)
     this.director = new CameraDirector(this.camera)
 
-    // Bright cel-shaded anime studio lighting
-    const hemi = new THREE.HemisphereLight(0xf2faff, 0x4f789e, 1.35)
+    // Bright Japanese aquarium studio 3-point lighting
+    const hemi = new THREE.HemisphereLight(0xfffdf7, 0x8ec8e8, 1.35)
     this.scene.add(hemi)
-    const key = new THREE.DirectionalLight(0xfff6e5, 1.5)
-    key.position.set(2.5, 4.5, 3.5)
+    const key = new THREE.DirectionalLight(0xfff7e8, 1.45)
+    key.position.set(2.8, 4.8, 3.8)
     this.scene.add(key)
-    const rim = new THREE.DirectionalLight(0x88dcff, 0.75)
-    rim.position.set(-3, 2.5, -2.5)
+    const rim = new THREE.DirectionalLight(0x9be2ff, 0.72)
+    rim.position.set(-3.2, 2.8, -2.2)
     this.scene.add(rim)
 
-    // Anime pastel studio floor & backdrop wall
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(6, 36), toonMat(0x28567c))
-    floor.rotation.x = -Math.PI / 2
-    this.scene.add(floor)
+    // Bright aquarium corner studio (terrazzo floor, striped rug, wainscot wall & portholes)
+    this.scene.add(createAquariumStudioBackdrop(THREE))
 
     this.fsm.onChange((next) => this.cb.onState(next))
 
