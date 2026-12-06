@@ -12,9 +12,9 @@ const emit = defineEmits<{ pick: [id: string]; organize: []; rotate: []; tile: [
 
 const TILE_NAMES: Record<Ground, string> = { lobby: '大廳磚', compass: '羅盤磚', wave: '波浪磚', plaza: '廣場石磚', whale: '鯨魚磚', pool: '淺水池磚', path: '花園步道', grass: '草地', wood: '木地板', waterfront: '海岸磚' }
 const TILE_ICONS: Record<Ground, string> = { lobby: '🏛️', compass: '🧭', wave: '🌊', plaza: '🪨', whale: '🐳', pool: '💧', path: '🌿', grass: '🌱', wood: '🪵', waterfront: '🏖️' }
-const CAT_ICONS: Record<FurnitureCategory, string> = { 庭園: '🌳', 室內: '🛋️', 展示: '🏺', 地面: '🪑', 牆面: '🖼️', 展示缸: '🐠' }
+const CAT_ICONS: Record<FurnitureCategory, string> = { 互動設施: '🕹️', 庭園: '🌳', 室內: '🛋️', 展示: '🏺', 地面: '🪑', 牆面: '🖼️', 展示缸: '🐠' }
 
-const tab = ref<'stock' | 'tile'>(props.tile ? 'tile' : 'stock')
+const tab = ref<'interactive' | 'stock' | 'tile'>(props.tile ? 'tile' : 'stock')
 const selectedId = ref<string | null>(props.itemId)
 
 const activeDef = computed(() => furnitureById(props.itemId ?? selectedId.value ?? ''))
@@ -25,6 +25,8 @@ const slots = computed(() =>
     .map(([id, n]) => ({ id, n, def: furnitureById(id) }))
     .filter((s): s is { id: string; n: number; def: NonNullable<ReturnType<typeof furnitureById>> } => !!s.def),
 )
+const interactiveSlots = computed(() => slots.value.filter((s) => s.def.category === '互動設施'))
+const visibleSlots = computed(() => (tab.value === 'interactive' ? interactiveSlots.value : slots.value))
 
 function selectSlot(id: string): void {
   selectedId.value = id
@@ -46,6 +48,7 @@ function dragOutSlot(id: string): void {
       <span v-if="activeDef.footprint" class="dim">{{ activeDef.footprint.w }}×{{ activeDef.footprint.d }}m</span>
       <span v-if="activeDef.tank" class="dim">展出 +{{ activeDef.tank.capacity }} 條</span>
       <span v-else-if="activeDef.seats" class="dim">可坐下休息</span>
+      <span v-else-if="activeDef.category === '互動設施'" class="dim">擺放後點擊進入第一人稱 3D 互動</span>
       <span class="hint">左鍵擺放・右鍵取消擺放・滾輪／R 360° 轉向</span>
     </div>
     <div v-else class="info-strip">
@@ -60,7 +63,8 @@ function dragOutSlot(id: string): void {
 
     <div class="bar-top">
       <div class="tabs">
-        <button type="button" :class="{ on: tab === 'stock' }" @click="tab = 'stock'">📦 家具庫存 ({{ slots.reduce((a, b) => a + b.n, 0) }})</button>
+        <button type="button" :class="{ on: tab === 'interactive' }" @click="tab = 'interactive'">🕹️ 互動設施 ({{ interactiveSlots.reduce((a, b) => a + b.n, 0) }})</button>
+        <button type="button" :class="{ on: tab === 'stock' }" @click="tab = 'stock'">📦 全部庫存 ({{ slots.reduce((a, b) => a + b.n, 0) }})</button>
         <button type="button" :class="{ on: tab === 'tile' }" @click="tab = 'tile'">🧱 地磚</button>
       </div>
       <span class="stats">魅力 {{ Math.min(charm, CHARM_CAP) }}/{{ CHARM_CAP }} · 家具 {{ placed }}/{{ MAX_FURNITURE }}</span>
@@ -71,10 +75,12 @@ function dragOutSlot(id: string): void {
       </div>
     </div>
 
-    <div v-if="tab === 'stock'" class="slot-row">
-      <div v-if="slots.length === 0" class="empty">背包目前沒有庫存，對場上物件按右鍵可收回背包！</div>
+    <div v-if="tab !== 'tile'" class="slot-row">
+      <div v-if="visibleSlots.length === 0" class="empty">
+        {{ tab === 'interactive' ? '互動設施都已擺放在場上，或可前往商店「場館建設 → 互動設施」加購！' : '背包目前沒有庫存，對場上物件按右鍵可收回背包！' }}
+      </div>
       <button
-        v-for="s in slots"
+        v-for="s in visibleSlots"
         :key="s.id"
         type="button"
         class="slot"

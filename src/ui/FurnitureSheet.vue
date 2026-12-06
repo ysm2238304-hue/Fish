@@ -1,14 +1,28 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { CHARM_CAP, FURNITURE, FURNITURE_CATEGORIES, MAX_FURNITURE, type FurnitureCategory } from '../data/furniture'
+import { CHARM_CAP, FURNITURE, FURNITURE_CATEGORIES, MAX_FURNITURE, type FurnitureCategory, type FurnitureDef } from '../data/furniture'
+import ModelThumb from './ModelThumb.vue'
 
 const props = defineProps<{ stock: Record<string, number>; charm: number; placed: number }>()
 const emit = defineEmits<{ buy: [id: string]; build: [id: string] }>()
 
-const ICONS: Record<FurnitureCategory, string> = { 庭園: '🌳', 室內: '🛋️', 展示: '🏺', 地面: '🪑', 牆面: '🖼️', 展示缸: '🐠' }
-const category = ref<FurnitureCategory>('庭園')
+const ICONS: Record<FurnitureCategory, string> = { 互動設施: '🕹️', 庭園: '🌳', 室內: '🛋️', 展示: '🏺', 地面: '🪑', 牆面: '🖼️', 展示缸: '🐠' }
+const category = ref<FurnitureCategory>('互動設施')
 const items = computed(() => FURNITURE.filter((f) => f.category === category.value))
 const charmShown = computed(() => Math.min(CHARM_CAP, props.charm))
+
+function featureTag(f: FurnitureDef): string {
+  if (f.id === 'prop_plush_trophy_shelf') return '🕹️ 點擊遊玩 3D 夾娃娃機'
+  if (f.id === 'facility_feed_dispenser') return '🐟 點擊轉扭蛋餵 3D 魚'
+  if (f.id === 'prop_medallion_board') return '🪙 點擊手搖壓製紀念幣'
+  if (f.id === 'booth_interior_backdrop' || f.id === 'prop_photo_corkboard') return '📸 點擊拍 3D 真實拍立得'
+  if (f.tank) return `🐠 展出上限 +${f.tank.capacity}`
+  if (/lamp|lantern|crystal|lighthouse|jelly_arch|seahorse_tank/.test(f.id)) return '💡 夜間自動發光照明'
+  if (f.seats) return `🪑 可坐下休息 (${f.seats}座)`
+  if (f.kind === 'wall') return '🖼️ 掛在西牆裝飾'
+  if (f.kind === 'rug') return '🌿 可走過地墊造景'
+  return '✨ 點擊互動＋魅力加成'
+}
 </script>
 
 <template>
@@ -18,18 +32,20 @@ const charmShown = computed(() => Math.min(CHARM_CAP, props.charm))
       <small>（魅力越高，訪客越多、小費越快、商店賣得越多）</small>
     </p>
     <nav class="cats">
-      <button v-for="c in FURNITURE_CATEGORIES" :key="c" type="button" :class="{ on: category === c }" :aria-pressed="category === c" @click="category = c">{{ c }}</button>
+      <button v-for="c in FURNITURE_CATEGORIES" :key="c" type="button" :class="{ on: category === c }" :aria-pressed="category === c" @click="category = c">
+        {{ ICONS[c] }} {{ c }}
+      </button>
     </nav>
     <div class="cards">
       <article v-for="f in items" :key="f.id" class="card">
-        <span class="icon" aria-hidden="true">{{ ICONS[f.category] }}</span>
+        <ModelThumb :item-id="f.id" :fallback="ICONS[f.category]" :size="74" />
         <strong>{{ f.name }}</strong>
         <small v-if="f.charm > 0">{{ '✨'.repeat(f.charm) }}</small>
-        <small v-else>　</small>
-        <small>{{ f.tank ? `展出上限 +${f.tank.capacity}` : f.kind === 'wall' ? '掛在西牆' : f.kind === 'rug' ? '可走過去' : '擺在廣場' }}{{ f.seats ? `・座位 ${f.seats}` : '' }}</small>
+        <small v-else>裝飾</small>
+        <small class="feat">{{ featureTag(f) }}</small>
         <small>持有 {{ stock[f.id] ?? 0 }}</small>
         <button type="button" @click="emit('buy', f.id)">{{ f.price }} 幣</button>
-        <button v-if="(stock[f.id] ?? 0) > 0" type="button" class="go" @click="emit('build', f.id)">去擺放</button>
+        <button v-if="(stock[f.id] ?? 0) > 0" type="button" class="go" @click="emit('build', f.id)">立即擺放</button>
       </article>
     </div>
   </div>

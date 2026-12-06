@@ -58,12 +58,12 @@ if (!props.game.save.worldMigrated) {
 
 const INTERACTIVE_PACK_IDS = [
   'prop_plush_trophy_shelf',
+  'facility_feed_dispenser',
   'prop_medallion_board',
   'booth_interior_backdrop',
-  'prop_photo_corkboard',
 ] as const
 try {
-  if (!localStorage.getItem('fish_interactive_pack_v1')) {
+  if (!localStorage.getItem('fish_interactive_pack_v2')) {
     props.game.apply((save) => {
       const nextStock = { ...save.furnitureStock }
       for (const id of INTERACTIVE_PACK_IDS) {
@@ -72,7 +72,7 @@ try {
       }
       return { ...save, furnitureStock: nextStock }
     })
-    localStorage.setItem('fish_interactive_pack_v1', '1')
+    localStorage.setItem('fish_interactive_pack_v2', '1')
   }
 } catch {
   // ignore storage errors
@@ -747,7 +747,6 @@ onBeforeUnmount(() => {
         <button type="button" @click="!editHud && manager?.scene()?.goTo?.(11.6, -1.5)">水母館</button>
         <button type="button" @click="!editHud && manager?.scene()?.goTo?.(0, 10.5)">大廣場</button>
         <button type="button" @click="!editHud && manager?.scene()?.startShow?.()">🎪 舉辦表演秀</button>
-        <button type="button" @click="!editHud && (activeMachine = 'claw')">🕹️ 4大互動機台</button>
       </nav>
     </div>
     <TutorialOverlay v-if="tutStep && !showCharacter" :step="tutStep" :phase="tutPhase" :total="TUTORIAL_STEPS.length" @start="startTutorialStep" @claim="claimTutorialStep" />

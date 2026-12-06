@@ -3,8 +3,8 @@ import type { Zone } from './types'
 /** floor: free on the 0.5 m grid; rug: flat and walkable; wall: only on a hanging spot of the west wall. */
 export type FurnitureKind = 'floor' | 'rug' | 'wall'
 
-export type FurnitureCategory = '庭園' | '室內' | '展示' | '地面' | '牆面' | '展示缸'
-export const FURNITURE_CATEGORIES: readonly FurnitureCategory[] = ['庭園', '室內', '展示', '地面', '牆面', '展示缸']
+export type FurnitureCategory = '互動設施' | '庭園' | '室內' | '展示' | '地面' | '牆面' | '展示缸'
+export const FURNITURE_CATEGORIES: readonly FurnitureCategory[] = ['互動設施', '庭園', '室內', '展示', '地面', '牆面', '展示缸']
 
 export interface FurnitureDef {
   /** The model's file name without .glb. */
@@ -163,7 +163,7 @@ export const FURNITURE: readonly FurnitureDef[] = [
   f('facility_dolphin_fountain', '雙海豚跳躍噴泉', '展示', 'floor', 480, 4, [2.4, 2.4]),
   f('facility_coral_gazebo', '海洋貝殼觀景涼亭', '庭園', 'floor', 520, 4, [3.2, 3.2], 2),
   f('facility_ticket_kiosk', '自動導覽售票機', '室內', 'floor', 180, 2, [0.9, 0.7]),
-  f('facility_feed_dispenser', '小魚飼料販賣機', '室內', 'floor', 160, 2, [0.85, 0.75]),
+  f('facility_feed_dispenser', '小魚飼料投幣機', '互動設施', 'floor', 160, 3, [0.85, 0.75]),
   f('deepsea_jelly_lamp', '水母發光地燈', '展示', 'floor', 90, 2, [0.48, 0.48]),
   f('deepsea_shell_bench', '巨型珍珠貝殼椅', '庭園', 'floor', 180, 3, [1.65, 1.05], 2),
   f('boutique_planter', '海濱繡球棕櫚盆栽', '庭園', 'floor', 75, 1, [0.65, 0.65]),
@@ -188,10 +188,10 @@ export const FURNITURE: readonly FurnitureDef[] = [
   f('boutique_merch_shelf', '精品紀念貨架', '室內', 'floor', 210, 2, [2.4, 0.5]),
   f('boutique_aquascape_table', '造景展示桌', '室內', 'floor', 190, 2, [1.1, 0.65]),
   // 4 new interactive facility modules & their 17 collectible 3D props (P1–P4)
-  f('prop_plush_trophy_shelf', '玩偶獎盃展示架', '室內', 'floor', 260, 3, [1.1, 0.37]),
-  f('prop_medallion_board', '紀念壓幣展示台', '展示', 'floor', 220, 3, [0.72, 0.35]),
-  f('booth_interior_backdrop', '海洋拍貼背景牆', '室內', 'floor', 320, 4, [0.88, 0.24]),
-  f('prop_photo_corkboard', '拍立得回憶軟木板', '室內', 'floor', 240, 3, [1.22, 0.2]),
+  f('prop_plush_trophy_shelf', '海洋夾娃娃機＆玩偶架', '互動設施', 'floor', 260, 4, [1.1, 0.37]),
+  f('prop_medallion_board', '手搖紀念壓幣機＆展示台', '互動設施', 'floor', 220, 4, [0.72, 0.35]),
+  f('booth_interior_backdrop', '海洋拍立得拍貼機', '互動設施', 'floor', 320, 4, [0.88, 0.24]),
+  f('prop_photo_corkboard', '拍立得回憶軟木板', '互動設施', 'floor', 240, 3, [1.22, 0.2]),
   f('plush_crown_whale', '皇冠鯨魚小玩偶', '展示', 'floor', 85, 2, [0.25, 0.25]),
   f('plush_pink_jelly', '粉紅水母小玩偶', '展示', 'floor', 80, 2, [0.25, 0.25]),
   f('plush_baby_seal', '小海豹玩偶', '展示', 'floor', 80, 2, [0.25, 0.25]),
