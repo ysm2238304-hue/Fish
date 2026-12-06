@@ -39,6 +39,7 @@ import {
 } from './hall'
 import { disposeWorld, instantiate, loadMore, loadWorld, materialsByName, waterVolumes } from './hallLoader'
 import { buildShopRoom } from './shopRoom'
+import { applyAnimeToonStyle } from './toonStyle'
 import { moveToward, type Point2, type Rect } from './layout'
 import { BuildMode, type Builder } from './buildMode'
 import { TileMode } from './tileMode'
@@ -722,6 +723,7 @@ export class Shop3DScene implements Scene {
       const src = world.get(p.file)
       if (!src) continue // this file failed to load: the hall shows without it
       const obj = instantiate(src, p)
+      applyAnimeToonStyle(T, obj, { outline: false })
       scene.add(obj)
       const tile = RETILE_CELLS.find((c) => p.id === `plaza_${c.ground}_${c.x}_${c.z}`)
       if (tile) rt.tiles.set(cellKey(tile), { obj, ground: tile.ground })
@@ -837,6 +839,7 @@ export class Shop3DScene implements Scene {
     this.syncFish()
     this.syncTunnel()
     this.syncFurniture()
+    applyAnimeToonStyle(T, scene, { outline: false })
     this.syncLabels()
     if (this.pendingBuild) {
       const { itemId } = this.pendingBuild
@@ -1161,6 +1164,7 @@ export class Shop3DScene implements Scene {
       if (!src) continue
       cur.obj.removeFromParent() // (the old tile's geometry is shared with its source: nothing to free)
       const obj = instantiate(src, { id: `ground_${cellKey(cell)}`, file: GROUND_FILES[want], x: cell.x, z: cell.z, rotY: cell.rotY || undefined })
+      applyAnimeToonStyle(rt.T, obj, { outline: false })
       rt.scene.add(obj)
       rt.tiles.set(cellKey(cell), { obj, ground: want })
     }
@@ -1192,6 +1196,7 @@ export class Shop3DScene implements Scene {
       const src = rt.world.get(placement.file)
       if (!src) continue
       const obj = instantiate(src, placement)
+      applyAnimeToonStyle(rt.T, obj, { outline: true })
       rt.scene.add(obj)
       rt.furniture.set(p.uid, { obj, key: JSON.stringify(p) })
       if (p.zone && furnitureById(p.itemId)?.tank) this.addTankRig(rt, p.uid, p.zone, obj)
