@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { furnitureById } from '../../data/furniture'
 import { applyAnimeToonStyle } from './toonStyle'
+import { buildInteractiveMachine3D, isCustomMachineModel } from './interactiveMachines'
 
 const cache = new Map<string, string>()
 const inflight = new Map<string, Promise<string>>()
@@ -68,9 +69,14 @@ export function getFurnitureThumb(id: string): Promise<string> {
         }
         try {
           const r = getRig()
-          const gltf = await r.loader.loadAsync(url)
-          const model = gltf.scene
-          applyAnimeToonStyle(THREE, model, { outline: true })
+          let model: THREE.Object3D
+          if (isCustomMachineModel(id)) {
+            model = buildInteractiveMachine3D(THREE, id)
+          } else {
+            const gltf = await r.loader.loadAsync(url)
+            model = gltf.scene
+            applyAnimeToonStyle(THREE, model, { outline: true })
+          }
           r.holder.clear()
           r.holder.add(model)
 

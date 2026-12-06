@@ -12,10 +12,10 @@ const items = computed(() => FURNITURE.filter((f) => f.category === category.val
 const charmShown = computed(() => Math.min(CHARM_CAP, props.charm))
 
 function featureTag(f: FurnitureDef): string {
-  if (f.id === 'prop_plush_trophy_shelf') return '🕹️ 點擊遊玩 3D 夾娃娃機'
+  if (f.id === 'interactive_claw_machine') return '🕹️ 點擊遊玩 3D 夾娃娃機'
   if (f.id === 'facility_feed_dispenser') return '🐟 點擊轉扭蛋餵 3D 魚'
-  if (f.id === 'prop_medallion_board') return '🪙 點擊手搖壓製紀念幣'
-  if (f.id === 'booth_interior_backdrop' || f.id === 'prop_photo_corkboard') return '📸 點擊拍 3D 真實拍立得'
+  if (f.id === 'interactive_coin_press') return '🪙 點擊手搖壓製紀念幣'
+  if (f.id === 'interactive_photo_booth') return '📸 點擊拍 3D 真實拍立得'
   if (f.tank) return `🐠 展出上限 +${f.tank.capacity}`
   if (/lamp|lantern|crystal|lighthouse|jelly_arch|seahorse_tank/.test(f.id)) return '💡 夜間自動發光照明'
   if (f.seats) return `🪑 可坐下休息 (${f.seats}座)`

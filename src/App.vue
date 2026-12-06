@@ -57,13 +57,13 @@ if (!props.game.save.worldMigrated) {
 }
 
 const INTERACTIVE_PACK_IDS = [
-  'prop_plush_trophy_shelf',
+  'interactive_claw_machine',
   'facility_feed_dispenser',
-  'prop_medallion_board',
-  'booth_interior_backdrop',
+  'interactive_coin_press',
+  'interactive_photo_booth',
 ] as const
 try {
-  if (!localStorage.getItem('fish_interactive_pack_v2')) {
+  if (!localStorage.getItem('fish_interactive_pack_v3')) {
     props.game.apply((save) => {
       const nextStock = { ...save.furnitureStock }
       for (const id of INTERACTIVE_PACK_IDS) {
@@ -72,7 +72,7 @@ try {
       }
       return { ...save, furnitureStock: nextStock }
     })
-    localStorage.setItem('fish_interactive_pack_v2', '1')
+    localStorage.setItem('fish_interactive_pack_v3', '1')
   }
 } catch {
   // ignore storage errors
@@ -432,6 +432,7 @@ onMounted(() => {
         near: (label) => (nearLabel.value = label),
         onHoverInfo: (info) => (hoverInfo.value = info),
         openMachine: (kind) => (activeMachine.value = kind),
+        nearMachine: (info) => (nearMachine.value = info),
       }),
   })
   show('aquarium3d')
@@ -444,6 +445,7 @@ onMounted(() => {
 })
 
 const activeMachine = ref<MachineKind | null>(null)
+const nearMachine = ref<{ kind: MachineKind; label: string; icon: string; cost: number } | null>(null)
 const nowTick = ref(Date.now())
 const timeOverride = ref<TimeOverride>('auto')
 const nightEventOpen = ref(false)
@@ -698,6 +700,14 @@ onBeforeUnmount(() => {
     </div>
 
     <div v-show="!photoMode" class="hud-bottom-dock" :class="{ 'tank-mode': active === 'tank2d' }">
+      <button
+        v-if="active === 'aquarium3d' && !build && nearMachine"
+        type="button"
+        class="machine-interact-btn"
+        @click="activeMachine = nearMachine.kind"
+      >
+        {{ nearMachine.icon }} 開始玩「{{ nearMachine.label }}」（投幣 {{ nearMachine.cost }} 幣 · 點擊或按 E）
+      </button>
       <div
         v-if="goal && !tutStep && hudLayout.goal.visible"
         class="goal-wrap hud-widget"
@@ -1522,5 +1532,23 @@ textarea {
 }
 .goal-wrap {
   display: inline-flex;
+}
+.machine-interact-btn {
+  border: 2px solid #ffe48a;
+  background: linear-gradient(135deg, #ff9f43, #ff6b81);
+  color: #fff;
+  border-radius: 999px;
+  padding: 0.58rem 1.3rem;
+  font: inherit;
+  font-size: 0.94rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  box-shadow: 0 10px 28px rgba(255, 107, 129, 0.48), 0 0 0 4px rgba(255, 228, 138, 0.25);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+.machine-interact-btn:hover {
+  transform: translateY(-2px) scale(1.03);
+  box-shadow: 0 14px 34px rgba(255, 107, 129, 0.62), 0 0 0 5px rgba(255, 228, 138, 0.38);
 }
 </style>

@@ -187,11 +187,15 @@ export const FURNITURE: readonly FurnitureDef[] = [
   f('boutique_plush_basket', '玩偶花車', '室內', 'floor', 110, 2, [0.7, 0.7]),
   f('boutique_merch_shelf', '精品紀念貨架', '室內', 'floor', 210, 2, [2.4, 0.5]),
   f('boutique_aquascape_table', '造景展示桌', '室內', 'floor', 190, 2, [1.1, 0.65]),
-  // 4 new interactive facility modules & their 17 collectible 3D props (P1–P4)
-  f('prop_plush_trophy_shelf', '海洋夾娃娃機＆玩偶架', '互動設施', 'floor', 260, 4, [1.1, 0.37]),
-  f('prop_medallion_board', '手搖紀念壓幣機＆展示台', '互動設施', 'floor', 220, 4, [0.72, 0.35]),
-  f('booth_interior_backdrop', '海洋拍立得拍貼機', '互動設施', 'floor', 320, 4, [0.88, 0.24]),
-  f('prop_photo_corkboard', '拍立得回憶軟木板', '互動設施', 'floor', 240, 3, [1.22, 0.2]),
+  // 4 dedicated interactive 3D facility machines (buildable in 互動設施 category)
+  { id: 'interactive_claw_machine', name: '海洋夾娃娃機', file: 'prop_plush_trophy_shelf.glb', category: '互動設施', kind: 'floor', price: 320, charm: 4, footprint: { w: 1.15, d: 0.96 } },
+  { id: 'interactive_coin_press', name: '手搖紀念壓幣機', file: 'prop_medallion_board.glb', category: '互動設施', kind: 'floor', price: 280, charm: 4, footprint: { w: 0.72, d: 0.56 } },
+  { id: 'interactive_photo_booth', name: '海洋拍立得拍貼機', file: 'booth_interior_backdrop.glb', category: '互動設施', kind: 'floor', price: 360, charm: 4, footprint: { w: 1.2, d: 1.06 } },
+  // 21 collectible 3D display shelves, backdrops & mini props (P1–P4)
+  f('prop_plush_trophy_shelf', '玩偶獎盃展示架', '室內', 'floor', 260, 3, [1.1, 0.37]),
+  f('prop_medallion_board', '紀念壓幣展示台', '展示', 'floor', 220, 3, [0.72, 0.35]),
+  f('booth_interior_backdrop', '海洋拍貼背景牆', '室內', 'floor', 220, 3, [0.88, 0.24]),
+  f('prop_photo_corkboard', '拍立得回憶軟木板', '室內', 'floor', 240, 3, [1.22, 0.2]),
   f('plush_crown_whale', '皇冠鯨魚小玩偶', '展示', 'floor', 85, 2, [0.25, 0.25]),
   f('plush_pink_jelly', '粉紅水母小玩偶', '展示', 'floor', 80, 2, [0.25, 0.25]),
   f('plush_baby_seal', '小海豹玩偶', '展示', 'floor', 80, 2, [0.25, 0.25]),

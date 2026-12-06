@@ -89,17 +89,17 @@ export function describePropInteraction(def: FurnitureDef, piece: PlacedFurnitur
   if (def.tank || id === 'exhibit_seahorse_tank') {
     return { kind: 'tank', hint: '點擊進入 2D 互動魚缸照顧魚兒', zone: piece.zone ?? 'coral' }
   }
-  if (id === 'prop_plush_trophy_shelf') {
-    return { kind: 'plush_arcade', hint: '點擊夾取／抽一隻可愛 3D 海洋玩偶！🧸' }
+  if (id === 'interactive_claw_machine' || id === 'prop_plush_trophy_shelf') {
+    return { kind: 'plush_arcade', hint: '點擊開始遊玩 3D 海洋夾娃娃機！🕹️' }
   }
-  if (id === 'prop_medallion_board') {
-    return { kind: 'medallion', hint: '點擊壓製限量 3D 海洋紀念幣！🪙' }
+  if (id === 'interactive_coin_press' || id === 'prop_medallion_board') {
+    return { kind: 'medallion', hint: '點擊開始手搖壓製 3D 海洋紀念幣！🪙' }
   }
-  if (id === 'booth_interior_backdrop' || id === 'booth_photo_props') {
-    return { kind: 'photobooth', hint: '點擊戴上皇冠墨鏡拍海洋拍貼！📸' }
+  if (id === 'interactive_photo_booth' || id === 'booth_interior_backdrop' || id === 'booth_photo_props') {
+    return { kind: 'photobooth', hint: '點擊進入 3D 海洋拍貼機拍照！📸' }
   }
   if (id === 'prop_photo_corkboard' || id === 'prop_polaroid_3d') {
-    return { kind: 'corkboard', hint: '點擊釘上拍立得回憶照留念！📌' }
+    return { kind: 'corkboard', hint: '點擊檢視 3D 拍立得回憶牆！📌' }
   }
   if (/lamp|lantern|crystal/.test(id)) {
     return { kind: 'lamp', hint: '點擊切換開燈／關燈' }

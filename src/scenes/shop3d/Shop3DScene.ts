@@ -68,6 +68,7 @@ import { describePropInteraction, runPropInteraction } from './propInteract'
 import { QCharEngine, type QCharAction, type QCharRig } from './qCharEngine'
 import { dayNightAt } from './dayNight'
 import { NightLightController } from './nightLighting'
+import { INTERACTIVE_MACHINE_MAP, buildInteractiveMachine3D, isCustomMachineModel } from './interactiveMachines'
 import { effectiveHour, type TimeOverride } from '../../game/clock'
 import { STAFF_CATALOG } from '../../game/extras'
 
@@ -86,6 +87,8 @@ export interface Shop3DHooks {
   onHoverInfo?(info: { name: string; sub: string; x: number; y: number } | null): void
   /** Open the first-person 3D interactive minigame modal for one of the 4 facilities. */
   openMachine?(kind: 'claw' | 'feed' | 'coin_press' | 'photo_booth'): void
+  /** Nearest placed interactive facility within reach (renders the prominent bottom Interact button). */
+  nearMachine?(info: { kind: 'claw' | 'feed' | 'coin_press' | 'photo_booth'; label: string; icon: string; cost: number } | null): void
   /** The thing E would use from where the keeper stands (its name), or null when nothing is within reach. */
   near?(label: string | null): void
 }
@@ -522,6 +525,21 @@ export class Shop3DScene implements Scene {
 
   /** E: go to the nearest thing within reach and use it. */
   private interact(): void {
+    let bestMachine: { kind: 'claw' | 'feed' | 'coin_press' | 'photo_booth' } | null = null
+    let bestD = 2.8
+    for (const p of this.game.save.furniture) {
+      const m = INTERACTIVE_MACHINE_MAP[p.itemId]
+      if (!m) continue
+      const d = Math.hypot(p.x - this.pos.x, p.z - this.pos.z)
+      if (d < bestD) {
+        bestD = d
+        bestMachine = m
+      }
+    }
+    if (bestMachine && this.hooks.openMachine) {
+      this.hooks.openMachine(bestMachine.kind)
+      return
+    }
     const spot = nearestHotspot(this.pos, REACH)
     if (!spot) {
       this.hooks.say('附近沒有可以互動的東西')
@@ -1204,10 +1222,26 @@ export class Shop3DScene implements Scene {
     for (const p of placed) {
       if (rt.furniture.has(p.uid)) continue
       const placement = furniturePlacement(p)
-      const src = rt.world.get(placement.file)
-      if (!src) continue
-      const obj = instantiate(src, placement)
-      applyAnimeToonStyle(rt.T, obj, { outline: true })
+      let obj: THREE_NS.Object3D
+      if (isCustomMachineModel(p.itemId)) {
+        obj = buildInteractiveMachine3D(rt.T, p.itemId)
+        obj.position.set(placement.x, placement.y ?? 0, placement.z)
+        obj.rotation.y = placement.rotY ?? 0
+      } else {
+        const src = rt.world.get(placement.file)
+        if (!src) continue
+        obj = instantiate(src, placement)
+        applyAnimeToonStyle(rt.T, obj, { outline: true })
+      }
+      const mInfo = INTERACTIVE_MACHINE_MAP[p.itemId]
+      if (mInfo) {
+        const { texture } = createSpeechTexture(rt.T, `${mInfo.icon} ${mInfo.label}`)
+        const badge = new rt.T.Sprite(new rt.T.SpriteMaterial({ map: texture, transparent: true, depthWrite: false }))
+        badge.position.set(0, 2.32, 0)
+        badge.scale.set(1.65, 0.48, 1)
+        badge.raycast = () => {}
+        obj.add(badge)
+      }
       rt.scene.add(obj)
       rt.furniture.set(p.uid, { obj, key: JSON.stringify(p) })
       if (p.zone && furnitureById(p.itemId)?.tank) this.addTankRig(rt, p.uid, p.zone, obj)
@@ -1676,14 +1710,33 @@ export class Shop3DScene implements Scene {
     }
   }
 
+  private lastNearMachineKey = ''
+
   /** Tell the page what E would use from here, when that changes (checked a few times a second). */
   private reportNear(now: number): void {
     if (now - this.nearAt < 150) return
     this.nearAt = now
     const label = nearestHotspot(this.pos, REACH)?.label ?? null
-    if (label === this.nearLabel) return
-    this.nearLabel = label
-    this.hooks.near?.(label)
+    if (label !== this.nearLabel) {
+      this.nearLabel = label
+      this.hooks.near?.(label)
+    }
+    let best: { kind: 'claw' | 'feed' | 'coin_press' | 'photo_booth'; label: string; icon: string; cost: number } | null = null
+    let bestD = 2.8
+    for (const p of this.game.save.furniture) {
+      const m = INTERACTIVE_MACHINE_MAP[p.itemId]
+      if (!m) continue
+      const d = Math.hypot(p.x - this.pos.x, p.z - this.pos.z)
+      if (d < bestD) {
+        bestD = d
+        best = m
+      }
+    }
+    const key = best ? best.kind : ''
+    if (key !== this.lastNearMachineKey) {
+      this.lastNearMachineKey = key
+      this.hooks.nearMachine?.(best)
+    }
   }
 
   private kick(): void {
