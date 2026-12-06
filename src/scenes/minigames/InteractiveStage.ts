@@ -100,9 +100,13 @@ export class InteractiveStage {
   private feedFlap: THREE.Object3D | null = null
   private feedAngle = 0
   private feedDetents = 0
+  private feedEjectStep: 'roll' | 'open' | 'pool' = 'roll'
+  private feedStepTimer = 0
   private capsuleGroup: THREE.Group | null = null
   private capsuleTop: THREE.Object3D | null = null
   private pelletsObj: THREE.Object3D | null = null
+  private fallingPellets: Array<{ mesh: THREE.Mesh; vx: number; vy: number; vz: number; landed: boolean }> = []
+  private poolRipples: Array<{ mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; age: number }> = []
   private miniFishes: Array<{ obj: THREE.Object3D; angle: number; radius: number; speed: number; targetX: number; targetZ: number }> = []
   private feedScattered = false
 
@@ -436,35 +440,39 @@ export class InteractiveStage {
 
   // ==================== MACHINE 2: FEED DISPENSER ====================
   private async buildFeedDispenser(): Promise<void> {
-    const mach = new THREE.Group()
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.78, 0.46), toonMat(0x63d2ff))
-    body.position.set(0, 0.39, 0)
-    mach.add(body)
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 16), toonMat(0xd4f7ff, { transparent: true, opacity: 0.32 }))
-    dome.position.set(0, 0.96, 0)
-    mach.add(dome)
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.07, 16), toonMat(0xff8fab))
-    cap.position.set(0, 1.2, 0)
-    mach.add(cap)
-    // Mint-green 3-detent ratchet knob
-    const knob = new THREE.Group()
-    knob.position.set(0, 0.56, 0.24)
-    const knobBase = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.1, 0.04, 16), toonMat(0xfff4d9))
-    knobBase.rotation.x = Math.PI / 2
-    const knobHandle = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.04, 0.06), toonMat(0x52e0a8))
-    knobHandle.position.z = 0.035
-    knob.add(knobBase, knobHandle)
-    mach.add(knob)
-    this.feedKnob = knob
-    // Coral flap chute
-    const flap = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.18, 0.03), toonMat(0xff7b89))
-    flap.position.set(0, 0.26, 0.24)
-    mach.add(flap)
-    this.feedFlap = flap
-    applyAnimeToonStyle(THREE, mach, { outline: true })
-    this.scene.add(mach)
+    // Load the real facility_feed_dispenser.glb so first-person matches the 3D hall 100%
+    const realMach = await this.loadModel('facility_feed_dispenser.glb', true)
+    realMach.position.set(0, 0, 0)
+    this.scene.add(realMach)
 
-    // Capsule + pellets
+    // Overlay articulated mint-green 3-detent ratchet knob & top-hinged coral chute flap + front tray
+    const controls = new THREE.Group()
+    const knob = new THREE.Group()
+    knob.position.set(0, 0.56, 0.36)
+    const knobBase = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 0.04, 16), toonMat(0xfff4d9))
+    knobBase.rotation.x = Math.PI / 2
+    const knobHandle = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.042, 0.06), toonMat(0x52e0a8))
+    knobHandle.position.z = 0.036
+    knob.add(knobBase, knobHandle)
+    controls.add(knob)
+    this.feedKnob = knob
+
+    // Recessed dark chute mouth + top-hinged coral flap + front catcher tray
+    const chuteRecess = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.2, 0.08), toonMat(0x102740))
+    chuteRecess.position.set(0, 0.26, 0.33)
+    const flapPivot = new THREE.Group()
+    flapPivot.position.set(0, 0.35, 0.37)
+    const flapMesh = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.18, 0.025), toonMat(0xff7b89))
+    flapMesh.position.set(0, -0.09, 0)
+    flapPivot.add(flapMesh)
+    this.feedFlap = flapPivot
+    const tray = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.04, 0.16), toonMat(0xfff4d9))
+    tray.position.set(0, 0.14, 0.44)
+    controls.add(chuteRecess, flapPivot, tray)
+    applyAnimeToonStyle(THREE, controls, { outline: true })
+    this.scene.add(controls)
+
+    // Capsule (top + bottom halves) + 3D pellets nested inside
     const cTop = await this.loadModel('prop_gacha_capsule_top.glb', true)
     const cBot = await this.loadModel('prop_gacha_capsule_bot.glb', true)
     const capGrp = new THREE.Group()
@@ -507,24 +515,40 @@ export class InteractiveStage {
       this.cb.onTip(`⚙️ 喀噠！棘輪突破第 ${this.feedDetents}/3 段（繼續旋轉！）`)
     } else {
       this.fsm.transition('EJECT')
+      this.feedEjectStep = 'roll'
+      this.feedStepTimer = 0
+      if (this.capsuleTop) {
+        this.capsuleTop.position.set(0, 0.03, 0)
+        this.capsuleTop.rotation.set(0, 0, 0)
+      }
       if (this.capsuleGroup) {
         this.capsuleGroup.visible = true
-        this.capsuleGroup.position.set(0, 0.28, 0.25)
+        this.capsuleGroup.position.set(0, 0.28, 0.34)
+        this.capsuleGroup.rotation.set(0, 0, 0)
       }
-      this.director.goTo({ id: 'feed_eject', pos: [0, 0.44, 0.88], lookAt: [0, 0.28, 0.38], fov: 32, durationMs: 420, easing: 'cubicOut', shakeAmp: 0.01 })
-      this.cb.onTip('🎉 雙色扭蛋撞開珊瑚檔門滾出來了！')
+      this.director.goTo({ id: 'feed_eject', pos: [0, 0.44, 0.96], lookAt: [0, 0.24, 0.42], fov: 32, durationMs: 420, easing: 'cubicOut', shakeAmp: 0.01 })
+      this.cb.onTip('🎉 雙色扭蛋撞開頂軸珊瑚檔門滾出來了！')
     }
   }
 
-  /** Scatter pellets into the 3D pool during STORE_RESULT. */
+  /** Scatter pellets into the 3D pool with parabolic arc & water ripples during STORE_RESULT. */
   scatterFeedToPool(): void {
     if (this.kind !== 'feed' || this.fsm.state !== 'STORE_RESULT' || this.feedScattered) return
     this.feedScattered = true
-    if (this.pelletsObj) {
-      this.pelletsObj.visible = true
-      this.pelletsObj.position.set(1.6, 0.48, 0)
+    const colors = [0x52c47c, 0xff8c42, 0xffd166]
+    for (let i = 0; i < 8; i++) {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), toonMat(colors[i % colors.length]))
+      m.position.set(1.22 + (Math.random() - 0.5) * 0.12, 0.92 + Math.random() * 0.12, 0.32)
+      this.scene.add(m)
+      this.fallingPellets.push({
+        mesh: m,
+        vx: 0.52 + (Math.random() - 0.5) * 0.24,
+        vy: 0.35 + Math.random() * 0.25,
+        vz: -0.46 + (Math.random() - 0.5) * 0.24,
+        landed: false,
+      })
     }
-    this.cb.onTip('🐠 3D 小魚群游過來搶食飼料，冒出愛心掉金幣了！')
+    this.cb.onTip('🍤 飼料沿拋物線灑入魚池，3D 小魚群衝過來搶食了！')
     this.cb.onFeedResult(12)
   }
 
@@ -981,34 +1005,90 @@ export class InteractiveStage {
     for (const p of this.clawProngs) p.rotation.z = this.clawOpenAngle
   }
 
-  private updateFeed(dt: number, st: MachineState, t: number): void {
+  private updateFeed(dt: number, st: MachineState, _t: number): void {
     const targetRot = (this.feedDetents * Math.PI * 2) / 3
     if (this.feedKnob) {
       this.feedAngle += (targetRot - this.feedAngle) * Math.min(1, dt * 8)
       this.feedKnob.rotation.z = -this.feedAngle
     }
-    // Mini 3D fish swimming in pool
+    // Mini 3D fish swimming in pool (accelerate & converge when pellets land!)
     for (const f of this.miniFishes) {
-      f.angle += dt * (this.feedScattered ? f.speed * 2.1 : f.speed)
-      const r = this.feedScattered ? Math.max(0.12, f.radius * 0.45) : f.radius
+      f.angle += dt * (this.feedScattered ? f.speed * 2.4 : f.speed)
+      const r = this.feedScattered ? Math.max(0.11, f.radius * 0.42) : f.radius
       const nx = 1.6 + Math.cos(f.angle) * r
       const nz = Math.sin(f.angle) * r
       f.obj.rotation.y = Math.atan2(nx - f.obj.position.x, nz - f.obj.position.z)
-      f.obj.position.set(nx, 0.42 + Math.sin(f.angle * 3) * 0.025, nz)
+      f.obj.position.set(nx, 0.42 + Math.sin(f.angle * 3.5) * 0.03, nz)
+    }
+
+    // Parabolic 3D pellets falling into the pool & spawning expanding water ripples
+    for (let i = this.fallingPellets.length - 1; i >= 0; i--) {
+      const fp = this.fallingPellets[i]
+      if (!fp.landed) {
+        fp.vy -= 3.6 * dt
+        fp.mesh.position.x += fp.vx * dt
+        fp.mesh.position.y += fp.vy * dt
+        fp.mesh.position.z += fp.vz * dt
+        if (fp.mesh.position.y <= 0.45) {
+          fp.landed = true
+          fp.mesh.position.y = 0.45
+          const rMat = new THREE.MeshBasicMaterial({ color: 0xd8f8ff, transparent: true, opacity: 0.85, side: THREE.DoubleSide })
+          const ring = new THREE.Mesh(new THREE.RingGeometry(0.03, 0.055, 20), rMat)
+          ring.rotation.x = -Math.PI / 2
+          ring.position.set(fp.mesh.position.x, 0.455, fp.mesh.position.z)
+          this.scene.add(ring)
+          this.poolRipples.push({ mesh: ring, mat: rMat, age: 0 })
+        }
+      }
+    }
+    for (let i = this.poolRipples.length - 1; i >= 0; i--) {
+      const rp = this.poolRipples[i]
+      rp.age += dt
+      const s = 1 + rp.age * 4.5
+      rp.mesh.scale.set(s, s, 1)
+      rp.mat.opacity = Math.max(0, 0.85 - rp.age * 1.1)
+      if (rp.age >= 0.8) {
+        this.scene.remove(rp.mesh)
+        rp.mat.dispose()
+        this.poolRipples.splice(i, 1)
+      }
     }
 
     if (st === 'EJECT' && this.capsuleGroup) {
-      const p = Math.min(1, t / 0.7)
-      this.capsuleGroup.position.set(0, 0.28 - p * 0.18 + Math.abs(Math.sin(p * Math.PI * 2)) * 0.06, 0.25 + p * 0.26)
-      if (this.feedFlap) this.feedFlap.rotation.x = -Math.sin(p * Math.PI) * 0.85
-      if (t >= 0.85) {
-        this.fsm.transition('STORE_RESULT')
-        if (this.capsuleTop) {
-          this.capsuleTop.position.set(0.06, 0.08, 0)
-          this.capsuleTop.rotation.z = -0.84 // 48 deg pop open
+      this.feedStepTimer += dt
+      if (this.feedEjectStep === 'roll') {
+        const p = Math.min(1, this.feedStepTimer / 0.72)
+        this.capsuleGroup.position.set(0, 0.28 - p * 0.09 + Math.abs(Math.sin(p * Math.PI * 2)) * 0.05, 0.34 + p * 0.16)
+        this.capsuleGroup.rotation.x = p * Math.PI * 2.2
+        if (this.feedFlap) this.feedFlap.rotation.x = -Math.sin(p * Math.PI) * 1.05
+        if (this.feedStepTimer >= 0.8) {
+          this.feedEjectStep = 'open'
+          this.feedStepTimer = 0
+          this.director.goTo({ id: 'feed_open', pos: [0, 0.62, 1.06], lookAt: [0, 0.56, 0.58], fov: 30, durationMs: 420, easing: 'cubicOut' })
+          this.cb.onTip('✨ 扭蛋彈開 48°！露出滿滿 3D 海洋飼料！')
         }
-        this.director.goTo({ id: 'feed_pool', pos: [1.25, 1.05, 1.35], lookAt: [1.6, 0.45, 0], fov: 38, durationMs: 750, easing: 'cubicInOut' })
-        this.cb.onTip('🍤 扭蛋裂開倒出 3D 飼料！按「灑入魚池」餵食 3D 小魚群！')
+      } else if (this.feedEjectStep === 'open') {
+        const p = Math.min(1, this.feedStepTimer / 0.55)
+        const easeP = 1 - (1 - p) ** 3
+        this.capsuleGroup.position.lerp(new THREE.Vector3(0, 0.56, 0.58), Math.min(1, dt * 7))
+        this.capsuleGroup.rotation.x *= 1 - Math.min(1, dt * 8)
+        this.capsuleGroup.rotation.y += dt * 1.8
+        if (this.capsuleTop) {
+          this.capsuleTop.position.set(easeP * 0.075, 0.03 + easeP * 0.085, 0)
+          this.capsuleTop.rotation.z = -easeP * 0.84 // 48 deg pop open!
+        }
+        if (this.pelletsObj) {
+          this.pelletsObj.visible = true
+          this.pelletsObj.position.set(this.capsuleGroup.position.x, this.capsuleGroup.position.y + 0.01, this.capsuleGroup.position.z)
+        }
+        if (this.feedStepTimer >= 1.35) {
+          this.feedEjectStep = 'pool'
+          this.fsm.transition('STORE_RESULT')
+          if (this.capsuleGroup) this.capsuleGroup.visible = false
+          if (this.pelletsObj) this.pelletsObj.visible = false
+          this.director.goTo({ id: 'feed_pool', pos: [1.18, 1.08, 1.32], lookAt: [1.6, 0.45, 0], fov: 38, durationMs: 750, easing: 'cubicInOut' })
+          this.cb.onTip('🍤 鏡頭轉向 3D 展示池！按「灑入魚池」看小魚群搶食！')
+        }
       }
     }
   }
