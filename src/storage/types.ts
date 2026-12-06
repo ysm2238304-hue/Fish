@@ -65,6 +65,17 @@ export interface SaveData {
   achievementsClaimed?: string[]
   /** Coin-unlocked 3D character creator cosmetics. */
   unlockedCosmetics?: string[]
+  /** Persistent 3D interactive machine outcomes (plush shelf, medallions, polaroid photo wall, machine coins). */
+  interactiveResults?: InteractiveResultsSave
+}
+
+export type MedallionKind = 'whale' | 'jelly' | 'penguin' | 'turtle'
+
+export interface InteractiveResultsSave {
+  plushShelf: Array<{ slot: number; toyId: string }>
+  medallions: Record<MedallionKind, boolean>
+  photoWall: Array<{ slot: number; dataUrl: string; theme: string }>
+  machineCoins: Record<string, number>
 }
 
 export type SaveErrorCode = 'corrupt' | 'newer-version' | 'storage-unavailable' | 'invalid-code'

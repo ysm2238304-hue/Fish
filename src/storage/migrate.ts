@@ -218,5 +218,6 @@ export function parseSave(raw: unknown): SaveData {
     ...(raw.dailyCheckIn && typeof raw.dailyCheckIn === 'object' ? { dailyCheckIn: raw.dailyCheckIn as { lastDate: string; streak: number } } : {}),
     ...(Array.isArray(raw.achievementsClaimed) ? { achievementsClaimed: raw.achievementsClaimed.filter((x): x is string => typeof x === 'string') } : {}),
     ...(Array.isArray(raw.unlockedCosmetics) ? { unlockedCosmetics: raw.unlockedCosmetics.filter((x): x is string => typeof x === 'string') } : {}),
+    ...(raw.interactiveResults && typeof raw.interactiveResults === 'object' ? { interactiveResults: raw.interactiveResults as SaveData['interactiveResults'] } : {}),
   }
 }

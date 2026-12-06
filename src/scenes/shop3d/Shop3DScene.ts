@@ -82,6 +82,8 @@ export interface Shop3DHooks {
   buildEnded(): void
   /** Hover tooltip for furniture/buildings in 3D view. */
   onHoverInfo?(info: { name: string; sub: string; x: number; y: number } | null): void
+  /** Open the first-person 3D interactive minigame modal for one of the 4 facilities. */
+  openMachine?(kind: 'claw' | 'feed' | 'coin_press' | 'photo_booth'): void
   /** The thing E would use from where the keeper stands (its name), or null when nothing is within reach. */
   near?(label: string | null): void
 }
@@ -1465,6 +1467,24 @@ export class Shop3DScene implements Scene {
       this.sitting = null
       this.hooks.act({ kind: 'tank', zone: interaction.zone ?? 'coral' })
       return
+    }
+    if (this.hooks.openMachine) {
+      if (interaction.kind === 'plush_arcade') {
+        this.hooks.openMachine('claw')
+        return
+      }
+      if (def.id === 'facility_feed_dispenser') {
+        this.hooks.openMachine('feed')
+        return
+      }
+      if (interaction.kind === 'medallion') {
+        this.hooks.openMachine('coin_press')
+        return
+      }
+      if (interaction.kind === 'photobooth' || interaction.kind === 'corkboard') {
+        this.hooks.openMachine('photo_booth')
+        return
+      }
     }
     // Bouncy visual feedback on the interacted 3D mesh
     this.propBounces.set(uid, 0.32)

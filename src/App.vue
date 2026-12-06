@@ -17,6 +17,8 @@ import { isMuted, playClick, playCoin, toggleMute } from './audio/sfx'
 import { canClaimDaily } from './game/extras'
 const CharacterCreator3D = defineAsyncComponent(() => import('./ui/CharacterCreator3D.vue'))
 const HubSheet = defineAsyncComponent(() => import('./ui/HubSheet.vue'))
+const InteractiveMachineModal = defineAsyncComponent(() => import('./ui/InteractiveMachineModal.vue'))
+import type { MachineKind } from './scenes/minigames/interactiveResults'
 import { assetUrl } from './data/assets'
 import ToolBar from './ui/ToolBar.vue'
 import ShortcutsSheet from './ui/ShortcutsSheet.vue'
@@ -411,6 +413,7 @@ onMounted(() => {
         },
         near: (label) => (nearLabel.value = label),
         onHoverInfo: (info) => (hoverInfo.value = info),
+        openMachine: (kind) => (activeMachine.value = kind),
       }),
   })
   show('aquarium3d')
@@ -420,6 +423,7 @@ onMounted(() => {
   }, 1000)
 })
 
+const activeMachine = ref<MachineKind | null>(null)
 const hudLayout = ref(loadHudLayout())
 const editHud = ref(false)
 let dragInfo: { id: HudWidgetId; startX: number; startY: number; origDx: number; origDy: number } | null = null
@@ -653,11 +657,13 @@ onBeforeUnmount(() => {
         <button type="button" @click="!editHud && manager?.scene()?.goTo?.(11.6, -1.5)">水母館</button>
         <button type="button" @click="!editHud && manager?.scene()?.goTo?.(0, 10.5)">大廣場</button>
         <button type="button" @click="!editHud && manager?.scene()?.startShow?.()">🎪 舉辦表演秀</button>
+        <button type="button" @click="!editHud && (activeMachine = 'claw')">🕹️ 4大互動機台</button>
       </nav>
     </div>
     <TutorialOverlay v-if="tutStep && !showCharacter" :step="tutStep" :phase="tutPhase" :total="TUTORIAL_STEPS.length" @start="startTutorialStep" @claim="claimTutorialStep" />
     <InventorySheet v-if="showInventory" :stock="stock" :charm="charm" :placed="placedCount" @build="startBuild" @sell="sellStockItem" @close="showInventory = false" />
     <HubSheet v-if="showHub" :game="game" @changed="refresh" @say="say" @close="showHub = false" />
+    <InteractiveMachineModal v-if="activeMachine" :game="game" :initial-kind="activeMachine" @updated="refresh" @say="say" @close="activeMachine = null" />
     <div v-if="photoMode" class="photo-bar">
       <button type="button" class="photo-snap" @click="snap3DPostcard">📸 拍下明信片 PNG</button>
       <button type="button" class="photo-exit" @click="photoMode = false">✕ 離開拍照</button>
