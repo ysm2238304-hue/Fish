@@ -90,6 +90,7 @@ export class FishSwarm {
   private swimmers: Swimmer[] = []
   private signature = ''
   private lastT: number | null = null
+  readonly boundsSphere: THREE_NS.Sphere
 
   constructor(
     private readonly T: THREE,
@@ -98,7 +99,11 @@ export class FishSwarm {
     /** The most fish this room holds (a jellyfish room holds one per tube). */
     private readonly capacity: number,
     private readonly loadTexture: (file: string, onReady: (t: THREE_NS.Texture) => void) => void,
-  ) {}
+  ) {
+    const union = new T.Box3()
+    for (const v of volumes) union.union(v)
+    this.boundsSphere = union.isEmpty() ? new T.Sphere(new T.Vector3(), 1) : union.getBoundingSphere(new T.Sphere())
+  }
 
   /** Show these fish picture files (extra ones beyond the capacity are left out). Rebuilds only when the set changes. */
   setFish(files: readonly string[]): void {
@@ -174,14 +179,18 @@ interface Bubble {
 /** Small bubbles rising through the water of a tank room. */
 export class Bubbles {
   private readonly tex: THREE_NS.Texture
-  private readonly layers: { points: THREE_NS.Points; box: Box; bubbles: Bubble[] }[] = []
+  private readonly layers: { points: THREE_NS.Points; minY: number; cx: number; cz: number; sizeY: number; bubbles: Bubble[] }[] = []
+  readonly boundsSphere: THREE_NS.Sphere
 
   constructor(
-    private readonly T: THREE,
+    T: THREE,
     parent: THREE_NS.Group,
     volumes: readonly Box[],
     perVolume = 14,
   ) {
+    const union = new T.Box3()
+    for (const v of volumes) union.union(v)
+    this.boundsSphere = union.isEmpty() ? new T.Sphere(new T.Vector3(), 1) : union.getBoundingSphere(new T.Sphere())
     const c = document.createElement('canvas')
     c.width = c.height = 32
     const ctx = c.getContext('2d')!
@@ -193,8 +202,11 @@ export class Bubbles {
     ctx.fillStyle = g
     ctx.fillRect(0, 0, 32, 32)
     this.tex = new T.CanvasTexture(c)
+    const size = new T.Vector3()
+    const center = new T.Vector3()
     for (const box of volumes) {
-      const size = box.getSize(new T.Vector3())
+      box.getSize(size)
+      box.getCenter(center)
       const bubbles: Bubble[] = Array.from({ length: perVolume }, (_, i) => ({
         x: (pseudo(i * 3 + 1) - 0.5) * size.x * 0.8,
         z: (pseudo(i * 3 + 2) - 0.5) * size.z * 0.6,
@@ -209,19 +221,19 @@ export class Bubbles {
       points.renderOrder = 6
       points.raycast = () => {}
       parent.add(points)
-      this.layers.push({ points, box, bubbles })
+      this.layers.push({ points, minY: box.min.y, cx: center.x, cz: center.z, sizeY: size.y, bubbles })
     }
   }
 
   update(t: number): void {
     for (const l of this.layers) {
-      const c = l.box.getCenter(new this.T.Vector3())
-      const size = l.box.getSize(new this.T.Vector3())
       const attr = l.points.geometry.getAttribute('position') as THREE_NS.BufferAttribute
-      l.bubbles.forEach((b, i) => {
+      const arr = l.bubbles
+      for (let i = 0; i < arr.length; i++) {
+        const b = arr[i]
         const u = (t * b.speed + b.phase) % 1
-        attr.setXYZ(i, c.x + b.x + Math.sin(t * 1.3 + b.phase * 9) * 0.03, l.box.min.y + u * size.y, c.z + b.z)
-      })
+        attr.setXYZ(i, l.cx + b.x + Math.sin(t * 1.3 + b.phase * 9) * 0.03, l.minY + u * l.sizeY, l.cz + b.z)
+      }
       attr.needsUpdate = true
     }
   }

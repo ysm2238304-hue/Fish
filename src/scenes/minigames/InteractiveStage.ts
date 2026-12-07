@@ -149,6 +149,8 @@ export class InteractiveStage {
   private pressedMedallion: THREE.Object3D | null = null
   private medallionBoard: THREE.Group | null = null
   private sparkParticles: Array<{ mesh: THREE.Mesh; vx: number; vy: number; vz: number; life: number }> = []
+  private sparkGeo: THREE.BufferGeometry | null = null
+  private sparkMat: THREE.Material | null = null
 
   // --- Machine 4: Photo Booth ---
   private boothCurtain: THREE.Object3D | null = null
@@ -182,9 +184,9 @@ export class InteractiveStage {
   ) {
     const w = Math.max(320, mountEl.clientWidth)
     const h = Math.max(240, mountEl.clientHeight)
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
     this.renderer.setSize(w, h)
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
     this.renderer.outputColorSpace = THREE.SRGBColorSpace
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping
     this.renderer.toneMappingExposure = 1.12
@@ -838,7 +840,28 @@ export class InteractiveStage {
     this.boothExiting = false
     if (this.boothFlashLight) this.boothFlashLight.intensity = 6.5
     this.renderer.render(this.scene, this.camera)
-    this.capturedDataUrl = this.renderer.domElement.toDataURL('image/png')
+    // Downscale into a compact 320x240 JPEG (~20KB) instead of full-res multi-MB PNG so localStorage autosave stays instant
+    const snapCanvas = document.createElement('canvas')
+    snapCanvas.width = 320
+    snapCanvas.height = 240
+    const sctx = snapCanvas.getContext('2d')
+    if (sctx) {
+      const src = this.renderer.domElement
+      const srcAspect = src.width / Math.max(1, src.height)
+      const dstAspect = snapCanvas.width / snapCanvas.height
+      let sx = 0, sy = 0, sw = src.width, sh = src.height
+      if (srcAspect > dstAspect) {
+        sw = src.height * dstAspect
+        sx = (src.width - sw) * 0.5
+      } else {
+        sh = src.width / dstAspect
+        sy = (src.height - sh) * 0.5
+      }
+      sctx.drawImage(src, sx, sy, sw, sh, 0, 0, snapCanvas.width, snapCanvas.height)
+      this.capturedDataUrl = snapCanvas.toDataURL('image/jpeg', 0.82)
+    } else {
+      this.capturedDataUrl = this.renderer.domElement.toDataURL('image/jpeg', 0.82)
+    }
 
     const img = new Image()
     img.onload = () => {
@@ -1305,7 +1328,9 @@ export class InteractiveStage {
       if (this.crankHeld && this.pressProgress >= 0.35 && this.pressProgress <= 0.72) {
         this.director.shake(0.014, 0.1)
         if (Math.random() < 0.45) {
-          const spark = new THREE.Mesh(new THREE.OctahedronGeometry(0.012), toonMat(0xffe066, { emissive: 0xffc300 }))
+          if (!this.sparkGeo) this.sparkGeo = new THREE.OctahedronGeometry(0.012)
+          if (!this.sparkMat) this.sparkMat = toonMat(0xffe066, { emissive: 0xffc300 })
+          const spark = new THREE.Mesh(this.sparkGeo, this.sparkMat)
           spark.position.set(-0.04 + (Math.random() - 0.5) * 0.08, 1.15, 0.14)
           this.scene.add(spark)
           this.sparkParticles.push({
@@ -1510,6 +1535,10 @@ export class InteractiveStage {
         mat.dispose()
       }
     })
+    this.sparkGeo?.dispose()
+    this.sparkGeo = null
+    this.sparkMat?.dispose()
+    this.sparkMat = null
     this.cache.clear()
     this.renderer.forceContextLoss?.()
     this.renderer.dispose()

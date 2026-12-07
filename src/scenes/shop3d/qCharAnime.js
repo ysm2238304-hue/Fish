@@ -537,16 +537,16 @@ function createOutline(mesh, material) {
   return outline
 }
 
-export function applyAnimeStyle(root) {
+export function applyAnimeStyle(root, withOutline = true) {
   const converted = new Map()
   const meshes = []
   root.traverse((o) => { if (o.isMesh) meshes.push(o) })
-  const outlineMat = new THREE.MeshBasicMaterial({ color: OUTLINE_COLOR, side: THREE.BackSide })
+  const outlineMat = withOutline ? new THREE.MeshBasicMaterial({ color: OUTLINE_COLOR, side: THREE.BackSide }) : null
   for (const mesh of meshes) {
     const m = mesh.material
     if (!converted.has(m)) converted.set(m, toToon(m))
     mesh.material = converted.get(m)
-    if (mesh.userData.noOutline || m.transparent) continue
+    if (!withOutline || mesh.userData.noOutline || m.transparent) continue
     mesh.geometry.computeBoundingSphere()
     const size = mesh.geometry.boundingSphere.radius * Math.max(mesh.scale.x, mesh.scale.y, mesh.scale.z)
     if (size < 0.045) continue // 小零件不描邊，避免糊成黑點

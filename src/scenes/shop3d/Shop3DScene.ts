@@ -105,7 +105,6 @@ const PENGUIN_HEIGHT = { full: 1.25, legacy: 0.85 }
 const PENGUIN_AT: Point2 = { x: SHOP.x, z: SHOP.z - 0.55 }
 const BIG_TANK_FISH = 6
 const VISITOR_SPEED = 1.3
-const VISITOR_HEIGHT = { full: 1.25, legacy: 0.9 }
 const DEFAULT_KEEPER = 'keeper_01'
 const TAP_SLOP_PX = 8
 const WARM = 0xfff1e2 // multiplied into the 2D characters so they sit in the room's light
@@ -128,7 +127,7 @@ interface Runtime {
   swarms: { zone: Zone; swarm: FishSwarm }[]
   bubbles: Bubbles[]
   labels: Map<string, { set(text: string): void; text: string }>
-  visitors: { amp: number; state: Visitor; bb: Billboard; rig3d: QCharRig; yaw: number; action: QCharAction; actionUntil: number; displayName: string; sprite: CharacterSprite; emote: THREE_NS.Sprite; emoteUntil: number; speech: THREE_NS.Sprite; speechUntil: number; nextSpeechAt: number; extra: boolean; charmRank: number; active: boolean; leaving: boolean }[]
+  visitors: { amp: number; state: Visitor; preset: Record<string, unknown>; rig3d: QCharRig | null; yaw: number; action: QCharAction; actionUntil: number; displayName: string; emote: THREE_NS.Sprite; emoteUntil: number; speech: THREE_NS.Sprite; speechUntil: number; nextSpeechAt: number; extra: boolean; charmRank: number; active: boolean; leaving: boolean }[]
   staff3d: Map<string, { id: string; name: string; role: string; rig: QCharRig; pos: Point2; target: Point2; yaw: number; waitUntil: number; action: QCharAction }>
   visitorControl: VisitorControl
   textures: Map<string, THREE_NS.Texture>
@@ -162,6 +161,11 @@ interface Runtime {
   lastDayNightAt: number
   /** The shadow region last applied, so the shadow box is only rebuilt when it changes. */
   sunAt: { x: number; z: number; half: number }
+  frustum: THREE_NS.Frustum
+  projScreenMatrix: THREE_NS.Matrix4
+  tmpSphere: THREE_NS.Sphere
+  tmpCamDir: THREE_NS.Vector3
+  tmpCamLook: THREE_NS.Vector3
 }
 
 export class Shop3DScene implements Scene {
@@ -727,6 +731,11 @@ export class Shop3DScene implements Scene {
       hemi,
       lastDayNightAt: 0,
       sunAt: { x: NaN, z: NaN, half: 0 },
+      frustum: new T.Frustum(),
+      projScreenMatrix: new T.Matrix4(),
+      tmpSphere: new T.Sphere(new T.Vector3(), 1.4),
+      tmpCamDir: new T.Vector3(CAM_DIR.x, CAM_DIR.y, CAM_DIR.z).normalize(),
+      tmpCamLook: new T.Vector3(),
     }
     rt.billboards.push(rt.keeper)
 
@@ -807,18 +816,14 @@ export class Shop3DScene implements Scene {
       const charmRank = i >= VISITOR_COUNT && !extra ? i - VISITOR_COUNT + 1 : 0
       const wait = extra || charmRank > 0
       const start = wait ? ENTRANCE : VISIT_SPOTS[Math.floor(Math.random() * VISIT_SPOTS.length)] // (base spots only: the market may be closed)
-      const bb = createBillboard(T, { tint: WARM, shadow: 0.25 })
-      bb.root.position.set(start.x, 0, start.z)
-      bb.root.visible = false
-      rt.billboards.push(bb)
-      scene.add(bb.root)
-      const preset = visitorPresets[i % visitorPresets.length] ?? QCharEngine.PRESETS[1]
-      const rig3d = QCharEngine.build(T, preset, 'game')
-      rig3d.root.position.set(start.x, groundHeight(start.x, start.z), start.z)
-      rig3d.root.visible = !wait
-      scene.add(rig3d.root)
-      const sprite = new CharacterSprite(bb, VISITOR_HEIGHT, load)
-      sprite.setKey(file.replace(/\.webp$/, ''))
+      const preset = (visitorPresets[i % visitorPresets.length] ?? QCharEngine.PRESETS[1]) as Record<string, unknown>
+      let rig3d: QCharRig | null = null
+      if (!wait) {
+        rig3d = QCharEngine.build(T, preset, 'game')
+        rig3d.root.position.set(start.x, groundHeight(start.x, start.z), start.z)
+        rig3d.root.visible = true
+        scene.add(rig3d.root)
+      }
       const emote = new T.Sprite(new T.SpriteMaterial({ transparent: true, depthTest: false }))
       emote.visible = false
       emote.scale.set(0.34, 0.34, 1)
@@ -831,13 +836,12 @@ export class Shop3DScene implements Scene {
       rt.visitors.push({
         amp: 0,
         state: createVisitor(`v${i}`, file, start, wait ? 0 : Math.random() * 3000),
-        bb,
+        preset,
         rig3d,
         yaw: 0,
         action: 'idle',
         actionUntil: 0,
         displayName: String(preset.name || '水族館遊客'),
-        sprite,
         emote,
         emoteUntil: 0,
         speech,
@@ -913,6 +917,17 @@ export class Shop3DScene implements Scene {
     return s
   }
 
+  /** Lazily build a visitor's 3D Q-character rig the first time they actually walk into the hall. */
+  private ensureVisitorRig(rt: Runtime, v: Runtime['visitors'][number]): QCharRig {
+    if (!v.rig3d) {
+      const rig = QCharEngine.build(rt.T, v.preset, 'game')
+      rig.root.position.set(v.state.pos.x, groundHeight(v.state.pos.x, v.state.pos.z), v.state.pos.z)
+      rt.scene.add(rig.root)
+      v.rig3d = rig
+    }
+    return v.rig3d
+  }
+
   /** An order was handed in: extra visitors walk in at the entrance; when it is over they walk out again. */
   private syncRush(rt: Runtime): void {
     const rush = rushActive(this.game.save.orderDoneAt, Date.now())
@@ -925,7 +940,6 @@ export class Shop3DScene implements Scene {
         v.active = true
         v.leaving = false
         v.state = createVisitor(v.state.id, v.state.file, ENTRANCE, 400 * k++)
-        v.bb.root.visible = true
       } else if (!rush && v.active && !v.leaving) {
         v.leaving = true
         v.state = { ...v.state, route: findPath(v.state.pos, ENTRANCE, rt.obstacles, HALL_BOUNDS), waitMs: 0 }
@@ -947,7 +961,6 @@ export class Shop3DScene implements Scene {
         v.active = true
         v.leaving = false
         v.state = createVisitor(v.state.id, v.state.file, ENTRANCE, 400 * k++)
-        v.bb.root.visible = true
       } else if (v.charmRank > want && v.active && !v.leaving) {
         v.leaving = true
         v.state = { ...v.state, route: findPath(v.state.pos, ENTRANCE, rt.obstacles, HALL_BOUNDS), waitMs: 0 }
@@ -1289,10 +1302,12 @@ export class Shop3DScene implements Scene {
   private updateCamera(): void {
     const rt = this.rt
     if (!rt) return
-    const dir = new rt.T.Vector3(CAM_DIR.x, CAM_DIR.y, CAM_DIR.z).normalize()
-    const look = new rt.T.Vector3(this.camTarget.x, 0, this.camTarget.z)
-    rt.camera.position.copy(look).addScaledVector(dir, this.camDist)
-    rt.camera.lookAt(look)
+    rt.tmpCamLook.set(this.camTarget.x, 0, this.camTarget.z)
+    rt.camera.position.copy(rt.tmpCamLook).addScaledVector(rt.tmpCamDir, this.camDist)
+    rt.camera.lookAt(rt.tmpCamLook)
+    rt.camera.updateMatrixWorld()
+    rt.projScreenMatrix.multiplyMatrices(rt.camera.projectionMatrix, rt.camera.matrixWorldInverse)
+    rt.frustum.setFromProjectionMatrix(rt.projScreenMatrix)
   }
 
   private resize(): void {
@@ -1465,7 +1480,7 @@ export class Shop3DScene implements Scene {
     let best: Runtime['visitors'][number] | null = null
     let bestDistSq = Infinity
     for (const v of rt.visitors) {
-      if (!v.active) continue
+      if (!v.active || !v.rig3d) continue
       const p = v.rig3d.root.position
       vBox.min.set(p.x - 0.36, p.y, p.z - 0.36)
       vBox.max.set(p.x + 0.36, p.y + 1.58, p.z + 0.36)
@@ -1858,8 +1873,7 @@ export class Shop3DScene implements Scene {
         // at the way out: gone
         v.active = false
         v.leaving = false
-        v.bb.root.visible = false
-        v.rig3d.root.visible = false
+        if (v.rig3d) v.rig3d.root.visible = false
         v.emote.visible = false
         v.speech.visible = false
         continue
@@ -1895,16 +1909,21 @@ export class Shop3DScene implements Scene {
         v.speech.position.set(v.state.pos.x, yBase + 2.05, v.state.pos.z)
       }
       v.amp = settle(v.amp, v.state.moving, dt)
+      const rig3d = this.ensureVisitorRig(rt, v)
       const vy = groundHeight(v.state.pos.x, v.state.pos.z)
-      const dx = v.state.pos.x - v.rig3d.root.position.x
-      const dz = v.state.pos.z - v.rig3d.root.position.z
+      const dx = v.state.pos.x - rig3d.root.position.x
+      const dz = v.state.pos.z - rig3d.root.position.z
       if (v.state.moving && Math.hypot(dx, dz) > 0.001) v.yaw = Math.atan2(dx, dz)
-      v.rig3d.root.visible = v.active
-      v.rig3d.root.position.set(v.state.pos.x, vy, v.state.pos.z)
-      const vDiff = ((v.yaw - v.rig3d.root.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI
-      v.rig3d.root.rotation.y += vDiff * Math.min(1, dtSec * 12)
-      const vAction: QCharAction = v.state.moving ? 'walk' : this.clock < v.actionUntil ? v.action : 'idle'
-      QCharEngine.animate(v.rig3d, vAction, this.clock, dtSec)
+      rig3d.root.visible = v.active
+      rig3d.root.position.set(v.state.pos.x, vy, v.state.pos.z)
+      const vDiff = ((v.yaw - rig3d.root.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI
+      rig3d.root.rotation.y += vDiff * Math.min(1, dtSec * 12)
+      rt.tmpSphere.center.set(v.state.pos.x, vy + 0.8, v.state.pos.z)
+      rt.tmpSphere.radius = 1.4
+      if (rt.frustum.intersectsSphere(rt.tmpSphere)) {
+        const vAction: QCharAction = v.state.moving ? 'walk' : this.clock < v.actionUntil ? v.action : 'idle'
+        QCharEngine.animate(rig3d, vAction, this.clock, dtSec)
+      }
     }
     for (const [uid, rem] of this.propBounces) {
       const next = rem - dtSec
@@ -1918,16 +1937,21 @@ export class Shop3DScene implements Scene {
         this.propBounces.set(uid, next)
       }
     }
-    for (const s of rt.swarms) s.swarm.update(this.clock)
-    for (const b of rt.bubbles) b.update(this.clock)
+    for (const s of rt.swarms) {
+      if (rt.frustum.intersectsSphere(s.swarm.boundsSphere)) s.swarm.update(this.clock)
+    }
+    for (const b of rt.bubbles) {
+      if (rt.frustum.intersectsSphere(b.boundsSphere)) b.update(this.clock)
+    }
     for (const rig of rt.tankRigs.values()) {
-      rig.swarm.update(this.clock)
-      rig.bubbles.update(this.clock)
+      if (rt.frustum.intersectsSphere(rig.swarm.boundsSphere)) rig.swarm.update(this.clock)
+      if (rt.frustum.intersectsSphere(rig.bubbles.boundsSphere)) rig.bubbles.update(this.clock)
     }
     for (const st of rt.staff3d.values()) {
       const dx = st.target.x - st.pos.x
       const dz = st.target.z - st.pos.z
       const dist = Math.hypot(dx, dz)
+      let stAction: QCharAction = 'walk'
       if (dist > 0.25) {
         const step = Math.min(dist, 1.35 * dtSec)
         st.pos = { x: st.pos.x + (dx / dist) * step, z: st.pos.z + (dz / dist) * step }
@@ -1935,15 +1959,18 @@ export class Shop3DScene implements Scene {
         const sDiff = ((st.yaw - st.rig.root.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI
         st.rig.root.rotation.y += sDiff * Math.min(1, dtSec * 10)
         st.rig.root.position.set(st.pos.x, groundHeight(st.pos.x, st.pos.z), st.pos.z)
-        QCharEngine.animate(st.rig, 'walk', this.clock, dtSec)
       } else {
         if (this.clock >= st.waitUntil) {
           st.target = VISIT_SPOTS[Math.floor(Math.random() * VISIT_SPOTS.length)]
           st.waitUntil = this.clock + 4 + Math.random() * 5
           st.action = st.id === 'staff_guide' ? 'guide' : 'wave'
         }
-        const act: QCharAction = this.clock < this.showUntil ? 'cheer' : st.action
-        QCharEngine.animate(st.rig, act, this.clock, dtSec)
+        stAction = this.clock < this.showUntil ? 'cheer' : st.action
+      }
+      rt.tmpSphere.center.set(st.pos.x, st.rig.root.position.y + 0.8, st.pos.z)
+      rt.tmpSphere.radius = 1.4
+      if (rt.frustum.intersectsSphere(rt.tmpSphere)) {
+        QCharEngine.animate(st.rig, stAction, this.clock, dtSec)
       }
     }
     if (rt.staff3d.has('staff_keeper') && now - this.lastStaffCleanAt > 15_000) {
@@ -2018,7 +2045,6 @@ export class Shop3DScene implements Scene {
           v.active = true
           v.leaving = false
           v.state = createVisitor(v.state.id, v.state.file, ENTRANCE, 420 * k++)
-          v.bb.root.visible = true
         }
       }
     }

@@ -262,12 +262,12 @@ import { applyAnimeStyle, createAnimeKit, mergeRigMeshes, normalizeConfig } from
     // 2. 雕塑級幾何工具（支援 LOD 面數切換 + 真立體百褶裙 + 彎曲髮束）
     // =========================================================================
     function seg(highVal, gameVal) {
-      return currentLod === 'game' ? gameVal : highVal;
+      return currentLod === 'game' ? Math.max(4, Math.round(gameVal * 0.62)) : highVal;
     }
 
     function createCapsuleGeometry(radius, length, capSub = 8, radSeg = 18) {
-      const cSub = seg(capSub, Math.max(4, Math.floor(capSub * 0.55)));
-      const rSeg = seg(radSeg, Math.max(8, Math.floor(radSeg * 0.6)));
+      const cSub = seg(capSub, Math.max(4, Math.floor(capSub * 0.5)));
+      const rSeg = seg(radSeg, Math.max(7, Math.floor(radSeg * 0.55)));
       const points = [];
       const halfLen = length / 2;
       for (let i = 0; i <= cSub; i++) {
@@ -530,7 +530,7 @@ import { applyAnimeStyle, createAnimeKit, mergeRigMeshes, normalizeConfig } from
 
     function createChibiCharacter(config) {
       const root = createChibiBase(normalizeConfig(config));
-      applyAnimeStyle(root);
+      applyAnimeStyle(root, currentLod !== 'game');
       mergeRigMeshes(root);
       return root;
     }
