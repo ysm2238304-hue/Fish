@@ -573,9 +573,10 @@ export class Shop3DScene implements Scene {
       return
     }
 
+    const smooth = this.qualityMode === 'smooth'
     const renderer = new T.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' })
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
-    renderer.shadowMap.enabled = true
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, smooth ? 1.2 : 1.5))
+    renderer.shadowMap.enabled = !smooth
     renderer.shadowMap.type = T.PCFShadowMap
     const canvas = renderer.domElement
     canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none'
@@ -586,7 +587,7 @@ export class Shop3DScene implements Scene {
     const hemi = new T.HemisphereLight(0xf0f7ff, 0xe3d2b8, 1.6)
     scene.add(hemi)
     const sun = new T.DirectionalLight(0xfff0d6, 2.3)
-    sun.castShadow = true
+    sun.castShadow = !smooth
     sun.shadow.mapSize.set(1536, 1536)
     sun.shadow.bias = -0.0005
     sun.shadow.normalBias = 0.03
@@ -2004,6 +2005,21 @@ export class Shop3DScene implements Scene {
     this.updateSun()
     rt.renderer.render(rt.scene, rt.camera)
     this.raf = requestAnimationFrame(this.frame)
+  }
+
+  private qualityMode: 'smooth' | 'high' = 'high'
+
+  /** Switch between ultra-smooth mode (no real-time shadow pass, DPR <= 1.2) and high quality (1536 shadows, DPR <= 1.5). */
+  setQuality(mode: 'smooth' | 'high'): void {
+    this.qualityMode = mode
+    const rt = this.rt
+    if (!rt) return
+    const smooth = mode === 'smooth'
+    rt.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, smooth ? 1.2 : 1.5))
+    rt.renderer.shadowMap.enabled = !smooth
+    rt.sun.castShadow = !smooth
+    rt.renderer.shadowMap.needsUpdate = !smooth
+    this.resize()
   }
 
   /** Allow the HUD clock widget to preview dawn/day/sunset/night or follow real-world time. */

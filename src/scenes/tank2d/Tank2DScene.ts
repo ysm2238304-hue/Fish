@@ -136,7 +136,7 @@ export class Tank2DScene implements Scene {
   private resize(): void {
     const canvas = this.canvas
     if (!canvas) return
-    const dpr = window.devicePixelRatio || 1
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
     const w = canvas.clientWidth || 300
     const h = canvas.clientHeight || 300
     canvas.width = Math.max(1, Math.round(w * dpr))

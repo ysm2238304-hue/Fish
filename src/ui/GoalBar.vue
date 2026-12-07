@@ -26,9 +26,7 @@ defineEmits<{ claim: [] }>()
   align-items: center;
   gap: 0.65rem;
   padding: 0.32rem 0.9rem;
-  background: rgba(255, 249, 230, 0.86);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(255, 249, 230, 0.95);
   border: 1.5px solid rgba(217, 166, 115, 0.45);
   border-radius: 999px;
   box-shadow: 0 4px 14px rgba(24, 52, 78, 0.12);

@@ -163,6 +163,7 @@ function show(id: SceneId): void {
   try {
     manager?.switchTo(id)
     active.value = id
+    if (id === 'aquarium3d') manager?.scene()?.setQuality?.(qualityMode.value)
   } catch (e) {
     if (id === 'tank2d') throw e
     console.warn('could not show', id, e)
@@ -235,13 +236,24 @@ function say(text: string): void {
   toastTimer = window.setTimeout(() => (toast.value = ''), 2500)
 }
 
+let lastInvSig = ''
+let lastStockSig = ''
+
 function refresh(): void {
   const prevCoins = coins.value
   name.value = props.game.save.player.name
   coins.value = props.game.save.player.coins
   if (coins.value > prevCoins) playCoin()
-  inventory.value = { ...props.game.save.inventory }
-  stock.value = { ...props.game.save.furnitureStock }
+  const invSig = Object.entries(props.game.save.inventory).map(([k, v]) => `${k}:${v}`).join('|')
+  if (invSig !== lastInvSig) {
+    lastInvSig = invSig
+    inventory.value = { ...props.game.save.inventory }
+  }
+  const stockSig = Object.entries(props.game.save.furnitureStock).map(([k, v]) => `${k}:${v}`).join('|')
+  if (stockSig !== lastStockSig) {
+    lastStockSig = stockSig
+    stock.value = { ...props.game.save.furnitureStock }
+  }
   placedCount.value = props.game.save.furniture.length
   fishCount.value = props.game.save.fish.length
   qPortrait.value = (props.game.save.player as { qPortrait?: string }).qPortrait ?? null
@@ -436,6 +448,8 @@ onMounted(() => {
       }),
   })
   show('aquarium3d')
+  manager?.scene()?.setQuality?.(qualityMode.value)
+  if (anyFullscreenModal.value) manager?.scene()?.stop()
   timer = window.setInterval(() => {
     nowTick.value = Date.now()
     props.game.tick(nowTick.value)
@@ -444,12 +458,42 @@ onMounted(() => {
   }, 1000)
 })
 
+const qualityMode = ref<'smooth' | 'high'>((() => {
+  try {
+    return localStorage.getItem('fish_quality_mode') === 'smooth' ? 'smooth' : 'high'
+  } catch {
+    return 'high'
+  }
+})())
+
+function toggleQuality(): void {
+  qualityMode.value = qualityMode.value === 'high' ? 'smooth' : 'high'
+  try {
+    localStorage.setItem('fish_quality_mode', qualityMode.value)
+  } catch {
+    // ignore storage errors
+  }
+  manager?.scene()?.setQuality?.(qualityMode.value)
+  say(qualityMode.value === 'smooth' ? '⚡ 已切換「極速流暢」模式（關閉即時陰影＋降解析度）' : '🎨 已切換「高畫質」模式（開啟 1536 柔和陰影）')
+}
+
 const activeMachine = ref<MachineKind | null>(null)
-watch(activeMachine, (open) => {
+const anyFullscreenModal = computed(
+  () =>
+    !!activeMachine.value ||
+    showCharacter.value ||
+    showShop.value ||
+    showInventory.value ||
+    showHub.value ||
+    showOrders.value ||
+    showMemorial.value ||
+    showBackup.value,
+)
+watch(anyFullscreenModal, (paused) => {
   if (active.value !== 'aquarium3d') return
   const s = manager?.scene()
   if (!s) return
-  if (open) s.stop()
+  if (paused) s.stop()
   else s.start()
 })
 const nearMachine = ref<{ kind: MachineKind; label: string; icon: string; cost: number } | null>(null)
@@ -664,6 +708,9 @@ onBeforeUnmount(() => {
             </button>
             <button type="button" :title="muted ? '開啟音效' : '靜音'" :aria-label="muted ? '開啟音效' : '靜音'" @click="!editHud && onToggleMute()">
               <CuteIcon :name="muted ? 'soundOff' : 'soundOn'" :size="30" /><span class="h-txt">音效</span>
+            </button>
+            <button v-if="active === 'aquarium3d'" type="button" :class="{ on: qualityMode === 'smooth' }" :title="qualityMode === 'smooth' ? '目前：極速流暢（點擊切換高畫質）' : '目前：高畫質（點擊切換極速流暢）'" @click="!editHud && toggleQuality()">
+              <span class="h-ico">{{ qualityMode === 'smooth' ? '⚡' : '🎨' }}</span><span class="h-txt">{{ qualityMode === 'smooth' ? '流暢' : '高畫質' }}</span>
             </button>
             <button type="button" title="快捷鍵說明 (快捷鍵 ?)" aria-label="快捷鍵說明" @click="!editHud && (showHelp = true)">
               <CuteIcon name="help" :size="30" /><span class="h-txt">說明</span>
@@ -896,9 +943,7 @@ textarea {
   flex-wrap: wrap;
   gap: 0.45rem 0.85rem;
   padding: 0.45rem 0.85rem;
-  background: rgba(250, 246, 236, 0.84);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: rgba(250, 246, 236, 0.94);
   border: 1.5px solid rgba(46, 84, 132, 0.22);
   border-radius: 20px;
   box-shadow: 0 6px 22px rgba(24, 52, 78, 0.14);
@@ -1012,9 +1057,7 @@ textarea {
   justify-content: center;
   gap: 0.35rem;
   padding: 0.3rem 0.45rem;
-  background: rgba(250, 246, 236, 0.8);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(250, 246, 236, 0.94);
   border: 1.5px solid rgba(46, 84, 132, 0.18);
   border-radius: 999px;
   box-shadow: 0 4px 16px rgba(24, 52, 78, 0.12);
@@ -1126,10 +1169,9 @@ textarea {
   max-width: 18rem;
   padding: 0.42rem 0.72rem;
   border-radius: 12px;
-  background: rgba(10, 34, 56, 0.88);
+  background: rgba(10, 34, 56, 0.94);
   border: 1px solid rgba(112, 214, 255, 0.45);
   box-shadow: 0 8px 24px rgba(0, 14, 28, 0.42);
-  backdrop-filter: blur(8px);
   color: #eef9ff;
 }
 .hover-tip strong {
@@ -1156,10 +1198,9 @@ textarea {
   gap: 0.55rem;
   padding: 0.36rem 0.72rem 0.36rem 0.38rem;
   border-radius: 22px;
-  background: linear-gradient(145deg, rgba(10, 38, 64, 0.86), rgba(7, 25, 44, 0.9));
+  background: linear-gradient(145deg, rgba(10, 38, 64, 0.94), rgba(7, 25, 44, 0.96));
   border: 1px solid rgba(118, 214, 255, 0.42);
   box-shadow: 0 8px 24px rgba(0, 14, 30, 0.4);
-  backdrop-filter: blur(10px);
   color: #effaff;
 }
 .avatar-frame {
@@ -1292,10 +1333,9 @@ textarea {
   gap: 0.34rem;
   padding: 0.34rem 0.44rem;
   border-radius: 22px;
-  background: linear-gradient(145deg, rgba(10, 38, 64, 0.88), rgba(7, 25, 44, 0.92));
+  background: linear-gradient(145deg, rgba(10, 38, 64, 0.94), rgba(7, 25, 44, 0.96));
   border: 1px solid rgba(118, 214, 255, 0.42);
   box-shadow: 0 8px 24px rgba(0, 14, 30, 0.42);
-  backdrop-filter: blur(10px);
 }
 .pill-group button {
   position: relative;
@@ -1479,10 +1519,9 @@ textarea {
   gap: 0.45rem;
   padding: 0.34rem 0.72rem;
   border-radius: 999px;
-  background: linear-gradient(145deg, rgba(10, 38, 64, 0.86), rgba(7, 25, 44, 0.92));
+  background: linear-gradient(145deg, rgba(10, 38, 64, 0.94), rgba(7, 25, 44, 0.96));
   border: 1px solid rgba(118, 214, 255, 0.4);
   box-shadow: 0 8px 22px rgba(0, 14, 30, 0.36);
-  backdrop-filter: blur(10px);
   color: #e8f7ff;
   font-size: 0.78rem;
 }

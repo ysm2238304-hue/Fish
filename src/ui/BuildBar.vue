@@ -125,10 +125,9 @@ function dragOutSlot(id: string): void {
   gap: 0.38rem;
   padding: 0.55rem 0.75rem;
   border-radius: 18px;
-  background: linear-gradient(155deg, rgba(10, 36, 60, 0.92), rgba(6, 22, 40, 0.94));
+  background: linear-gradient(155deg, rgba(10, 36, 60, 0.95), rgba(6, 22, 40, 0.97));
   border: 1px solid rgba(118, 214, 255, 0.42);
   box-shadow: 0 12px 34px rgba(0, 12, 26, 0.55);
-  backdrop-filter: blur(10px);
   color: #eaf7ff;
   font-size: 0.84rem;
 }

@@ -50,6 +50,25 @@ export function peekFurnitureThumb(id: string): string | undefined {
   return cache.get(id)
 }
 
+function disposeObject(obj: THREE.Object3D): void {
+  obj.traverse((child) => {
+    const mesh = child as THREE.Mesh
+    if (!mesh.isMesh) return
+    mesh.geometry?.dispose()
+    const mats = Array.isArray(mesh.material) ? mesh.material : mesh.material ? [mesh.material] : []
+    for (const m of mats) {
+      if (m.userData?.__sharedMaterial) continue
+      const anyMat = m as THREE.MeshStandardMaterial
+      anyMat.map?.dispose()
+      anyMat.alphaMap?.dispose()
+      anyMat.emissiveMap?.dispose()
+      anyMat.normalMap?.dispose()
+      anyMat.bumpMap?.dispose()
+      m.dispose()
+    }
+  })
+}
+
 export function getFurnitureThumb(id: string): Promise<string> {
   const hit = cache.get(id)
   if (hit) return Promise.resolve(hit)
@@ -67,15 +86,15 @@ export function getFurnitureThumb(id: string): Promise<string> {
           resolve(cache.get(id)!)
           return
         }
+        let model: THREE.Object3D | null = null
         try {
           const r = getRig()
-          let model: THREE.Object3D
           if (isCustomMachineModel(id)) {
-            model = buildInteractiveMachine3D(THREE, id)
+            model = buildInteractiveMachine3D(THREE, id, false)
           } else {
             const gltf = await r.loader.loadAsync(url)
             model = gltf.scene
-            applyAnimeToonStyle(THREE, model, { outline: true })
+            applyAnimeToonStyle(THREE, model, { outline: false })
           }
           r.holder.clear()
           r.holder.add(model)
@@ -99,10 +118,15 @@ export function getFurnitureThumb(id: string): Promise<string> {
           r.renderer.render(r.scene, r.camera)
           const dataUrl = r.renderer.domElement.toDataURL('image/png')
           r.holder.clear()
+          disposeObject(model)
+          model = null
 
           cache.set(id, dataUrl)
           resolve(dataUrl)
+          // Yield a frame so bulk shop thumbnails don't freeze UI interactions
+          await new Promise<void>((res) => setTimeout(res, 0))
         } catch {
+          if (model) disposeObject(model)
           resolve('')
         } finally {
           inflight.delete(id)

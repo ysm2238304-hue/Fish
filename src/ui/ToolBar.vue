@@ -77,9 +77,7 @@ const feedId = computed(() => (props.tool.tool === 'feed' ? props.tool.foodId : 
   align-items: center;
   gap: 0.4rem;
   padding: 0.45rem 0.75rem;
-  background: rgba(250, 246, 236, 0.86);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: rgba(250, 246, 236, 0.95);
   border: 1.5px solid rgba(46, 84, 132, 0.22);
   border-radius: 24px;
   box-shadow: 0 8px 28px rgba(24, 52, 78, 0.2);
@@ -91,9 +89,7 @@ const feedId = computed(() => (props.tool.tool === 'feed' ? props.tool.foodId : 
   transform: translateX(-50%);
   max-width: 92vw;
   padding: 0.4rem 0.75rem;
-  background: rgba(250, 246, 236, 0.92);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: rgba(250, 246, 236, 0.96);
   border: 1.5px solid rgba(46, 84, 132, 0.2);
   border-radius: 18px;
   box-shadow: 0 6px 20px rgba(24, 52, 78, 0.16);
