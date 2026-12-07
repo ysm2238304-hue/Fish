@@ -41,7 +41,7 @@ export interface ClawCabinetHandles {
  * Origin at (0, 0, 0) with rubber leveling feet resting flush on Y = 0.
  * Real enclosed drop chute pit at x in [-0.46, -0.06], z in [0.06, 0.46].
  */
-export function buildClawCabinet3D(T: THREE, opts?: { includeHallPlushies?: boolean }): ClawCabinetHandles {
+export function buildClawCabinet3D(T: THREE, opts?: { includeHallPlushies?: boolean; outline?: boolean }): ClawCabinetHandles {
   const root = new T.Group()
   root.name = 'interactive_claw_machine'
 
@@ -249,7 +249,7 @@ export function buildClawCabinet3D(T: THREE, opts?: { includeHallPlushies?: bool
     }
   }
 
-  applyAnimeToonStyle(T, root, { outline: true })
+  applyAnimeToonStyle(T, root, { outline: opts?.outline ?? true })
   root.add(createContactShadow(T, 0.72, 0.64, 0.26))
   return { root, railX, gantry, rope, head, prongs, joystick, chuteFlap: flapPivot }
 }
@@ -266,7 +266,7 @@ export interface CoinPressCabinetHandles {
  * Shared deluxe rounded-bevel anime Coin Press cabinet (used by BOTH 3D hall and first-person stage).
  * Roller centerline at x = -0.04, z = 0.08; hand crank axle connects directly into roller housing.
  */
-export function buildCoinPressCabinet3D(T: THREE): CoinPressCabinetHandles {
+export function buildCoinPressCabinet3D(T: THREE, opts?: { outline?: boolean }): CoinPressCabinetHandles {
   const root = new T.Group()
   root.name = 'interactive_coin_press'
 
@@ -400,7 +400,7 @@ export function buildCoinPressCabinet3D(T: THREE): CoinPressCabinetHandles {
   trayLip.position.set(-0.04, 0.36, 0.41)
   root.add(chuteFrame, chuteRecess, chuteRamp, tray, trayLip)
 
-  applyAnimeToonStyle(T, root, { outline: true })
+  applyAnimeToonStyle(T, root, { outline: opts?.outline ?? true })
   root.add(createContactShadow(T, 0.54, 0.46, 0.26))
   return { root, rollerA, rollerB, dial, wheel }
 }
@@ -416,7 +416,7 @@ export interface PhotoBoothCabinetHandles {
  * Shared deluxe rounded-bevel anime Photo Booth (used by BOTH 3D hall and first-person stage).
  * Includes floor plinth, brass curtain rod + pleated curtain, non-clipping ring light, stool, and framed photo-exit slot.
  */
-export function buildPhotoBoothCabinet3D(T: THREE, opts?: { includeHallBackdrop?: boolean }): PhotoBoothCabinetHandles {
+export function buildPhotoBoothCabinet3D(T: THREE, opts?: { includeHallBackdrop?: boolean; outline?: boolean }): PhotoBoothCabinetHandles {
   const root = new T.Group()
   root.name = 'interactive_photo_booth'
 
@@ -477,7 +477,8 @@ export function buildPhotoBoothCabinet3D(T: THREE, opts?: { includeHallBackdrop?
   camMount.add(ringLight, lens)
   const flashLight = new T.PointLight(0xfff8e6, 0, 5)
   flashLight.position.set(0.05, 1.32, 0.14)
-  root.add(camMount, flashLight)
+  root.add(camMount)
+  if (!opts?.includeHallBackdrop) root.add(flashLight)
 
   // Cute pastel-yellow swivel stool inside booth resting on plinth (y = 0.06)
   const stoolBase = new T.Mesh(new T.CylinderGeometry(0.14, 0.18, 0.04, 14), brassMat)
@@ -506,7 +507,7 @@ export function buildPhotoBoothCabinet3D(T: THREE, opts?: { includeHallBackdrop?
     root.add(backdropPanel)
   }
 
-  applyAnimeToonStyle(T, root, { outline: true })
+  applyAnimeToonStyle(T, root, { outline: opts?.outline ?? true })
   root.add(createContactShadow(T, 0.74, 0.66, 0.26))
   return { root, curtain, ringLight, flashLight }
 }
@@ -515,12 +516,12 @@ export function buildPhotoBoothCabinet3D(T: THREE, opts?: { includeHallBackdrop?
  * Build full cel-shaded anime 3D cabinet models for the interactive facilities in the 3D hall & thumbnails.
  * Origin is centered horizontally at (0, 0, 0) with the bottom resting on Y = 0.
  */
-export function buildInteractiveMachine3D(T: THREE, itemId: string): THREE_NS.Group {
+export function buildInteractiveMachine3D(T: THREE, itemId: string, outline = true): THREE_NS.Group {
   if (itemId === 'interactive_claw_machine') {
-    return buildClawCabinet3D(T, { includeHallPlushies: true }).root
+    return buildClawCabinet3D(T, { includeHallPlushies: true, outline }).root
   }
   if (itemId === 'interactive_coin_press') {
-    return buildCoinPressCabinet3D(T).root
+    return buildCoinPressCabinet3D(T, { outline }).root
   }
-  return buildPhotoBoothCabinet3D(T, { includeHallBackdrop: true }).root
+  return buildPhotoBoothCabinet3D(T, { includeHallBackdrop: true, outline }).root
 }

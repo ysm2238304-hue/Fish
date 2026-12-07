@@ -206,28 +206,44 @@ function makeRadialGlowTexture(T: THREE, hex: number, alphaPeak = 0.65): THREE_N
   return tex
 }
 
+const MAX_POOLED_POINT_LIGHTS = 4
+
 interface LampRig {
   recipe: LightRecipe
+  obj: THREE_NS.Object3D
+  localY: number
   bulbMats: Array<{ mat: THREE_NS.MeshToonMaterial; weight: number }>
-  pointLight: THREE_NS.PointLight
   halo: THREE_NS.Sprite
   haloMat: THREE_NS.SpriteMaterial
   groundPool: THREE_NS.Mesh | null
   poolMat: THREE_NS.MeshBasicMaterial | null
   phase: number
+  lit: boolean
+  targetIntensity: number
+  worldPos: THREE_NS.Vector3
 }
 
 /**
  * Manages 3-layer anime night illumination for all lamps & glowing exhibits:
  * 1) Bulb-only emissive materials (never illuminating poles/wood frames)
  * 2) Soft radial glow halo sprite at the exact Box3 bulb height
- * 3) Real PointLight + optional soft ground light pool disc
+ * 3) Fixed pool of <= 4 real PointLights assigned to the nearest lit lamps + soft ground light pool disc
  */
 export class NightLightController {
   private rigs = new Map<string, LampRig>()
+  private lightPool: THREE_NS.PointLight[] = []
   private glowTextures = new Map<number, THREE_NS.CanvasTexture>()
   private poolTextures = new Map<number, THREE_NS.CanvasTexture>()
   private clock = 0
+
+  private ensurePool(T: THREE, scene: THREE_NS.Scene): void {
+    if (this.lightPool.length > 0) return
+    for (let i = 0; i < MAX_POOLED_POINT_LIGHTS; i++) {
+      const pl = new T.PointLight(0xffd275, 0, 7.5, 1.55)
+      scene.add(pl)
+      this.lightPool.push(pl)
+    }
+  }
 
   private getGlowTex(T: THREE, hex: number): THREE_NS.CanvasTexture {
     let tex = this.glowTextures.get(hex)
@@ -249,7 +265,14 @@ export class NightLightController {
 
   private ensureRig(T: THREE, uid: string, obj: THREE_NS.Object3D, recipe: LightRecipe): LampRig {
     const existing = this.rigs.get(uid)
-    if (existing) return existing
+    if (existing && existing.obj === obj) return existing
+    if (existing) {
+      existing.halo.removeFromParent()
+      existing.groundPool?.removeFromParent()
+      existing.haloMat.dispose()
+      existing.poolMat?.dispose()
+      this.rigs.delete(uid)
+    }
 
     // 1) Identify ONLY bulb/shade meshes and clone their materials so shared pole materials stay untouched
     const bulbMats: Array<{ mat: THREE_NS.MeshToonMaterial; weight: number }> = []
@@ -278,19 +301,14 @@ export class NightLightController {
       }
     })
 
-    // Measure local Box3 height so PointLight & halo sit precisely at the lamp head
+    // Measure local Box3 height so halo & pooled PointLight sit precisely at the lamp head
     obj.updateMatrixWorld(true)
     const worldBox = new T.Box3().setFromObject(obj)
     const size = new T.Vector3()
     worldBox.getSize(size)
     const localY = Math.max(0.35, size.y * recipe.heightRatio)
 
-    // 2) Real PointLight positioned at exact bulb height
-    const pointLight = new T.PointLight(recipe.color, 0, recipe.distance, 1.55)
-    pointLight.position.set(0, localY, 0)
-    obj.add(pointLight)
-
-    // 3) Soft radial glow halo sprite at exact bulb height
+    // 2) Soft radial glow halo sprite at exact bulb height
     const haloMat = new T.SpriteMaterial({
       map: this.getGlowTex(T, recipe.color),
       transparent: true,
@@ -304,7 +322,7 @@ export class NightLightController {
     halo.raycast = () => {}
     obj.add(halo)
 
-    // 4) Optional soft ground light pool disc directly underneath floor lamps
+    // 3) Optional soft ground light pool disc directly underneath floor lamps
     let groundPool: THREE_NS.Mesh | null = null
     let poolMat: THREE_NS.MeshBasicMaterial | null = null
     if (recipe.groundPool) {
@@ -325,13 +343,17 @@ export class NightLightController {
 
     const rig: LampRig = {
       recipe,
+      obj,
+      localY,
       bulbMats,
-      pointLight,
       halo,
       haloMat,
       groundPool,
       poolMat,
       phase: (uid.charCodeAt(uid.length - 1) || 0) * 0.7,
+      lit: false,
+      targetIntensity: 0,
+      worldPos: new T.Vector3(obj.position.x, obj.position.y + localY, obj.position.z),
     }
     this.rigs.set(uid, rig)
     return rig
@@ -340,11 +362,15 @@ export class NightLightController {
   /** Sync all placed luminous furniture with current nightFactor (0..1) and manual lamp switches. */
   sync(
     T: THREE,
+    scene: THREE_NS.Scene,
     placed: ReadonlyArray<{ uid: string; itemId: string }>,
     furnitureMap: Map<string, { obj: THREE_NS.Object3D }>,
     lampStates: Map<string, boolean>,
     nightFactor: number,
+    focusX = 0,
+    focusZ = 0,
   ): void {
+    this.ensurePool(T, scene)
     const isDark = nightFactor > 0.22
     const active = new Set<string>()
     for (const p of placed) {
@@ -362,7 +388,9 @@ export class NightLightController {
         b.mat.emissive.setHex(lit ? recipe.color : 0x000000)
         b.mat.emissiveIntensity = lit ? (0.45 + strength * 0.95) * b.weight : 0
       }
-      rig.pointLight.intensity = lit ? recipe.intensity * (0.25 + strength * 0.75) : 0
+      rig.lit = lit
+      rig.targetIntensity = lit ? recipe.intensity * (0.25 + strength * 0.75) : 0
+      rig.worldPos.set(entry.obj.position.x, entry.obj.position.y + rig.localY, entry.obj.position.z)
       rig.haloMat.opacity = lit ? 0.28 + strength * 0.56 : 0
       rig.halo.visible = lit
       if (rig.groundPool && rig.poolMat) {
@@ -373,12 +401,38 @@ export class NightLightController {
 
     for (const [uid, rig] of this.rigs) {
       if (!active.has(uid)) {
-        rig.pointLight.removeFromParent()
         rig.halo.removeFromParent()
         rig.groundPool?.removeFromParent()
         rig.haloMat.dispose()
         rig.poolMat?.dispose()
         this.rigs.delete(uid)
+      }
+    }
+
+    this.updateLightPool(focusX, focusZ)
+  }
+
+  /** Assign the fixed pool of <= 4 real PointLights to the closest lit lamps around the camera target. */
+  updateLightPool(focusX: number, focusZ: number): void {
+    if (this.lightPool.length === 0) return
+    const litRigs: Array<{ rig: LampRig; d2: number }> = []
+    for (const rig of this.rigs.values()) {
+      if (!rig.lit || rig.targetIntensity <= 0) continue
+      const dx = rig.worldPos.x - focusX
+      const dz = rig.worldPos.z - focusZ
+      litRigs.push({ rig, d2: dx * dx + dz * dz })
+    }
+    litRigs.sort((a, b) => a.d2 - b.d2)
+    for (let i = 0; i < this.lightPool.length; i++) {
+      const pl = this.lightPool[i]
+      const pick = litRigs[i]?.rig
+      if (pick) {
+        pl.color.setHex(pick.recipe.color)
+        pl.distance = pick.recipe.distance
+        pl.intensity = pick.targetIntensity
+        pl.position.copy(pick.worldPos)
+      } else {
+        pl.intensity = 0
       }
     }
   }
@@ -395,8 +449,9 @@ export class NightLightController {
   }
 
   dispose(): void {
+    for (const pl of this.lightPool) pl.removeFromParent()
+    this.lightPool.length = 0
     for (const rig of this.rigs.values()) {
-      rig.pointLight.removeFromParent()
       rig.halo.removeFromParent()
       rig.groundPool?.removeFromParent()
       rig.haloMat.dispose()

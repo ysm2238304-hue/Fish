@@ -23,15 +23,27 @@ export async function loadMore(
       console.warn(`model ${wanted[i]} failed to load`, r.reason)
       return
     }
+    const file = wanted[i]
+    const isFlatGround =
+      file.startsWith('kit_floor_') ||
+      file.startsWith('plaza_tile_') ||
+      file.startsWith('kit_path_') ||
+      file.startsWith('prop_rug_')
     r.value.scene.traverse((o) => {
       const m = o as THREE_NS.Mesh
       if (!m.isMesh) return
-      m.castShadow = true
+      let canCast = !isFlatGround
+      if (canCast && m.geometry) {
+        if (!m.geometry.boundingBox) m.geometry.computeBoundingBox()
+        const bb = m.geometry.boundingBox
+        if (bb && bb.max.y - bb.min.y < 0.08) canCast = false
+      }
+      m.castShadow = canCast
       m.receiveShadow = true
       const mats = Array.isArray(m.material) ? m.material : [m.material]
       for (const mat of mats) mat.side = T.FrontSide // the models ship double-sided
     })
-    into.set(wanted[i], r.value.scene)
+    into.set(file, r.value.scene)
   })
 }
 

@@ -42,4 +42,61 @@ describe('toonStyle & anchorUtils fixes', () => {
     expect(shot.pos[0]).toBeCloseTo(3, 3)
     expect(shot.pos[2]).toBeCloseTo(0, 3)
   })
+
+  it('shares cached toon materials and a single opaque outline material across meshes', () => {
+    const sharedSrcMat = new THREE.MeshStandardMaterial({ color: 0x33aa88 })
+    const m1 = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), sharedSrcMat)
+    const m2 = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), sharedSrcMat)
+    const root = new THREE.Group()
+    root.add(m1, m2)
+
+    applyAnimeToonStyle(THREE, root, { outline: true })
+    expect(m1.material).toBe(m2.material)
+    const o1 = m1.children[0] as THREE.Mesh
+    const o2 = m2.children[0] as THREE.Mesh
+    expect(o1.material).toBe(o2.material)
+    expect((o1.material as THREE.MeshBasicMaterial).transparent).toBe(false)
+  })
+
+  it('caps real PointLights to <= 4 in NightLightController even with 16 lit lamps', async () => {
+    const { NightLightController } = await import('../../src/scenes/shop3d/nightLighting')
+    const scene = new THREE.Scene()
+    const ctrl = new NightLightController()
+    const placed: Array<{ uid: string; itemId: string }> = []
+    const furnMap = new Map<string, { obj: THREE.Object3D }>()
+    for (let i = 0; i < 16; i++) {
+      const uid = `lamp_${i}`
+      placed.push({ uid, itemId: 'prop_lamp_post' })
+      const g = new THREE.Group()
+      g.position.set(i * 2, 0, 0)
+      const bulb = new THREE.Mesh(
+        new THREE.BoxGeometry(0.2, 1.5, 0.2),
+        new THREE.MeshToonMaterial({ name: 'butter_yellow', color: 0xffee99 }),
+      )
+      g.add(bulb)
+      scene.add(g)
+      furnMap.set(uid, { obj: g })
+    }
+    // Stub document.createElement('canvas') for radial glow textures in node/jsdom
+    const origCreate = globalThis.document?.createElement?.bind(globalThis.document)
+    const noop = () => {}
+    const fakeCtx = {
+      createRadialGradient: () => ({ addColorStop: noop }),
+      fillRect: noop,
+    }
+    const fakeDoc = { createElement: () => ({ width: 128, height: 128, getContext: () => fakeCtx }) }
+    if (!origCreate) (globalThis as unknown as { document: unknown }).document = fakeDoc
+    try {
+      ctrl.sync(THREE, scene, placed, furnMap, new Map(), 1.0, 0, 0)
+      let pointLights = 0
+      scene.traverse((o) => {
+        if ((o as THREE.PointLight).isPointLight) pointLights++
+      })
+      expect(pointLights).toBeLessThanOrEqual(4)
+      expect(pointLights).toBeGreaterThan(0)
+    } finally {
+      ctrl.dispose()
+      if (!origCreate) delete (globalThis as unknown as { document?: unknown }).document
+    }
+  })
 })

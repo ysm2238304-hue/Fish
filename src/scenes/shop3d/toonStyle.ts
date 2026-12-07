@@ -3,6 +3,24 @@ import type * as THREE_NS from 'three'
 type THREE = typeof THREE_NS
 
 const gradientCache = new WeakMap<THREE, THREE_NS.DataTexture>()
+const toonMatCache = new WeakMap<THREE, WeakMap<THREE_NS.Material, THREE_NS.Material>>()
+const outlineMatCache = new WeakMap<THREE, THREE_NS.MeshBasicMaterial>()
+
+/** Shared opaque anime ink outline material (avoids per-mesh material creation & transparent-queue sorting). */
+export function getSharedOutlineMaterial(T: THREE): THREE_NS.MeshBasicMaterial {
+  const hit = outlineMatCache.get(T)
+  if (hit) return hit
+  const mat = new T.MeshBasicMaterial({
+    color: 0x263f5b,
+    side: T.BackSide,
+    polygonOffset: true,
+    polygonOffsetFactor: 2,
+    polygonOffsetUnits: 2,
+  })
+  mat.userData.__sharedMaterial = true
+  outlineMatCache.set(T, mat)
+  return mat
+}
 
 /** 4-band cel-shading gradient map (soft anime palette: bright highlight, clean base, pastel shadow). */
 export function getToonGradient(T: THREE): THREE_NS.DataTexture {
@@ -39,6 +57,13 @@ function toToonMaterial(T: THREE, mat: THREE_NS.Material, gradientMap: THREE_NS.
   if ((mat as { isMeshToonMaterial?: boolean }).isMeshToonMaterial) return mat
   // Keep transparent glass, water, and sprite/shader materials intact so aquariums stay crystal clear
   if (mat.transparent && mat.opacity < 0.88) return mat
+  let perT = toonMatCache.get(T)
+  if (!perT) {
+    perT = new WeakMap<THREE_NS.Material, THREE_NS.Material>()
+    toonMatCache.set(T, perT)
+  }
+  const cached = perT.get(mat)
+  if (cached) return cached
   const anyMat = mat as unknown as {
     isMeshStandardMaterial?: boolean
     isMeshPhysicalMaterial?: boolean
@@ -84,11 +109,12 @@ function toToonMaterial(T: THREE, mat: THREE_NS.Material, gradientMap: THREE_NS.
     depthWrite: mat.depthWrite,
     depthTest: mat.depthTest,
   })
+  perT.set(mat, toon)
   return toon
 }
 
 export interface ToonOptions {
-  /** Add subtle dark-navy anime ink outline on opaque meshes (best for furniture/props, skip for flat floors/walls). */
+  /** Add subtle dark-navy anime ink outline on opaque meshes (best for close-up stages/props, skip for distant hall furniture & floors). */
   outline?: boolean
 }
 
@@ -98,6 +124,7 @@ export interface ToonOptions {
  */
 export function applyAnimeToonStyle(T: THREE, root: THREE_NS.Object3D, opts: ToonOptions = {}): void {
   const gradient = getToonGradient(T)
+  const sharedOutline = opts.outline ? getSharedOutlineMaterial(T) : null
   const meshes: THREE_NS.Mesh[] = []
   root.traverse((obj) => {
     const m = obj as THREE_NS.Mesh
@@ -114,7 +141,7 @@ export function applyAnimeToonStyle(T: THREE, root: THREE_NS.Object3D, opts: Too
       mesh.material = toToonMaterial(T, mesh.material, gradient)
     }
 
-    if (opts.outline && mesh.geometry) {
+    if (sharedOutline && mesh.geometry) {
       const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material
       const lname = (mesh.name || '').toLowerCase()
       const matName = ((mat as { name?: string })?.name || '').toLowerCase()
@@ -146,16 +173,7 @@ export function applyAnimeToonStyle(T: THREE, root: THREE_NS.Object3D, opts: Too
             const cy = (bb.min.y + bb.max.y) * 0.5
             const cz = (bb.min.z + bb.max.z) * 0.5
 
-            const outlineMat = new T.MeshBasicMaterial({
-              color: 0x1b3048,
-              side: T.BackSide,
-              transparent: true,
-              opacity: 0.42,
-              polygonOffset: true,
-              polygonOffsetFactor: 2,
-              polygonOffsetUnits: 2,
-            })
-            const outline = new T.Mesh(mesh.geometry, outlineMat)
+            const outline = new T.Mesh(mesh.geometry, sharedOutline)
             outline.userData.__toonOutline = true
             outline.scale.set(sx, sy, sz)
             // Keep outline centered on geometry's own bounding box even when pivot is at minY = 0

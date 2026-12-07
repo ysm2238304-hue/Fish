@@ -339,8 +339,8 @@ export class Shop3DScene implements Scene {
         const m = o as THREE_NS.Mesh
         m.geometry?.dispose()
         const mat = m.material as THREE_NS.Material | THREE_NS.Material[] | undefined
-        if (Array.isArray(mat)) mat.forEach((x) => x.dispose())
-        else mat?.dispose()
+        if (Array.isArray(mat)) mat.forEach((x) => { if (!x.userData?.__sharedMaterial) x.dispose() })
+        else if (mat && !mat.userData?.__sharedMaterial) mat.dispose()
       })
       this.nightLights.dispose()
       disposeWorld(rt.world)
@@ -584,10 +584,10 @@ export class Shop3DScene implements Scene {
       return
     }
 
-    const renderer = new T.WebGLRenderer({ antialias: true, alpha: true })
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+    const renderer = new T.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' })
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
     renderer.shadowMap.enabled = true
-    renderer.shadowMap.type = T.PCFSoftShadowMap
+    renderer.shadowMap.type = T.PCFShadowMap
     const canvas = renderer.domElement
     canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none'
     this.host.appendChild(canvas)
@@ -598,7 +598,7 @@ export class Shop3DScene implements Scene {
     scene.add(hemi)
     const sun = new T.DirectionalLight(0xfff0d6, 2.3)
     sun.castShadow = true
-    sun.shadow.mapSize.set(4096, 4096)
+    sun.shadow.mapSize.set(1536, 1536)
     sun.shadow.bias = -0.0005
     sun.shadow.normalBias = 0.03
     Object.assign(sun.shadow.camera, { near: 2, far: 90 }) // the box itself follows the camera (see updateSun)
@@ -1228,14 +1228,14 @@ export class Shop3DScene implements Scene {
       const placement = furniturePlacement(p)
       let obj: THREE_NS.Object3D
       if (isCustomMachineModel(p.itemId)) {
-        obj = buildInteractiveMachine3D(rt.T, p.itemId)
+        obj = buildInteractiveMachine3D(rt.T, p.itemId, false)
         obj.position.set(placement.x, placement.y ?? 0, placement.z)
         obj.rotation.y = placement.rotY ?? 0
       } else {
         const src = rt.world.get(placement.file)
         if (!src) continue
         obj = instantiate(src, placement)
-        applyAnimeToonStyle(rt.T, obj, { outline: true })
+        applyAnimeToonStyle(rt.T, obj, { outline: false })
       }
       const mInfo = INTERACTIVE_MACHINE_MAP[p.itemId]
       if (mInfo) {
@@ -1282,6 +1282,7 @@ export class Shop3DScene implements Scene {
     const r = shadowRegion(this.camTarget, this.camDist)
     if (r.x === rt.sunAt.x && r.z === rt.sunAt.z && r.half === rt.sunAt.half) return
     rt.sunAt = r
+    this.nightLights.updateLightPool(r.x, r.z)
     rt.sun.position.set(r.x + 9, 18, r.z + 11)
     rt.sun.target.position.set(r.x, 0, r.z)
     const cam = rt.sun.shadow.camera
@@ -2016,7 +2017,16 @@ export class Shop3DScene implements Scene {
     rt.hemi.groundColor.setHex(dn.hemiGroundHex)
     rt.hemi.intensity = dn.hemiIntensity * 1.45
 
-    this.nightLights.sync(rt.T, this.game.save.furniture, rt.furniture, this.lampStates, dn.nightFactor)
+    this.nightLights.sync(
+      rt.T,
+      rt.scene,
+      this.game.save.furniture,
+      rt.furniture,
+      this.lampStates,
+      dn.nightFactor,
+      this.camTarget.x,
+      this.camTarget.z,
+    )
   }
 
   /** Spawn any coin-unlocked 3D staff assistants into the hall. */

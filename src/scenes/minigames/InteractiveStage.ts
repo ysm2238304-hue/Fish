@@ -1501,10 +1501,11 @@ export class InteractiveStage {
       const mat = m.material as THREE.Material | THREE.Material[] | undefined
       if (Array.isArray(mat)) {
         mat.forEach((x) => {
+          if (x.userData?.__sharedMaterial) return
           ;(x as THREE.MeshBasicMaterial).map?.dispose?.()
           x.dispose()
         })
-      } else if (mat) {
+      } else if (mat && !mat.userData?.__sharedMaterial) {
         ;(mat as THREE.MeshBasicMaterial).map?.dispose?.()
         mat.dispose()
       }
