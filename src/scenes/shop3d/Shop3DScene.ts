@@ -141,8 +141,8 @@ interface Runtime {
   /** The models that only show while the market is closed (fences) or open (stalls). */
   marketModels: { closed: THREE_NS.Object3D[]; open: THREE_NS.Object3D[] }
   marketOpen: boolean
-  /** What the player placed, by uid: the model standing in the scene and the spot it was built for. */
-  furniture: Map<string, { obj: THREE_NS.Object3D; key: string }>
+  /** What the player placed, by uid: the model standing in the scene, cached world Box3 for fast picking, and the spot it was built for. */
+  furniture: Map<string, { obj: THREE_NS.Object3D; key: string; box: THREE_NS.Box3 }>
   /** The placed furniture last built (and the market state), so nothing is rebuilt while it is unchanged. */
   furnitureSig: string
   /** Files being fetched for newly placed furniture, and files that failed (not tried again). */
@@ -435,12 +435,6 @@ export class Shop3DScene implements Scene {
     this.route = []
     this.pending = null
     this.focus(PLAZA_TARGET, 18)
-    const ray = (ev: { clientX: number; clientY: number }) => {
-      const rect = rt.renderer.domElement.getBoundingClientRect()
-      const ndc = new rt.T.Vector2(((ev.clientX - rect.left) / rect.width) * 2 - 1, -((ev.clientY - rect.top) / rect.height) * 2 + 1)
-      rt.raycaster.setFromCamera(ndc, rt.camera)
-      return rt.raycaster
-    }
     this.build = new BuildMode(
       {
         T: rt.T,
@@ -449,16 +443,7 @@ export class Shop3DScene implements Scene {
         game: this.game,
         marketOpen: () => rt.marketOpen,
         groundAt: (ev) => this.floorPoint(rt, ev),
-        pieceAt: (ev) => {
-          const roots = [...rt.furniture.entries()].filter(([, e]) => e.obj.visible)
-          const hit = ray(ev).intersectObjects(roots.map(([, e]) => e.obj), true)[0]
-          if (!hit) return null
-          for (let o: THREE_NS.Object3D | null = hit.object; o; o = o.parent) {
-            const found = roots.find(([, e]) => e.obj === o)
-            if (found) return found[0]
-          }
-          return null
-        },
+        pieceAt: (ev) => this.furnitureAt(ev),
         modelOf: (uid) => rt.furniture.get(uid)?.obj,
         changed: () => {
           this.syncFurniture()
@@ -1237,6 +1222,17 @@ export class Shop3DScene implements Scene {
         obj = instantiate(src, placement)
         applyAnimeToonStyle(rt.T, obj, { outline: false })
       }
+      obj.updateMatrixWorld(true)
+      const box = new rt.T.Box3().setFromObject(obj)
+      if (box.isEmpty()) {
+        box.setFromCenterAndSize(
+          new rt.T.Vector3(placement.x, (placement.y ?? 0) + 0.5, placement.z),
+          new rt.T.Vector3(0.8, 1.0, 0.8),
+        )
+      } else {
+        box.expandByScalar(0.04)
+        if (box.max.y - box.min.y < 0.25) box.max.y = box.min.y + 0.25
+      }
       const mInfo = INTERACTIVE_MACHINE_MAP[p.itemId]
       if (mInfo) {
         const { texture } = createSpeechTexture(rt.T, `${mInfo.icon} ${mInfo.label}`)
@@ -1247,7 +1243,7 @@ export class Shop3DScene implements Scene {
         obj.add(badge)
       }
       rt.scene.add(obj)
-      rt.furniture.set(p.uid, { obj, key: JSON.stringify(p) })
+      rt.furniture.set(p.uid, { obj, key: JSON.stringify(p), box })
       if (p.zone && furnitureById(p.itemId)?.tank) this.addTankRig(rt, p.uid, p.zone, obj)
     }
     this.rebuildNavigation(rt)
@@ -1417,22 +1413,28 @@ export class Shop3DScene implements Scene {
     return hit ? hotspotById(hit.object.userData.hotspotId) : undefined
   }
 
-  /** The placed furniture uid under a pointer position, if any. */
+  /** The placed furniture uid under a pointer position, if any (O(1) per-piece cached Box3 test). */
   private furnitureAt(ev: { clientX: number; clientY: number }): string | null {
     const rt = this.rt
-    if (!rt) return null
+    if (!rt || rt.furniture.size === 0) return null
     const rect = rt.renderer.domElement.getBoundingClientRect()
     const ndc = new rt.T.Vector2(((ev.clientX - rect.left) / rect.width) * 2 - 1, -((ev.clientY - rect.top) / rect.height) * 2 + 1)
     rt.raycaster.setFromCamera(ndc, rt.camera)
-    const roots = [...rt.furniture.values()].map((e) => e.obj)
-    const hit = rt.raycaster.intersectObjects(roots, true)[0]
-    if (!hit) return null
-    let cur: THREE_NS.Object3D | null = hit.object
-    while (cur) {
-      if (typeof cur.userData.furnitureUid === 'string') return cur.userData.furnitureUid
-      cur = cur.parent
+    const ray = rt.raycaster.ray
+    const hitPt = new rt.T.Vector3()
+    let bestUid: string | null = null
+    let bestDistSq = Infinity
+    for (const [uid, entry] of rt.furniture) {
+      if (!entry.obj.visible) continue
+      if (ray.intersectBox(entry.box, hitPt)) {
+        const dSq = ray.origin.distanceToSquared(hitPt)
+        if (dSq < bestDistSq) {
+          bestDistSq = dSq
+          bestUid = uid
+        }
+      }
     }
-    return null
+    return bestUid
   }
 
   /** Show a crisp frosted-white speech bubble above the keeper's head. */
@@ -1450,23 +1452,32 @@ export class Shop3DScene implements Scene {
     this.keeperSpeechUntil = this.clock + durationSec
   }
 
-  /** Find an active visitor under the pointer, if any. */
+  /** Find an active visitor under the pointer, if any (lightweight AABB check instead of 17k-tri raycast). */
   private visitorAt(ev: { clientX: number; clientY: number }): Runtime['visitors'][number] | null {
     const rt = this.rt
     if (!rt) return null
     const rect = rt.renderer.domElement.getBoundingClientRect()
     const ndc = new rt.T.Vector2(((ev.clientX - rect.left) / rect.width) * 2 - 1, -((ev.clientY - rect.top) / rect.height) * 2 + 1)
     rt.raycaster.setFromCamera(ndc, rt.camera)
-    const active = rt.visitors.filter((v) => v.active)
-    const hits = rt.raycaster.intersectObjects(active.map((v) => v.rig3d.root), true)
-    if (!hits.length) return null
-    let cur: THREE_NS.Object3D | null = hits[0].object
-    while (cur) {
-      const found = active.find((v) => v.rig3d.root === cur)
-      if (found) return found
-      cur = cur.parent
+    const ray = rt.raycaster.ray
+    const hitPt = new rt.T.Vector3()
+    const vBox = new rt.T.Box3()
+    let best: Runtime['visitors'][number] | null = null
+    let bestDistSq = Infinity
+    for (const v of rt.visitors) {
+      if (!v.active) continue
+      const p = v.rig3d.root.position
+      vBox.min.set(p.x - 0.36, p.y, p.z - 0.36)
+      vBox.max.set(p.x + 0.36, p.y + 1.58, p.z + 0.36)
+      if (ray.intersectBox(vBox, hitPt)) {
+        const dSq = ray.origin.distanceToSquared(hitPt)
+        if (dSq < bestDistSq) {
+          bestDistSq = dSq
+          best = v
+        }
+      }
     }
-    return null
+    return best
   }
 
   /** Greet and chat with a visitor: two-way speech bubbles + occasional happy tip. */
@@ -1609,41 +1620,50 @@ export class Shop3DScene implements Scene {
     this.rt.renderer.domElement.style.cursor = c
   }
 
+  private lastHoverSig = ''
+
+  private emitHover(info: { name: string; sub: string; x: number; y: number } | null): void {
+    const sig = info ? `${info.name}|${info.sub}|${Math.round(info.x / 4)}|${Math.round(info.y / 4)}` : ''
+    if (sig === this.lastHoverSig) return
+    this.lastHoverSig = sig
+    this.hooks.onHoverInfo?.(info)
+  }
+
   /** A mouse: dynamic build cursors (grab/grabbing/place/swap/blocked) + hover tooltips for furniture, visitors & buildings. */
   private updateCursor(ev: PointerEvent): void {
     if (ev.pointerType === 'touch') return
+    if (!this.build && this.pointers.size > 0) {
+      this.setCursor(this.dragged ? CURSOR_GRABBING : '')
+      this.emitHover(null)
+      return
+    }
+    const now = performance.now()
+    if (now - this.hoverAt < 40) return
+    this.hoverAt = now
     if (this.build) {
       const inspectable = this.build as { inspect?: (e: PointerEvent) => { cursor: string; tooltip: { name: string; sub: string } | null } }
       if (inspectable.inspect) {
         const res = inspectable.inspect(ev)
         this.setCursor(res.cursor)
         if (res.tooltip) {
-          this.hooks.onHoverInfo?.({ ...res.tooltip, x: ev.clientX, y: ev.clientY })
+          this.emitHover({ ...res.tooltip, x: ev.clientX, y: ev.clientY })
         } else {
           const spot = this.hotspotAt(ev)
-          this.hooks.onHoverInfo?.(spot ? { name: spot.label, sub: '館內建築／展區', x: ev.clientX, y: ev.clientY } : null)
+          this.emitHover(spot ? { name: spot.label, sub: '館內建築／展區', x: ev.clientX, y: ev.clientY } : null)
         }
       }
       return
     }
-    if (this.pointers.size > 0) {
-      this.setCursor(this.dragged ? CURSOR_GRABBING : '')
-      this.hooks.onHoverInfo?.(null)
-      return
-    }
-    const now = performance.now()
-    if (now - this.hoverAt < 40) return
-    this.hoverAt = now
     const v = this.visitorAt(ev)
     if (v) {
       this.setCursor(CURSOR_HAND)
-      this.hooks.onHoverInfo?.({ name: v.displayName, sub: '點擊打招呼聊天 💬', x: ev.clientX, y: ev.clientY })
+      this.emitHover({ name: v.displayName, sub: '點擊打招呼聊天 💬', x: ev.clientX, y: ev.clientY })
       return
     }
     const spot = this.hotspotAt(ev)
     if (spot) {
       this.setCursor(CURSOR_HAND)
-      this.hooks.onHoverInfo?.({ name: spot.label, sub: '點擊前往互動', x: ev.clientX, y: ev.clientY })
+      this.emitHover({ name: spot.label, sub: '點擊前往互動', x: ev.clientX, y: ev.clientY })
       return
     }
     const uid = this.furnitureAt(ev)
@@ -1652,11 +1672,11 @@ export class Shop3DScene implements Scene {
     if (piece && def) {
       const inter = describePropInteraction(def, piece)
       this.setCursor(CURSOR_HAND)
-      this.hooks.onHoverInfo?.({ name: def.name, sub: inter.hint, x: ev.clientX, y: ev.clientY })
+      this.emitHover({ name: def.name, sub: inter.hint, x: ev.clientX, y: ev.clientY })
       return
     }
     this.setCursor('')
-    this.hooks.onHoverInfo?.(null)
+    this.emitHover(null)
   }
 
   /** Walk around the furniture to a spot; a new target replaces the old one together with its pending action. */

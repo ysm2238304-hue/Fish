@@ -97,11 +97,12 @@ export class BuildMode implements Builder {
       if (this.ghost) this.ghost.visible = false
       return
     }
+    const spotKey = `${itemId}|${this.spot.x}|${this.spot.z}|${this.spot.rot}|${this.spot.mount ?? ''}|${this.holding ?? ''}`
+    if (spotKey === this.shown && this.ghost?.visible) return
     const candidate = this.candidate(def, this.spot)
     this.verdict = canPlace(def, candidate, this.others(), this.ctx.marketOpen(), !!this.ctx.game.save.worldMigrated)
-    const key = `${itemId}|${this.spot.x}|${this.spot.z}|${this.spot.rot}|${this.spot.mount ?? ''}|${this.verdict}`
-    if (key === this.shown || !this.ghost) return
-    this.shown = key
+    if (!this.ghost) return
+    this.shown = spotKey
     const at = furniturePlacement(candidate)
     this.ghost.visible = true
     this.ghost.position.set(at.x, at.y ?? 0, at.z)

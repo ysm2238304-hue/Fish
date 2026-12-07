@@ -56,26 +56,80 @@ interface Grid {
 
 const gridCache = new WeakMap<readonly Rect[], Grid>()
 
+function rasterizeRect(blocked: Uint8Array, cols: number, rows: number, bounds: Rect, r: Rect, margin: number): void {
+  // Cell (i, j) has x = bounds.minX + i * CELL, z = bounds.minZ + j * CELL
+  // Blocked iff x > r.minX - margin && x < r.maxX + margin && z > r.minZ - margin && z < r.maxZ + margin
+  const i0 = Math.max(0, Math.floor((r.minX - margin - bounds.minX) / CELL) + 1)
+  const i1 = Math.min(cols - 1, Math.ceil((r.maxX + margin - bounds.minX) / CELL) - 1)
+  if (i0 > i1) return
+  const j0 = Math.max(0, Math.floor((r.minZ - margin - bounds.minZ) / CELL) + 1)
+  const j1 = Math.min(rows - 1, Math.ceil((r.maxZ + margin - bounds.minZ) / CELL) - 1)
+  if (j0 > j1) return
+  for (let j = j0; j <= j1; j++) {
+    const rowOff = j * cols
+    for (let i = i0; i <= i1; i++) blocked[rowOff + i] = 1
+  }
+}
+
 function gridFor(rects: readonly Rect[], bounds: Rect): Grid {
   const known = gridCache.get(rects)
   if (known && known.bounds === bounds) return known
   const cols = Math.floor((bounds.maxX - bounds.minX) / CELL) + 1
   const rows = Math.floor((bounds.maxZ - bounds.minZ) / CELL) + 1
   const blocked = new Uint8Array(cols * rows)
-  for (let j = 0; j < rows; j++) {
-    for (let i = 0; i < cols; i++) {
-      if (!isFree({ x: bounds.minX + i * CELL, z: bounds.minZ + j * CELL }, rects, bounds)) blocked[j * cols + i] = 1
-    }
+  for (let k = 0; k < rects.length; k++) {
+    rasterizeRect(blocked, cols, rows, bounds, rects[k], KEEPER_RADIUS)
   }
   const g = { bounds, cols, rows, blocked }
   gridCache.set(rects, g)
   return g
 }
 
+// Module-level reusable scratch buffers to avoid ~500KB allocations per findPath / unreachable call
+let scratchCap = 0
+let scratchGScore = new Float64Array(0)
+let scratchParent = new Int32Array(0)
+let scratchClosed = new Uint8Array(0)
+let scratchReached = new Uint8Array(0)
+let scratchQueue = new Int32Array(0)
+
+function ensureScratch(size: number): void {
+  if (size <= scratchCap) return
+  scratchCap = size
+  scratchGScore = new Float64Array(size)
+  scratchParent = new Int32Array(size)
+  scratchClosed = new Uint8Array(size)
+  scratchReached = new Uint8Array(size)
+  scratchQueue = new Int32Array(size)
+}
+
 function lineClear(a: Point2, b: Point2, rects: readonly Rect[], bounds: Rect): boolean {
-  const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.05))
+  const minX = Math.min(a.x, b.x) - KEEPER_RADIUS
+  const maxX = Math.max(a.x, b.x) + KEEPER_RADIUS
+  const minZ = Math.min(a.z, b.z) - KEEPER_RADIUS
+  const maxZ = Math.max(a.z, b.z) + KEEPER_RADIUS
+  if (minX + KEEPER_RADIUS < bounds.minX || maxX - KEEPER_RADIUS > bounds.maxX || minZ + KEEPER_RADIUS < bounds.minZ || maxZ - KEEPER_RADIUS > bounds.maxZ) {
+    return false
+  }
+  // Pre-filter obstacles to only those overlapping the segment's expanded AABB
+  const near: Rect[] = []
+  for (let r = 0; r < rects.length; r++) {
+    const o = rects[r]
+    if (o.maxX > minX && o.minX < maxX && o.maxZ > minZ && o.minZ < maxZ) near.push(o)
+  }
+  if (near.length === 0) return true
+  const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.08))
+  const dx = (b.x - a.x) / n
+  const dz = (b.z - a.z) / n
   for (let k = 1; k <= n; k++) {
-    if (!isFree({ x: a.x + ((b.x - a.x) * k) / n, z: a.z + ((b.z - a.z) * k) / n }, rects, bounds)) return false
+    const px = a.x + dx * k
+    const pz = a.z + dz * k
+    for (let r = 0; r < near.length; r++) {
+      const o = near[r]
+      if (px > o.minX - KEEPER_RADIUS && px < o.maxX + KEEPER_RADIUS && pz > o.minZ - KEEPER_RADIUS && pz < o.maxZ + KEEPER_RADIUS) {
+        return false
+      }
+    }
   }
   return true
 }
@@ -83,36 +137,60 @@ function lineClear(a: Point2, b: Point2, rects: readonly Rect[], bounds: Rect): 
 /**
  * The targets the keeper cannot walk to from `from`: one flood fill over the same grid the path finder uses, so asking
  * about dozens of targets costs about as much as asking about one. Pass a new `rects` array whenever the obstacles change.
+ * When `extraRect` is supplied, it is rasterized onto a fast copy of the cached base grid without rebuilding `rects`.
  */
-export function unreachable(from: Point2, targets: readonly Point2[], rects: readonly Rect[], bounds: Rect): Point2[] {
-  const { cols, rows, blocked } = gridFor(rects, bounds)
+export function unreachable(
+  from: Point2,
+  targets: readonly Point2[],
+  rects: readonly Rect[],
+  bounds: Rect,
+  extraRect?: Rect,
+): Point2[] {
+  const base = gridFor(rects, bounds)
+  const { cols, rows } = base
+  const size = cols * rows
+  let blocked = base.blocked
+  let allRects: readonly Rect[] = rects
+  if (extraRect) {
+    blocked = base.blocked.slice()
+    rasterizeRect(blocked, cols, rows, bounds, extraRect, KEEPER_RADIUS)
+    allRects = [...rects, extraRect]
+  }
+  ensureScratch(size)
+  const reached = scratchReached
+  reached.fill(0, 0, size)
+  const queue = scratchQueue
   const cellOf = (p: Point2) => ({
     i: Math.min(cols - 1, Math.max(0, Math.round((p.x - bounds.minX) / CELL))),
     j: Math.min(rows - 1, Math.max(0, Math.round((p.z - bounds.minZ) / CELL))),
   })
-  const reached = new Uint8Array(cols * rows)
-  const s = cellOf(nearestFree(clampTo(bounds, from), rects, bounds))
-  const queue: number[] = [s.j * cols + s.i]
-  reached[queue[0]] = 1
-  for (let head = 0; head < queue.length; head++) {
+  const s = cellOf(nearestFree(clampTo(bounds, from), allRects, bounds))
+  const startCell = s.j * cols + s.i
+  let tail = 0
+  queue[tail++] = startCell
+  reached[startCell] = 1
+  for (let head = 0; head < tail; head++) {
     const cur = queue[head]
     const ci = cur % cols
     const cj = (cur - ci) / cols
     for (let dj = -1; dj <= 1; dj++) {
+      const nj = cj + dj
+      if (nj < 0 || nj >= rows) continue
+      const rowOff = nj * cols
       for (let di = -1; di <= 1; di++) {
+        if (di === 0 && dj === 0) continue
         const ni = ci + di
-        const nj = cj + dj
-        if ((di === 0 && dj === 0) || ni < 0 || nj < 0 || ni >= cols || nj >= rows) continue
-        const n = nj * cols + ni
+        if (ni < 0 || ni >= cols) continue
+        const n = rowOff + ni
         if (reached[n] || blocked[n]) continue
-        if (di !== 0 && dj !== 0 && (blocked[cj * cols + ni] || blocked[nj * cols + ci])) continue // no cutting corners
+        if (di !== 0 && dj !== 0 && (blocked[cj * cols + ni] || blocked[rowOff + ci])) continue // no cutting corners
         reached[n] = 1
-        queue.push(n)
+        queue[tail++] = n
       }
     }
   }
   return targets.filter((t) => {
-    const c = cellOf(nearestFree(clampTo(bounds, t), rects, bounds))
+    const c = cellOf(nearestFree(clampTo(bounds, t), allRects, bounds))
     for (let dj = -1; dj <= 1; dj++) {
       for (let di = -1; di <= 1; di++) {
         const i = c.i + di
@@ -180,6 +258,15 @@ export function findPath(from: Point2, to: Point2, rects: readonly Rect[], bound
   if (lineClear(start, goal, rects, bounds)) return [...lead, goal]
 
   const { cols, rows, blocked } = gridFor(rects, bounds)
+  const size = cols * rows
+  ensureScratch(size)
+  const gScore = scratchGScore
+  const parent = scratchParent
+  const closed = scratchClosed
+  gScore.fill(Infinity, 0, size)
+  parent.fill(-1, 0, size)
+  closed.fill(0, 0, size)
+
   const cellOf = (p: Point2) => ({
     i: Math.min(cols - 1, Math.max(0, Math.round((p.x - bounds.minX) / CELL))),
     j: Math.min(rows - 1, Math.max(0, Math.round((p.z - bounds.minZ) / CELL))),
@@ -189,9 +276,6 @@ export function findPath(from: Point2, to: Point2, rects: readonly Rect[], bound
   const idx = (i: number, j: number) => j * cols + i
   const startIdx = idx(s.i, s.j)
   const goalIdx = idx(g.i, g.j)
-  const gScore = new Float64Array(cols * rows).fill(Infinity)
-  const parent = new Int32Array(cols * rows).fill(-1)
-  const closed = new Uint8Array(cols * rows)
   const octile = (i: number, j: number) => {
     const dx = Math.abs(i - g.i)
     const dz = Math.abs(j - g.j)
@@ -212,11 +296,12 @@ export function findPath(from: Point2, to: Point2, rects: readonly Rect[], bound
     const ci = cur % cols
     const cj = (cur - ci) / cols
     for (let dj = -1; dj <= 1; dj++) {
+      const nj = cj + dj
+      if (nj < 0 || nj >= rows) continue
       for (let di = -1; di <= 1; di++) {
         if (di === 0 && dj === 0) continue
         const ni = ci + di
-        const nj = cj + dj
-        if (ni < 0 || nj < 0 || ni >= cols || nj >= rows) continue
+        if (ni < 0 || ni >= cols) continue
         const n = idx(ni, nj)
         if (blocked[n] && n !== goalIdx) continue
         if (di !== 0 && dj !== 0 && (blocked[idx(ci + di, cj)] || blocked[idx(ci, cj + dj)])) continue // no cutting corners
@@ -239,7 +324,7 @@ export function findPath(from: Point2, to: Point2, rects: readonly Rect[], bound
   cells.reverse() // start cell first
   cells[cells.length - 1] = goal // end exactly on the target, not on the grid cell centre
 
-  // String-pulling: from each anchor jump to the farthest waypoint that can be reached in a straight line.
+  // String-pulling: from each anchor jump to the farthest waypoint reachable in a straight line (AABB-filtered).
   const out: Point2[] = [...lead]
   let anchor = start
   let k = 0
